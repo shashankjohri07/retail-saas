@@ -85,6 +85,38 @@ export async function setPermission(roleId: string, permission: p.Permission, al
   const c = await requireCaller();
   return run(async () => { await p.setPermission(c, roleId, permission, allowed); });
 }
+
+export async function saveMaster(type: p.MasterType, _: State, f: FormData) {
+  const c = await requireCaller();
+  const id = text(f, 'id') || undefined;
+  let saved = '';
+  const state = await run(async () => { saved = await p.saveMaster(c, type, { name: text(f, 'name') }, id); });
+  if (state.ok && !id) redirect(`/app/${type === 'category' ? 'categories' : `${type}s`}/${saved}`);
+  return state;
+}
+export async function setMasterDisabled(type: p.MasterType, _: State, f: FormData) {
+  const c = await requireCaller();
+  return run(async () => { await p.setMasterDisabled(c, type, text(f, 'id'), text(f, 'disabled') === 'true'); });
+}
+export async function deleteMaster(type: p.MasterType, _: State, f: FormData) {
+  const c = await requireCaller();
+  const state = await run(async () => { await p.deleteMaster(c, type, text(f, 'id')); });
+  if (state.ok) redirect(`/app/${type === 'category' ? 'categories' : `${type}s`}`);
+  return state;
+}
+export async function saveModules(_: State, f: FormData) {
+  const c = await requireCaller();
+  return run(async () => { await p.updateModules(c, { stock: f.get('stock') === 'on', buying: f.get('buying') === 'on', accounts: f.get('accounts') === 'on' }); });
+}
+export async function saveOpeningStock(_: State, f: FormData) {
+  const c = await requireCaller();
+  const branchId = text(f, 'branchId');
+  const itemIds = f.getAll('itemId').map(String);
+  const qtys = f.getAll('qty').map((q) => Number(q));
+  const lines = itemIds.map((itemId, i) => ({ itemId, qty: qtys[i] ?? 0 })).filter((l) => l.itemId && l.qty > 0);
+  return run(async () => { await stock.postOpeningStock(c, { branchId, lines }); });
+}
+
 export async function saveCustomer(_: State, f: FormData) {
   const c = await requireCaller();
   const id = text(f, 'id') || undefined;
@@ -114,7 +146,7 @@ export async function saveItem(_: State, f: FormData) {
   let saved = '';
   const state = await run(async () => {
     saved = await stock.saveItem(c, {
-      name: text(f, 'name'), sku: text(f, 'sku'), barcode: text(f, 'barcode'), unit: text(f, 'unit'), price: text(f, 'price'), taxRate: text(f, 'taxRate'),
+      name: text(f, 'name'), sku: text(f, 'sku'), barcode: text(f, 'barcode'), brandId: text(f, 'brandId') || null, categoryId: text(f, 'categoryId') || null, unit: text(f, 'unit'), price: text(f, 'price'), taxRate: text(f, 'taxRate'),
     }, id);
   });
   if (state.ok && !id) redirect(`/app/items/${saved}`);

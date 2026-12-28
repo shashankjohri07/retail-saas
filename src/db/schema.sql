@@ -64,11 +64,45 @@ CREATE TABLE IF NOT EXISTS customers (
 CREATE INDEX IF NOT EXISTS customers_by_name ON customers (business_id, name);
 
 -- Money is in the currency's smallest unit; tax_rate and percent discounts are in hundredths of a percent.
+-- Masters that items and purchases link to.
+CREATE TABLE IF NOT EXISTS brands (
+  id uuid PRIMARY KEY, business_id uuid NOT NULL REFERENCES businesses, name text NOT NULL,
+  disabled boolean NOT NULL DEFAULT false, created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (business_id, id), UNIQUE (business_id, name));
+CREATE TABLE IF NOT EXISTS categories (
+  id uuid PRIMARY KEY, business_id uuid NOT NULL REFERENCES businesses, name text NOT NULL,
+  disabled boolean NOT NULL DEFAULT false, created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (business_id, id), UNIQUE (business_id, name));
+CREATE TABLE IF NOT EXISTS units (
+  id uuid PRIMARY KEY, business_id uuid NOT NULL REFERENCES businesses, name text NOT NULL,
+  disabled boolean NOT NULL DEFAULT false, created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (business_id, id), UNIQUE (business_id, name));
+
+-- Which modules the Owner has switched on. Selling is always on.
+CREATE TABLE IF NOT EXISTS business_modules (
+  business_id uuid PRIMARY KEY REFERENCES businesses, stock boolean NOT NULL DEFAULT true,
+  buying boolean NOT NULL DEFAULT false, accounts boolean NOT NULL DEFAULT false);
+
 CREATE TABLE IF NOT EXISTS items (
   id uuid PRIMARY KEY, business_id uuid NOT NULL REFERENCES businesses, name text NOT NULL, sku text NOT NULL, barcode text,
+  brand_id uuid, category_id uuid,
   unit text NOT NULL, price bigint NOT NULL DEFAULT 0 CHECK (price >= 0), tax_rate integer NOT NULL DEFAULT 0 CHECK (tax_rate BETWEEN 0 AND 10000),
   disabled boolean NOT NULL DEFAULT false, created_at timestamptz NOT NULL DEFAULT now(),
-  UNIQUE (business_id, id), UNIQUE (business_id, sku), UNIQUE (business_id, barcode));
+  UNIQUE (business_id, id), UNIQUE (business_id, sku), UNIQUE (business_id, barcode),
+  FOREIGN KEY (business_id, brand_id) REFERENCES brands (business_id, id),
+  FOREIGN KEY (business_id, category_id) REFERENCES categories (business_id, id));
+
+-- Every stock change lands here; current stock is the sum per branch and item.
+CREATE TABLE IF NOT EXISTS stock_moves (
+  id uuid PRIMARY KEY, business_id uuid NOT NULL REFERENCES businesses, branch_id uuid NOT NULL, item_id uuid NOT NULL,
+  qty numeric(14,3) NOT NULL CHECK (qty <> 0),
+  reason text NOT NULL CHECK (reason IN ('sale','sale_cancel','receive','adjust','opening','transfer_out','transfer_in')),
+  ref_type text, ref_id uuid, created_by text NOT NULL REFERENCES auth_user, created_at timestamptz NOT NULL DEFAULT now(),
+  FOREIGN KEY (business_id, branch_id) REFERENCES branches (business_id, id),
+  FOREIGN KEY (business_id, item_id) REFERENCES items (business_id, id));
+CREATE INDEX IF NOT EXISTS stock_moves_on_hand ON stock_moves (business_id, item_id, branch_id);
+CREATE INDEX IF NOT EXISTS stock_moves_by_ref ON stock_moves (business_id, ref_type, ref_id);
+
 CREATE TABLE IF NOT EXISTS invoice_counters (business_id uuid PRIMARY KEY REFERENCES businesses, last integer NOT NULL);
 CREATE TABLE IF NOT EXISTS invoices (
   id uuid PRIMARY KEY, business_id uuid NOT NULL REFERENCES businesses, branch_id uuid NOT NULL, number text,
@@ -132,12 +166,12 @@ CREATE OR REPLACE FUNCTION current_user_id() RETURNS text LANGUAGE sql STABLE AS
   $$ SELECT nullif(current_setting('app.user_id', true), '') $$;
 
 DO $$ DECLARE t text; BEGIN
-  FOREACH t IN ARRAY ARRAY['businesses','branches','roles','memberships','invitations','audit_logs','customers','items','invoices','invoice_lines','invoice_counters'] LOOP
+  FOREACH t IN ARRAY ARRAY['businesses','branches','roles','memberships','invitations','audit_logs','customers','items','invoices','invoice_lines','invoice_counters','brands','categories','units','business_modules','stock_moves'] LOOP
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
     EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', t);
     EXECUTE format('DROP POLICY IF EXISTS tenant ON %I', t);
   END LOOP;
-  FOREACH t IN ARRAY ARRAY['branches','roles','memberships','invitations','audit_logs','customers','items','invoices','invoice_lines','invoice_counters'] LOOP
+  FOREACH t IN ARRAY ARRAY['branches','roles','memberships','invitations','audit_logs','customers','items','invoices','invoice_lines','invoice_counters','brands','categories','units','business_modules','stock_moves'] LOOP
     EXECUTE format('CREATE POLICY tenant ON %I TO app_user USING (business_id = current_business()) WITH CHECK (business_id = current_business())', t);
   END LOOP;
 END $$;
@@ -160,10 +194,27 @@ GRANT EXECUTE ON FUNCTION invitation_business(text) TO app_user;
 GRANT USAGE ON SCHEMA public TO app_user, app_platform;
 GRANT SELECT, INSERT, UPDATE, DELETE ON auth_user, auth_session, auth_account, auth_verification, auth_rate_limit TO app_user;
 GRANT SELECT, INSERT, UPDATE ON businesses, branches, memberships, invitations TO app_user;
-GRANT SELECT, INSERT, UPDATE, DELETE ON roles, customers, items, invoices, invoice_lines TO app_user;
+GRANT SELECT, INSERT, UPDATE, DELETE ON roles, customers, items, invoices, invoice_lines, brands, categories, units TO app_user;
+GRANT SELECT, INSERT, UPDATE ON business_modules TO app_user;
+-- Stock moves are append-only in the application.
+GRANT SELECT, INSERT ON stock_moves TO app_user;
 GRANT SELECT, INSERT, UPDATE ON invoice_counters TO app_user;
 -- Append only: the application cannot change history.
 GRANT SELECT, INSERT ON audit_logs TO app_user;
 GRANT SELECT (id, name, country, currency, status, tax_status, created_at), UPDATE (status) ON businesses TO app_platform;
 GRANT SELECT ON platform_admins TO app_platform;
 GRANT SELECT, INSERT ON platform_audit TO app_platform;
+
+-- Columns and constraints added after the first release. These run on every setup;
+-- IF NOT EXISTS and the DO blocks keep them safe against fresh databases too.
+ALTER TABLE items ADD COLUMN IF NOT EXISTS brand_id uuid;
+ALTER TABLE items ADD COLUMN IF NOT EXISTS category_id uuid;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'items_brand_fk') THEN
+    ALTER TABLE items ADD CONSTRAINT items_brand_fk FOREIGN KEY (business_id, brand_id) REFERENCES brands (business_id, id);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'items_category_fk') THEN
+    ALTER TABLE items ADD CONSTRAINT items_category_fk FOREIGN KEY (business_id, category_id) REFERENCES categories (business_id, id);
+  END IF;
+END $$;
+

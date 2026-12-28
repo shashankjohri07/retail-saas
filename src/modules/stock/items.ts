@@ -18,6 +18,8 @@ export const itemInput = (currency: string) => z.object({
   name: z.string().trim().min(1).max(150),
   sku: z.string().trim().min(1).max(60),
   barcode: z.string().trim().max(60).transform((v) => v || null),
+  brandId: z.uuid().nullable().or(z.literal('').transform(() => null)).optional().default(null),
+  categoryId: z.uuid().nullable().or(z.literal('').transform(() => null)).optional().default(null),
   unit: z.string().trim().max(20).transform((v) => v || 'Nos'),
   price: decimal(decimals(currency)),
   taxRate: z.string().transform((v) => v.trim() || '0').pipe(decimal(2, 10_000)),

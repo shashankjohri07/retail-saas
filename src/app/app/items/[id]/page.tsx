@@ -5,13 +5,14 @@ import { ActionsMenu } from '@/components/actions-menu';
 import { Activity } from '@/components/activity';
 import { FormPage } from '@/components/form-page';
 import { pageContext } from '@/lib/page';
-import { getItem } from '@/modules/stock';
+import { getItem, stockOf } from '@/modules/stock';
+import { activeMasters } from '@/modules/platform';
 import { ItemFields } from '../item-fields';
 
 export default async function ItemPage({ params }: { params: Promise<{ id: string }> }) {
   const [t, { caller, can, business }, { id }] = await Promise.all([getTranslations(), pageContext(), params]);
   if (!can('item.read')) return <p className="pt-6">{t('noAccess')}</p>;
-  const item = await getItem(caller, id);
+  const [item, m, onHand] = await Promise.all([getItem(caller, id), activeMasters(caller), can('stock.read') ? stockOf(caller, id) : Promise.resolve([])]);
   if (!item) notFound();
   const { name, disabled } = item;
   return (
@@ -22,7 +23,16 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
         ...(can('item.delete') ? [{ label: t('actions.delete'), danger: true, confirm: t('confirm.deleteItem', { name }), action: deleteItem, fields: { id } }] : []),
       ]} />}
       after={<Activity entityType="item" entityId={id} />}>
-      <ItemFields item={item} currency={business.currency} />
+      <ItemFields item={item} currency={business.currency} brands={m.brands} categories={m.categories} units={m.units} />
+      {onHand.length > 0 && (
+        <div className="section !border-t !border-neutral-200">
+          <h2>{t('stock.onHand')}</h2>
+          <table className="w-full tabular-nums">
+            <thead><tr className="text-xs text-neutral-500"><th className="px-3 py-2 text-start font-normal">{t('stock.branch')}</th><th className="px-3 py-2 text-end font-normal">{t('stock.qty')}</th></tr></thead>
+            <tbody>{onHand.map((r) => <tr key={r.branchId} className="border-t border-neutral-100"><td className="px-3 py-2 text-neutral-900">{r.branch}</td><td className="px-3 py-2 text-end">{Number(r.qty)} {item.unit}</td></tr>)}</tbody>
+          </table>
+        </div>
+      )}
     </FormPage>
   );
 }

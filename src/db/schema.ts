@@ -70,9 +70,27 @@ const money = (name: string) => bigint(name, { mode: 'number' }).notNull().defau
 const discount = {
   discountType: text('discount_type').$type<'percent' | 'amount'>().notNull().default('percent'), discountValue: money('discount_value'),
 };
+/** A named list that items can be linked to. */
+const master = (name: string) => pgTable(name, {
+  id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(), name: text('name').notNull(),
+  disabled: boolean('disabled').notNull().default(false), createdAt: at('created_at').notNull().defaultNow(),
+});
+export const brands = master('brands');
+export const categories = master('categories');
+export const units = master('units');
+export const businessModules = pgTable('business_modules', {
+  businessId: uuid('business_id').primaryKey(), stock: boolean('stock').notNull().default(true),
+  buying: boolean('buying').notNull().default(false), accounts: boolean('accounts').notNull().default(false),
+});
+export const stockMoves = pgTable('stock_moves', {
+  id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(), branchId: uuid('branch_id').notNull(), itemId: uuid('item_id').notNull(),
+  qty: numeric('qty', { precision: 14, scale: 3, mode: 'number' }).notNull(),
+  reason: text('reason').$type<'sale' | 'sale_cancel' | 'receive' | 'adjust' | 'opening' | 'transfer_out' | 'transfer_in'>().notNull(),
+  refType: text('ref_type'), refId: uuid('ref_id'), createdBy: text('created_by').notNull(), createdAt: at('created_at').notNull().defaultNow(),
+});
 export const items = pgTable('items', {
   id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(), name: text('name').notNull(), sku: text('sku').notNull(),
-  barcode: text('barcode'), unit: text('unit').notNull(), price: money('price'), taxRate: integer('tax_rate').notNull().default(0),
+  barcode: text('barcode'), brandId: uuid('brand_id'), categoryId: uuid('category_id'), unit: text('unit').notNull(), price: money('price'), taxRate: integer('tax_rate').notNull().default(0),
   disabled: boolean('disabled').notNull().default(false), createdAt: at('created_at').notNull().defaultNow(),
 });
 export const invoices = pgTable('invoices', {

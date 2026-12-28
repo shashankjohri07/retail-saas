@@ -6,5 +6,7 @@ export { act, assertCan, getAccess, type Actor, type Caller } from './context';
 export * from './permissions';
 export * from './roles';
 export * from './team';
+export * from './masters';
+export * from './modules';
 export * from './upload';
 export { isValidGstin } from './tax-id';
