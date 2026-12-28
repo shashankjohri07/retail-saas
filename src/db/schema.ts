@@ -1,0 +1,97 @@
+// Typed view of schema.sql, which is the source of truth for constraints and security.
+import { bigint, boolean, integer, jsonb, numeric, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+
+const at = (name: string) => timestamp(name, { withTimezone: true });
+const stamps = { createdAt: at('created_at').notNull().defaultNow(), updatedAt: at('updated_at').notNull().defaultNow() };
+
+export const user = pgTable('auth_user', {
+  id: text('id').primaryKey(), name: text('name').notNull(), email: text('email').notNull(),
+  emailVerified: boolean('email_verified').notNull().default(false), image: text('image'), ...stamps,
+});
+export const session = pgTable('auth_session', {
+  id: text('id').primaryKey(), token: text('token').notNull(), expiresAt: at('expires_at').notNull(),
+  ipAddress: text('ip_address'), userAgent: text('user_agent'), userId: text('user_id').notNull(), ...stamps,
+});
+export const account = pgTable('auth_account', {
+  id: text('id').primaryKey(), accountId: text('account_id').notNull(), providerId: text('provider_id').notNull(),
+  userId: text('user_id').notNull(), accessToken: text('access_token'), refreshToken: text('refresh_token'),
+  idToken: text('id_token'), accessTokenExpiresAt: at('access_token_expires_at'),
+  refreshTokenExpiresAt: at('refresh_token_expires_at'), scope: text('scope'), password: text('password'), ...stamps,
+});
+export const verification = pgTable('auth_verification', {
+  id: text('id').primaryKey(), identifier: text('identifier').notNull(), value: text('value').notNull(),
+  expiresAt: at('expires_at').notNull(), ...stamps,
+});
+export const rateLimit = pgTable('auth_rate_limit', {
+  id: text('id').primaryKey(), key: text('key').notNull(), count: integer('count').notNull(),
+  lastRequest: bigint('last_request', { mode: 'number' }).notNull(),
+});
+
+export const businesses = pgTable('businesses', {
+  id: uuid('id').primaryKey(), name: text('name').notNull(), country: text('country').notNull(),
+  currency: text('currency').notNull(), timezone: text('timezone').notNull(), locale: text('locale').notNull(),
+  status: text('status').$type<'active' | 'suspended'>().notNull().default('active'),
+  taxId: text('tax_id'), taxStatus: text('tax_status').$type<'unverified' | 'verified' | 'failed'>().notNull().default('unverified'),
+  legalName: text('legal_name'), tradeName: text('trade_name'), address: text('address'),
+  createdAt: at('created_at').notNull().defaultNow(),
+});
+export const branches = pgTable('branches', {
+  id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(), name: text('name').notNull(),
+  type: text('type').$type<'store' | 'warehouse'>().notNull(), archivedAt: at('archived_at'),
+});
+export const roles = pgTable('roles', {
+  id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(), name: text('name').notNull(),
+  permissions: text('permissions').array().notNull(), isOwner: boolean('is_owner').notNull().default(false),
+});
+export const memberships = pgTable('memberships', {
+  id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(), userId: text('user_id').notNull(),
+  roleId: uuid('role_id').notNull(), status: text('status').$type<'active' | 'blocked' | 'removed'>().notNull().default('active'),
+  branchIds: uuid('branch_ids').array().notNull().default([]), createdAt: at('created_at').notNull().defaultNow(),
+});
+export const invitations = pgTable('invitations', {
+  id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(), email: text('email').notNull(),
+  roleId: uuid('role_id').notNull(), branchIds: uuid('branch_ids').array().notNull().default([]),
+  tokenHash: text('token_hash').notNull(), invitedBy: text('invited_by').notNull(), expiresAt: at('expires_at').notNull(),
+  acceptedAt: at('accepted_at'), revokedAt: at('revoked_at'),
+});
+export const auditLogs = pgTable('audit_logs', {
+  id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(), actorUserId: text('actor_user_id').notNull(),
+  action: text('action').notNull(), entityType: text('entity_type').notNull(), entityId: text('entity_id').notNull(),
+  before: jsonb('before'), after: jsonb('after'), createdAt: at('created_at').notNull().defaultNow(),
+});
+export const customers = pgTable('customers', {
+  id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(), name: text('name').notNull(),
+  type: text('type').$type<'individual' | 'company'>().notNull(), phone: text('phone'), email: text('email'),
+  taxId: text('tax_id'), address: text('address'), notes: text('notes'),
+  disabled: boolean('disabled').notNull().default(false), createdAt: at('created_at').notNull().defaultNow(),
+});
+/** Money in the currency's smallest unit. */
+const money = (name: string) => bigint(name, { mode: 'number' }).notNull().default(0);
+const discount = {
+  discountType: text('discount_type').$type<'percent' | 'amount'>().notNull().default('percent'), discountValue: money('discount_value'),
+};
+export const items = pgTable('items', {
+  id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(), name: text('name').notNull(), sku: text('sku').notNull(),
+  barcode: text('barcode'), unit: text('unit').notNull(), price: money('price'), taxRate: integer('tax_rate').notNull().default(0),
+  disabled: boolean('disabled').notNull().default(false), createdAt: at('created_at').notNull().defaultNow(),
+});
+export const invoices = pgTable('invoices', {
+  id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(), branchId: uuid('branch_id').notNull(),
+  number: text('number'), status: text('status').$type<'draft' | 'submitted' | 'cancelled'>().notNull().default('draft'),
+  customerId: uuid('customer_id'), customerName: text('customer_name'), currency: text('currency').notNull(), ...discount,
+  subtotal: money('subtotal'), lineDiscount: money('line_discount'), billDiscount: money('bill_discount'), tax: money('tax'), total: money('total'),
+  createdBy: text('created_by').notNull(), createdAt: at('created_at').notNull().defaultNow(),
+  submittedAt: at('submitted_at'), cancelledAt: at('cancelled_at'),
+});
+export const invoiceLines = pgTable('invoice_lines', {
+  id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(), invoiceId: uuid('invoice_id').notNull(), position: integer('position').notNull(),
+  itemId: uuid('item_id').notNull(), name: text('name').notNull(), sku: text('sku').notNull(), unit: text('unit').notNull(),
+  price: money('price'), taxRate: integer('tax_rate').notNull(), qty: numeric('qty', { precision: 12, scale: 3, mode: 'number' }).notNull(), ...discount,
+  gross: money('gross'), discount: money('discount'), billDiscount: money('bill_discount'), tax: money('tax'), total: money('total'),
+});
+export const invoiceCounters = pgTable('invoice_counters', { businessId: uuid('business_id').primaryKey(), last: integer('last').notNull() });
+export const platformAdmins = pgTable('platform_admins', { userId: text('user_id').primaryKey() });
+export const platformAudit = pgTable('platform_audit', {
+  id: uuid('id').primaryKey(), actorUserId: text('actor_user_id').notNull(), action: text('action').notNull(),
+  businessId: uuid('business_id').notNull(), createdAt: at('created_at').notNull().defaultNow(),
+});

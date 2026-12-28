@@ -1,0 +1,229 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { cookies, headers } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { ZodError } from 'zod';
+import { auth } from '@/lib/auth';
+import { AppError } from '@/lib/errors';
+import { sendMail } from '@/lib/mail';
+import { BUSINESS_COOKIE, requireCaller, requireUser } from '@/lib/session';
+import * as p from '@/modules/platform';
+import * as selling from '@/modules/selling';
+import * as stock from '@/modules/stock';
+import { UPLOADS, type UploadType } from '@/modules/uploads';
+
+export type State = { error?: string; ok?: boolean; link?: string; message?: string; lookup?: p.TaxLookup; upload?: p.UploadResult };
+
+const text = (f: FormData, key: string) => String(f.get(key) ?? '');
+const list = (f: FormData, key: string) => f.getAll(key).map(String);
+
+async function run(fn: () => Promise<Omit<State, 'ok' | 'error'> | void>): Promise<State> {
+  try {
+    const result = await fn();
+    revalidatePath('/', 'layout');
+    return { ok: true, ...result };
+  } catch (e) {
+    if (e instanceof AppError) return { error: e.code };
+    if (e instanceof ZodError) return { error: 'invalid' };
+    throw e;
+  }
+}
+
+const selectBusiness = async (id: string): Promise<void> => {
+  (await cookies()).set(BUSINESS_COOKIE, id, { httpOnly: true, sameSite: 'lax', path: '/', secure: process.env.NODE_ENV === 'production' });
+};
+
+const businessFields = (f: FormData) => ({
+  name: text(f, 'name'), country: text(f, 'country'), currency: text(f, 'currency'), timezone: text(f, 'timezone'), locale: text(f, 'locale'), address: text(f, 'address'),
+});
+
+export async function lookupTaxId(_: State, f: FormData) {
+  const user = await requireUser();
+  return run(async () => ({ lookup: await p.lookupTaxId(user.id, text(f, 'gstin')) }));
+}
+export async function createBusiness(_: State, f: FormData) {
+  const user = await requireUser();
+  const gstin = text(f, 'gstin').trim().toUpperCase();
+  const state = await run(async () => {
+    if (gstin && !p.isValidGstin(gstin)) throw new AppError('gstin');
+    const businessId = await p.createBusiness(user.id, businessFields(f));
+    await selectBusiness(businessId);
+    if (gstin) await p.verifyTaxId({ userId: user.id, businessId }, gstin);
+  });
+  if (state.ok) redirect('/app');
+  return state;
+}
+export async function updateBusiness(_: State, f: FormData) {
+  const c = await requireCaller();
+  return run(() => p.updateBusiness(c, businessFields(f)));
+}
+export async function verifyTaxId(_: State, f: FormData) {
+  const c = await requireCaller();
+  return run(async () => { await p.verifyTaxId(c, text(f, 'gstin')); });
+}
+export async function saveBranch(_: State, f: FormData) {
+  const c = await requireCaller();
+  const id = text(f, 'id');
+  const data = { name: text(f, 'name'), type: text(f, 'type') as 'store' };
+  const state = await run(() => (id ? p.updateBranch(c, id, data) : p.createBranch(c, data)));
+  if (state.ok && !id) redirect('/app/branches');
+  return state;
+}
+export async function archiveBranch(_: State, f: FormData) {
+  const c = await requireCaller();
+  return run(async () => { await p.setBranchArchived(c, text(f, 'id'), text(f, 'archived') === 'true'); });
+}
+export async function saveRole(_: State, f: FormData) {
+  const c = await requireCaller();
+  const id = text(f, 'id') || undefined;
+  const state = await run(() => p.saveRole(c, { name: text(f, 'name'), permissions: list(f, 'permissions') as p.Permission[] }, id));
+  if (state.ok && !id) redirect('/app/roles');
+  return state;
+}
+export async function setPermission(roleId: string, permission: p.Permission, allowed: boolean) {
+  const c = await requireCaller();
+  return run(async () => { await p.setPermission(c, roleId, permission, allowed); });
+}
+export async function saveCustomer(_: State, f: FormData) {
+  const c = await requireCaller();
+  const id = text(f, 'id') || undefined;
+  let saved = '';
+  const state = await run(async () => {
+    saved = await selling.saveCustomer(c, {
+      name: text(f, 'name'), type: text(f, 'type') as 'individual', phone: text(f, 'phone'), email: text(f, 'email').trim(),
+      taxId: text(f, 'taxId'), address: text(f, 'address'), notes: text(f, 'notes'),
+    }, id);
+  });
+  if (state.ok && !id) redirect(`/app/customers/${saved}`);
+  return state;
+}
+export async function setCustomerDisabled(_: State, f: FormData) {
+  const c = await requireCaller();
+  return run(async () => { await selling.setCustomerDisabled(c, text(f, 'id'), text(f, 'disabled') === 'true'); });
+}
+export async function deleteCustomer(_: State, f: FormData) {
+  const c = await requireCaller();
+  const state = await run(async () => { await selling.deleteCustomer(c, text(f, 'id')); });
+  if (state.ok) redirect('/app/customers');
+  return state;
+}
+export async function saveItem(_: State, f: FormData) {
+  const c = await requireCaller();
+  const id = text(f, 'id') || undefined;
+  let saved = '';
+  const state = await run(async () => {
+    saved = await stock.saveItem(c, {
+      name: text(f, 'name'), sku: text(f, 'sku'), barcode: text(f, 'barcode'), unit: text(f, 'unit'), price: text(f, 'price'), taxRate: text(f, 'taxRate'),
+    }, id);
+  });
+  if (state.ok && !id) redirect(`/app/items/${saved}`);
+  return state;
+}
+export async function setItemDisabled(_: State, f: FormData) {
+  const c = await requireCaller();
+  return run(async () => { await stock.setItemDisabled(c, text(f, 'id'), text(f, 'disabled') === 'true'); });
+}
+export async function deleteItem(_: State, f: FormData) {
+  const c = await requireCaller();
+  const state = await run(async () => { await stock.deleteItem(c, text(f, 'id')); });
+  if (state.ok) redirect('/app/items');
+  return state;
+}
+
+/** Searches change nothing, so unlike `run` they do not refresh the page. */
+async function search<T>(fn: () => Promise<{ items: T[]; exact?: string }>): Promise<{ items: T[]; exact?: string; error?: string }> {
+  try {
+    return await fn();
+  } catch (e) {
+    if (e instanceof AppError) return { items: [], error: e.code };
+    if (e instanceof ZodError) return { items: [] };
+    throw e;
+  }
+}
+export async function findItems(q: string) {
+  const c = await requireCaller();
+  return search(() => stock.searchItems(c, q));
+}
+export async function findCustomers(q: string) {
+  const c = await requireCaller();
+  return search(async () => ({ items: await selling.searchCustomers(c, q) }));
+}
+export async function currentItems(ids: string[]) {
+  const c = await requireCaller();
+  return (await search(async () => ({ items: await stock.currentItems(c, ids) }))).items;
+}
+export async function saveInvoice(input: selling.InvoiceInput, submit: boolean) {
+  const c = await requireCaller();
+  return run(async () => { await selling.saveInvoice(c, input, submit === true); });
+}
+export async function cancelInvoice(_: State, f: FormData) {
+  const c = await requireCaller();
+  return run(async () => { await selling.cancelInvoice(c, text(f, 'id')); });
+}
+export async function deleteDraft(_: State, f: FormData) {
+  const c = await requireCaller();
+  const state = await run(async () => { await selling.deleteDraft(c, text(f, 'id')); });
+  if (state.ok) redirect('/app/billing');
+  return state;
+}
+export async function uploadRecords(type: UploadType, csv: string, rules: p.UploadRules, write: boolean) {
+  const c = await requireCaller();
+  return run(async () => {
+    if (!Object.hasOwn(UPLOADS, type) || typeof csv !== 'string') throw new AppError('invalid');
+    return { upload: await (type === 'item' ? p.upload(c, UPLOADS.item, csv, rules, write === true) : p.upload(c, UPLOADS.customer, csv, rules, write === true)) };
+  });
+}
+export async function deleteRole(_: State, f: FormData) {
+  const c = await requireCaller();
+  const state = await run(async () => { await p.deleteRole(c, text(f, 'id')); });
+  if (state.ok) redirect('/app/roles');
+  return state;
+}
+export async function inviteUser(_: State, f: FormData) {
+  const c = await requireCaller();
+  return run(async () => {
+    const email = text(f, 'email').trim().toLowerCase();
+    const token = await p.invite(c, { email, roleId: text(f, 'roleId'), branchIds: list(f, 'branchIds') });
+    const link = `${process.env.BETTER_AUTH_URL}/invite/${token}`;
+    await sendMail(email, 'You have been invited', link);
+    return { link };
+  });
+}
+export async function revokeInvitation(_: State, f: FormData) {
+  const c = await requireCaller();
+  return run(async () => { await p.revokeInvitation(c, text(f, 'id')); });
+}
+export async function updateMember(_: State, f: FormData) {
+  const c = await requireCaller();
+  const status = text(f, 'status') as 'active' | 'blocked' | 'removed' | '';
+  const state = await run(() => p.updateMember(c, text(f, 'id'),
+    status ? { status } : { roleId: text(f, 'roleId'), branchIds: list(f, 'branchIds') }));
+  if (state.ok && status === 'removed') redirect('/app/team');
+  return state;
+}
+export async function acceptInvitation(_: State, f: FormData) {
+  const user = await requireUser();
+  const state = await run(async () => selectBusiness(await p.acceptInvitation(user.id, text(f, 'token'))));
+  if (state.ok) redirect('/app');
+  return state;
+}
+export async function setBusinessStatus(_: State, f: FormData) {
+  const user = await requireUser();
+  return run(() => p.setBusinessStatus(user.id, text(f, 'id'), text(f, 'status') === 'active' ? 'active' : 'suspended'));
+}
+export async function switchBusiness(f: FormData) {
+  const user = await requireUser();
+  const id = text(f, 'id');
+  if ((await p.listMyBusinesses(user.id)).some((b) => b.id === id)) await selectBusiness(id);
+  redirect('/app');
+}
+export async function endOtherSessions(_: State) {
+  await requireUser();
+  await auth().api.revokeOtherSessions({ headers: await headers() });
+  return { ok: true, message: 'sessionsEnded' };
+}
+export async function signOut() {
+  await auth().api.signOut({ headers: await headers() });
+  redirect('/login');
+}

@@ -1,0 +1,149 @@
+import { and, asc, desc, eq, ilike, inArray, isNull, or, sql } from 'drizzle-orm';
+import { z } from 'zod';
+import { branches, businesses, customers, invoiceCounters, invoiceLines, invoices, items } from '@/db/schema';
+import { AppError } from '@/lib/errors';
+import { newId } from '@/lib/id';
+import { act, assertCan, type Actor, type Caller } from '@/modules/platform';
+import { billTotals } from './totals';
+
+const discount = { discountType: z.enum(['percent', 'amount']), discountValue: z.number().int().min(0).max(1e10) };
+const invoiceInput = z.object({
+  /** Made by the screen, so sending the same bill twice cannot create two. */
+  id: z.uuid(),
+  branchId: z.uuid(),
+  customerId: z.uuid().nullable(),
+  ...discount,
+  lines: z.array(z.object({
+    itemId: z.uuid(), qty: z.number().positive().max(100_000).refine((q) => Math.abs(q * 1000 - Math.round(q * 1000)) < 1e-6), ...discount,
+  })).min(1).max(200),
+  /** What the person saw. A different result means a price or tax changed meanwhile. */
+  expectedTotal: z.number().int(),
+});
+export type InvoiceInput = z.input<typeof invoiceInput>;
+
+const INVOICES_SHOWN = 500;
+const inMyBranches = ({ branchIds }: Actor) => (branchIds.length ? inArray(invoices.branchId, branchIds) : undefined);
+
+export const listInvoices = (caller: Caller) =>
+  act(caller, 'invoice.read', (actor) =>
+    actor.tx.select({
+      id: invoices.id, number: invoices.number, status: invoices.status, customer: sql<string | null>`coalesce(${invoices.customerName}, ${customers.name})`,
+      branch: branches.name, currency: invoices.currency, total: invoices.total, createdAt: invoices.createdAt, submittedAt: invoices.submittedAt,
+    }).from(invoices).innerJoin(branches, eq(branches.id, invoices.branchId)).leftJoin(customers, eq(customers.id, invoices.customerId))
+      .where(inMyBranches(actor)).orderBy(desc(invoices.createdAt)).limit(INVOICES_SHOWN));
+
+/** A draft follows today's item prices; an issued bill shows what was charged. */
+export const getInvoice = (caller: Caller, id: string) =>
+  act(caller, 'invoice.read', async (actor) => {
+    if (!z.uuid().safeParse(id).success) return null;
+    const [row] = await actor.tx.select({ invoice: invoices, customer: customers.name }).from(invoices)
+      .leftJoin(customers, eq(customers.id, invoices.customerId)).where(and(eq(invoices.id, id), inMyBranches(actor)));
+    if (!row) return null;
+    const { invoice } = row;
+    const rows = await actor.tx.select({ line: invoiceLines, item: items }).from(invoiceLines).innerJoin(items, eq(items.id, invoiceLines.itemId))
+      .where(eq(invoiceLines.invoiceId, id)).orderBy(asc(invoiceLines.position));
+    return {
+      invoice,
+      customer: invoice.customerId ? { id: invoice.customerId, name: invoice.customerName ?? row.customer ?? '' } : null,
+      lines: rows.map(({ line, item }) => {
+        const from = invoice.status === 'draft' ? item : line;
+        return {
+          item: { id: item.id, name: from.name, sku: from.sku, unit: from.unit, price: from.price, taxRate: from.taxRate },
+          qty: line.qty, discountType: line.discountType, discountValue: line.discountValue,
+        };
+      }),
+    };
+  });
+
+export const billingBranches = (caller: Caller) =>
+  act(caller, 'invoice.read', ({ tx, branchIds }) =>
+    tx.select({ id: branches.id, name: branches.name }).from(branches)
+      .where(and(isNull(branches.archivedAt), branchIds.length ? inArray(branches.id, branchIds) : undefined)).orderBy(branches.type, branches.name));
+
+export const searchCustomers = (caller: Caller, text: string) =>
+  act(caller, 'customer.read', async ({ tx }) => {
+    const q = z.string().trim().max(120).parse(text);
+    if (!q) return [];
+    const like = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
+    return tx.select({ id: customers.id, name: customers.name, phone: customers.phone }).from(customers)
+      .where(and(eq(customers.disabled, false), or(ilike(customers.name, like), ilike(customers.phone, like)))).orderBy(customers.name).limit(8);
+  });
+
+async function lockDraft(actor: Actor, id: string) {
+  const [invoice] = await actor.tx.select().from(invoices).where(and(eq(invoices.id, id), inMyBranches(actor))).for('update');
+  if (!invoice) throw new AppError('notFound');
+  if (invoice.status !== 'draft') throw new AppError('notDraft');
+  return invoice;
+}
+
+/** Saves a draft, and issues it when `submit` is set. Prices and tax always come from the item, never from the caller. */
+export const saveInvoice = (caller: Caller, input: InvoiceInput, submit: boolean) =>
+  act(caller, null, async (actor) => {
+    const { tx, businessId, audit } = actor;
+    const { id, lines, expectedTotal, ...bill } = invoiceInput.parse(input);
+
+    const [branch] = await tx.select().from(branches).where(and(eq(branches.id, bill.branchId), isNull(branches.archivedAt)));
+    if (!branch) throw new AppError('invalid');
+    if (actor.branchIds.length && !actor.branchIds.includes(branch.id)) throw new AppError('forbidden');
+
+    const [business] = await tx.select({ currency: businesses.currency }).from(businesses).where(eq(businesses.id, businessId));
+    const created = await tx.insert(invoices)
+      .values({ id, businessId, branchId: branch.id, currency: business!.currency, createdBy: caller.userId })
+      .onConflictDoNothing({ target: invoices.id }).returning({ id: invoices.id });
+    assertCan(actor, created.length ? 'invoice.create' : 'invoice.write');
+    if (submit) assertCan(actor, 'invoice.submit');
+    await lockDraft(actor, id);
+
+    let customerName: string | null = null;
+    if (bill.customerId) {
+      const [customer] = await tx.select().from(customers).where(eq(customers.id, bill.customerId));
+      if (!customer || customer.disabled) throw new AppError('unavailable');
+      customerName = customer.name;
+    }
+    const found = await tx.select().from(items).where(and(eq(items.disabled, false), inArray(items.id, lines.map((l) => l.itemId))));
+    const full = lines.map((l) => {
+      const item = found.find((i) => i.id === l.itemId);
+      if (!item) throw new AppError('unavailable');
+      return { ...l, item, price: item.price, taxRate: item.taxRate };
+    });
+
+    const totals = billTotals(full, bill);
+    if (totals.tooMuch) throw new AppError('discount');
+    if (totals.tooLarge) throw new AppError('invalid');
+    if (totals.total !== expectedTotal) throw new AppError('priceChanged');
+
+    await tx.delete(invoiceLines).where(eq(invoiceLines.invoiceId, id));
+    await tx.insert(invoiceLines).values(full.map(({ item, ...l }, i) => ({
+      id: newId(), businessId, invoiceId: id, position: i, itemId: item.id, name: item.name, sku: item.sku, unit: item.unit,
+      price: l.price, taxRate: l.taxRate, qty: l.qty, discountType: l.discountType, discountValue: l.discountValue, ...totals.lines[i]!,
+    })));
+
+    let issued = {};
+    if (submit) {
+      // The counter row stays locked until this bill is saved, so numbers have no gaps or repeats.
+      const [counter] = await tx.insert(invoiceCounters).values({ businessId, last: 1 })
+        .onConflictDoUpdate({ target: invoiceCounters.businessId, set: { last: sql`${invoiceCounters.last} + 1` } }).returning();
+      issued = { status: 'submitted' as const, number: `INV-${String(counter!.last).padStart(5, '0')}`, customerName, submittedAt: new Date() };
+    }
+    const { subtotal, lineDiscount, billDiscount, tax, total } = totals;
+    await tx.update(invoices).set({ ...bill, subtotal, lineDiscount, billDiscount, tax, total, ...issued }).where(eq(invoices.id, id));
+    if (created.length) await audit('invoice.create', 'invoice', id, undefined, { total });
+    else if (!submit) await audit('invoice.update', 'invoice', id, undefined, { total });
+    if (submit) await audit('invoice.submit', 'invoice', id, undefined, { total, ...issued, customerName: undefined });
+    return id;
+  });
+
+export const cancelInvoice = (caller: Caller, id: string) =>
+  act(caller, 'invoice.cancel', async (actor) => {
+    const rows = await actor.tx.update(invoices).set({ status: 'cancelled', cancelledAt: new Date() })
+      .where(and(eq(invoices.id, id), eq(invoices.status, 'submitted'), inMyBranches(actor))).returning({ id: invoices.id });
+    if (!rows.length) throw new AppError('notFound');
+    await actor.audit('invoice.cancel', 'invoice', id);
+  });
+
+export const deleteDraft = (caller: Caller, id: string) =>
+  act(caller, 'invoice.delete', async (actor) => {
+    await lockDraft(actor, id);
+    await actor.tx.delete(invoices).where(eq(invoices.id, id));
+    await actor.audit('invoice.delete', 'invoice', id);
+  });

@@ -1,0 +1,169 @@
+-- Idempotent. Run by scripts/migrate.ts as the database owner.
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'app_user') THEN
+    CREATE ROLE app_user LOGIN PASSWORD 'app_user_dev' NOBYPASSRLS;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'app_platform') THEN
+    CREATE ROLE app_platform LOGIN PASSWORD 'app_platform_dev' NOBYPASSRLS;
+  END IF;
+END $$;
+
+-- Login (Better Auth)
+CREATE TABLE IF NOT EXISTS auth_user (
+  id text PRIMARY KEY, name text NOT NULL, email text NOT NULL UNIQUE, email_verified boolean NOT NULL DEFAULT false,
+  image text, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS auth_session (
+  id text PRIMARY KEY, token text NOT NULL UNIQUE, expires_at timestamptz NOT NULL, ip_address text, user_agent text,
+  user_id text NOT NULL REFERENCES auth_user ON DELETE CASCADE,
+  created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS auth_account (
+  id text PRIMARY KEY, account_id text NOT NULL, provider_id text NOT NULL,
+  user_id text NOT NULL REFERENCES auth_user ON DELETE CASCADE,
+  access_token text, refresh_token text, id_token text, access_token_expires_at timestamptz,
+  refresh_token_expires_at timestamptz, scope text, password text,
+  created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS auth_verification (
+  id text PRIMARY KEY, identifier text NOT NULL, value text NOT NULL, expires_at timestamptz NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS auth_rate_limit (
+  id text PRIMARY KEY, key text NOT NULL UNIQUE, count integer NOT NULL, last_request bigint NOT NULL);
+
+-- Tenant data
+CREATE TABLE IF NOT EXISTS businesses (
+  id uuid PRIMARY KEY, name text NOT NULL, country text NOT NULL, currency text NOT NULL, timezone text NOT NULL,
+  locale text NOT NULL, status text NOT NULL DEFAULT 'active' CHECK (status IN ('active','suspended')),
+  tax_id text, tax_status text NOT NULL DEFAULT 'unverified' CHECK (tax_status IN ('unverified','verified','failed')),
+  legal_name text, trade_name text, address text, created_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS branches (
+  id uuid PRIMARY KEY, business_id uuid NOT NULL REFERENCES businesses, name text NOT NULL,
+  type text NOT NULL CHECK (type IN ('store','warehouse')), archived_at timestamptz,
+  UNIQUE (business_id, id), UNIQUE (business_id, name));
+CREATE TABLE IF NOT EXISTS roles (
+  id uuid PRIMARY KEY, business_id uuid NOT NULL REFERENCES businesses, name text NOT NULL,
+  permissions text[] NOT NULL DEFAULT '{}', is_owner boolean NOT NULL DEFAULT false,
+  UNIQUE (business_id, id), UNIQUE (business_id, name));
+CREATE TABLE IF NOT EXISTS memberships (
+  id uuid PRIMARY KEY, business_id uuid NOT NULL REFERENCES businesses, user_id text NOT NULL REFERENCES auth_user,
+  role_id uuid NOT NULL, status text NOT NULL DEFAULT 'active' CHECK (status IN ('active','blocked','removed')),
+  branch_ids uuid[] NOT NULL DEFAULT '{}', created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (business_id, user_id), FOREIGN KEY (business_id, role_id) REFERENCES roles (business_id, id));
+CREATE TABLE IF NOT EXISTS invitations (
+  id uuid PRIMARY KEY, business_id uuid NOT NULL REFERENCES businesses, email text NOT NULL, role_id uuid NOT NULL,
+  branch_ids uuid[] NOT NULL DEFAULT '{}', token_hash text NOT NULL UNIQUE, invited_by text NOT NULL REFERENCES auth_user,
+  expires_at timestamptz NOT NULL, accepted_at timestamptz, revoked_at timestamptz,
+  FOREIGN KEY (business_id, role_id) REFERENCES roles (business_id, id) ON DELETE CASCADE);
+CREATE TABLE IF NOT EXISTS audit_logs (
+  id uuid PRIMARY KEY, business_id uuid NOT NULL REFERENCES businesses, actor_user_id text NOT NULL REFERENCES auth_user,
+  action text NOT NULL, entity_type text NOT NULL, entity_id text NOT NULL, before jsonb, after jsonb,
+  created_at timestamptz NOT NULL DEFAULT now());
+
+CREATE TABLE IF NOT EXISTS customers (
+  id uuid PRIMARY KEY, business_id uuid NOT NULL REFERENCES businesses, name text NOT NULL,
+  type text NOT NULL CHECK (type IN ('individual','company')), phone text, email text, tax_id text, address text, notes text,
+  disabled boolean NOT NULL DEFAULT false, created_at timestamptz NOT NULL DEFAULT now(), UNIQUE (business_id, id));
+CREATE INDEX IF NOT EXISTS customers_by_name ON customers (business_id, name);
+
+-- Money is in the currency's smallest unit; tax_rate and percent discounts are in hundredths of a percent.
+CREATE TABLE IF NOT EXISTS items (
+  id uuid PRIMARY KEY, business_id uuid NOT NULL REFERENCES businesses, name text NOT NULL, sku text NOT NULL, barcode text,
+  unit text NOT NULL, price bigint NOT NULL DEFAULT 0 CHECK (price >= 0), tax_rate integer NOT NULL DEFAULT 0 CHECK (tax_rate BETWEEN 0 AND 10000),
+  disabled boolean NOT NULL DEFAULT false, created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (business_id, id), UNIQUE (business_id, sku), UNIQUE (business_id, barcode));
+CREATE TABLE IF NOT EXISTS invoice_counters (business_id uuid PRIMARY KEY REFERENCES businesses, last integer NOT NULL);
+CREATE TABLE IF NOT EXISTS invoices (
+  id uuid PRIMARY KEY, business_id uuid NOT NULL REFERENCES businesses, branch_id uuid NOT NULL, number text,
+  status text NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','submitted','cancelled')),
+  customer_id uuid, customer_name text, currency text NOT NULL,
+  discount_type text NOT NULL DEFAULT 'percent' CHECK (discount_type IN ('percent','amount')), discount_value bigint NOT NULL DEFAULT 0 CHECK (discount_value >= 0),
+  subtotal bigint NOT NULL DEFAULT 0, line_discount bigint NOT NULL DEFAULT 0, bill_discount bigint NOT NULL DEFAULT 0,
+  tax bigint NOT NULL DEFAULT 0, total bigint NOT NULL DEFAULT 0 CHECK (total >= 0),
+  created_by text NOT NULL REFERENCES auth_user, created_at timestamptz NOT NULL DEFAULT now(), submitted_at timestamptz, cancelled_at timestamptz,
+  UNIQUE (business_id, id), UNIQUE (business_id, number), CHECK (status = 'draft' OR number IS NOT NULL),
+  FOREIGN KEY (business_id, branch_id) REFERENCES branches (business_id, id),
+  FOREIGN KEY (business_id, customer_id) REFERENCES customers (business_id, id));
+CREATE INDEX IF NOT EXISTS invoices_newest ON invoices (business_id, created_at DESC);
+CREATE TABLE IF NOT EXISTS invoice_lines (
+  id uuid PRIMARY KEY, business_id uuid NOT NULL REFERENCES businesses, invoice_id uuid NOT NULL, position integer NOT NULL, item_id uuid NOT NULL,
+  name text NOT NULL, sku text NOT NULL, unit text NOT NULL, price bigint NOT NULL, tax_rate integer NOT NULL, qty numeric(12,3) NOT NULL CHECK (qty > 0),
+  discount_type text NOT NULL CHECK (discount_type IN ('percent','amount')), discount_value bigint NOT NULL,
+  gross bigint NOT NULL, discount bigint NOT NULL, bill_discount bigint NOT NULL, tax bigint NOT NULL, total bigint NOT NULL,
+  FOREIGN KEY (business_id, invoice_id) REFERENCES invoices (business_id, id) ON DELETE CASCADE,
+  FOREIGN KEY (business_id, item_id) REFERENCES items (business_id, id));
+CREATE INDEX IF NOT EXISTS invoice_lines_of ON invoice_lines (business_id, invoice_id);
+CREATE INDEX IF NOT EXISTS invoice_lines_item ON invoice_lines (business_id, item_id);
+
+-- An issued bill can only be cancelled, whatever the application code does.
+CREATE OR REPLACE FUNCTION keep_issued_invoice() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+  IF OLD.status = 'draft' THEN
+    IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+    RETURN NEW;
+  END IF;
+  IF TG_OP = 'UPDATE' AND OLD.status = 'submitted' AND NEW.status = 'cancelled'
+    AND to_jsonb(NEW) - 'status' - 'cancelled_at' = to_jsonb(OLD) - 'status' - 'cancelled_at' THEN RETURN NEW; END IF;
+  RAISE EXCEPTION 'an issued invoice cannot be changed';
+END $$;
+CREATE OR REPLACE TRIGGER keep_issued BEFORE UPDATE OR DELETE ON invoices FOR EACH ROW EXECUTE FUNCTION keep_issued_invoice();
+CREATE OR REPLACE FUNCTION keep_issued_lines() RETURNS trigger LANGUAGE plpgsql AS $$ DECLARE parent uuid; BEGIN
+  IF TG_OP = 'INSERT' THEN parent := NEW.invoice_id; ELSE parent := OLD.invoice_id; END IF;
+  IF EXISTS (SELECT 1 FROM invoices WHERE id = parent AND status <> 'draft') THEN RAISE EXCEPTION 'an issued invoice cannot be changed'; END IF;
+  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+  RETURN NEW;
+END $$;
+CREATE OR REPLACE TRIGGER keep_issued BEFORE INSERT OR UPDATE OR DELETE ON invoice_lines FOR EACH ROW EXECUTE FUNCTION keep_issued_lines();
+
+-- Permissions were once "area.view/manage"; they are now "type.read/write/create/delete".
+UPDATE roles SET permissions = (
+  SELECT coalesce(array_agg(DISTINCT coalesce(m.new, p)), '{}') FROM unnest(permissions) p
+  LEFT JOIN (VALUES ('settings.view','settings.read'), ('settings.update','settings.write'), ('users.view','user.read'),
+    ('users.invite','user.create'), ('users.update','user.write'), ('users.update','user.delete'), ('roles.view','role.read'),
+    ('roles.manage','role.write'), ('roles.manage','role.create'), ('roles.manage','role.delete'), ('branches.view','branch.read'),
+    ('branches.manage','branch.write'), ('branches.manage','branch.create'), ('audit.view','audit.read')) AS m(old, new) ON m.old = p)
+WHERE permissions && ARRAY['settings.view','settings.update','users.view','users.invite','users.update','roles.view','roles.manage','branches.view','branches.manage','audit.view'];
+
+-- Platform
+CREATE TABLE IF NOT EXISTS platform_admins (user_id text PRIMARY KEY REFERENCES auth_user);
+CREATE TABLE IF NOT EXISTS platform_audit (
+  id uuid PRIMARY KEY, actor_user_id text NOT NULL, action text NOT NULL, business_id uuid NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now());
+
+CREATE OR REPLACE FUNCTION current_business() RETURNS uuid LANGUAGE sql STABLE AS
+  $$ SELECT nullif(current_setting('app.business_id', true), '')::uuid $$;
+CREATE OR REPLACE FUNCTION current_user_id() RETURNS text LANGUAGE sql STABLE AS
+  $$ SELECT nullif(current_setting('app.user_id', true), '') $$;
+
+DO $$ DECLARE t text; BEGIN
+  FOREACH t IN ARRAY ARRAY['businesses','branches','roles','memberships','invitations','audit_logs','customers','items','invoices','invoice_lines','invoice_counters'] LOOP
+    EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
+    EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', t);
+    EXECUTE format('DROP POLICY IF EXISTS tenant ON %I', t);
+  END LOOP;
+  FOREACH t IN ARRAY ARRAY['branches','roles','memberships','invitations','audit_logs','customers','items','invoices','invoice_lines','invoice_counters'] LOOP
+    EXECUTE format('CREATE POLICY tenant ON %I TO app_user USING (business_id = current_business()) WITH CHECK (business_id = current_business())', t);
+  END LOOP;
+END $$;
+CREATE POLICY tenant ON businesses TO app_user USING (id = current_business()) WITH CHECK (id = current_business());
+-- A user may list their own memberships and those businesses, to switch between them.
+DROP POLICY IF EXISTS own ON memberships;
+CREATE POLICY own ON memberships FOR SELECT TO app_user USING (user_id = current_user_id());
+DROP POLICY IF EXISTS member ON businesses;
+CREATE POLICY member ON businesses FOR SELECT TO app_user
+  USING (EXISTS (SELECT 1 FROM memberships m WHERE m.business_id = businesses.id AND m.user_id = current_user_id() AND m.status = 'active'));
+DROP POLICY IF EXISTS platform ON businesses;
+CREATE POLICY platform ON businesses TO app_platform USING (true) WITH CHECK (true);
+
+-- Finds which business an invitation belongs to before the invitee is a member.
+CREATE OR REPLACE FUNCTION invitation_business(hash text) RETURNS uuid LANGUAGE sql SECURITY DEFINER SET search_path = public AS
+  $$ SELECT business_id FROM invitations WHERE token_hash = hash $$;
+REVOKE ALL ON FUNCTION invitation_business(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION invitation_business(text) TO app_user;
+
+GRANT USAGE ON SCHEMA public TO app_user, app_platform;
+GRANT SELECT, INSERT, UPDATE, DELETE ON auth_user, auth_session, auth_account, auth_verification, auth_rate_limit TO app_user;
+GRANT SELECT, INSERT, UPDATE ON businesses, branches, memberships, invitations TO app_user;
+GRANT SELECT, INSERT, UPDATE, DELETE ON roles, customers, items, invoices, invoice_lines TO app_user;
+GRANT SELECT, INSERT, UPDATE ON invoice_counters TO app_user;
+-- Append only: the application cannot change history.
+GRANT SELECT, INSERT ON audit_logs TO app_user;
+GRANT SELECT (id, name, country, currency, status, tax_status, created_at), UPDATE (status) ON businesses TO app_platform;
+GRANT SELECT ON platform_admins TO app_platform;
+GRANT SELECT, INSERT ON platform_audit TO app_platform;

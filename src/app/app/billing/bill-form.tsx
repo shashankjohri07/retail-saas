@@ -1,0 +1,194 @@
+'use client';
+
+import { ScanBarcode, UserSearch, X } from 'lucide-react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
+import { useEffect, useRef, useState, useTransition, type ReactNode } from 'react';
+import { currentItems, findCustomers, findItems, saveInvoice } from '@/app/actions';
+import { Indicator, Page } from '@/components/page';
+import { Suggest } from '@/components/suggest';
+import { toast } from '@/components/toaster';
+import { decimals, moneyFormat, parseDecimal, showDecimal, showPercent } from '@/lib/money';
+import { billTotals, type Discount } from '@/modules/selling/totals';
+import type { SellableItem } from '@/modules/stock';
+import { STATUS_TONE } from './status';
+
+type Typed = { discountType: Discount['discountType']; discount: string };
+type Line = Typed & { item: SellableItem; qty: string };
+type Customer = { id: string; name: string };
+export type Bill = {
+  id: string; number: string | null; status: 'draft' | 'submitted' | 'cancelled'; branchId: string; customer: Customer | null; discountType: Discount['discountType']; discountValue: number;
+  lines: (Discount & { item: SellableItem; qty: number })[];
+};
+
+export function BillForm({ bill, isNew, branches, currency, locale, date, canSave, canSubmit, canCreate, menu, after }: {
+  bill: Bill; isNew?: boolean; branches: { id: string; name: string }[]; currency: string; locale: string; date?: string;
+  canSave: boolean; canSubmit: boolean; canCreate: boolean; menu?: ReactNode; after?: ReactNode;
+}) {
+  const t = useTranslations();
+  const router = useRouter();
+  const places = decimals(currency);
+  const money = moneyFormat(currency, locale);
+  const readOnly = bill.status !== 'draft' || !canSave;
+  const typed = (d: Discount): Typed => ({ discountType: d.discountType, discount: d.discountValue ? (d.discountType === 'percent' ? showPercent(d.discountValue) : showDecimal(d.discountValue, places)) : '' });
+
+  const [branchId, setBranchId] = useState(bill.branchId);
+  const [customer, setCustomer] = useState(bill.customer);
+  const [lines, setLines] = useState<Line[]>(() => bill.lines.map((l) => ({ item: l.item, qty: String(l.qty), ...typed(l) })));
+  const [whole, setWhole] = useState<Typed>(() => typed(bill));
+  const [dirty, setDirty] = useState(false);
+  const [error, setError] = useState('');
+  const [pending, start] = useTransition();
+  const edit = (fn: () => void) => { fn(); setDirty(true); setError(''); };
+
+  const read = (d: Typed): Discount | undefined => {
+    const value = d.discount.trim() ? parseDecimal(d.discount, d.discountType === 'percent' ? 2 : places) : 0;
+    return value === undefined ? undefined : { discountType: d.discountType, discountValue: value };
+  };
+  const none: Discount = { discountType: 'percent', discountValue: 0 };
+  const parsed = lines.map((l) => ({ qty: parseDecimal(l.qty, 3), discount: read(l) }));
+  const wholeDiscount = read(whole);
+  const totals = billTotals(lines.map((l, i) => ({ price: l.item.price, taxRate: l.item.taxRate, qty: (parsed[i]!.qty ?? 0) / 1000, ...(parsed[i]!.discount ?? none) })), wholeDiscount ?? none);
+  const unreadable = !wholeDiscount || parsed.some((p) => !p.qty || !p.discount);
+
+  const add = (item: SellableItem) => edit(() => setLines((all) => {
+    const same = all.findIndex((l) => l.item.id === item.id);
+    if (same < 0) return [...all, { item, qty: '1', discountType: 'percent', discount: '' }];
+    return all.map((l, i) => (i === same ? { ...l, qty: String(((parseDecimal(l.qty, 3) ?? 0) + 1000) / 1000) } : l));
+  }));
+  const change = (id: string, to: Partial<Line>) => edit(() => setLines((all) => all.map((l) => (l.item.id === id ? { ...l, ...to } : l))));
+
+  const save = (submit: boolean) => {
+    if (pending) return;
+    if (!lines.length) return setError(t('billing.addItem'));
+    if (unreadable) return setError(t('errors.invalid'));
+    if (totals.tooMuch) return setError(t('errors.discount'));
+    start(async () => {
+      const state = await saveInvoice({
+        id: bill.id, branchId, customerId: customer?.id ?? null, ...wholeDiscount, expectedTotal: totals.total,
+        lines: lines.map((l, i) => ({ itemId: l.item.id, qty: parsed[i]!.qty! / 1000, ...parsed[i]!.discount! })),
+      }, submit);
+      if (state.error) {
+        setError(t(`errors.${state.error}`));
+        if (state.error === 'priceChanged') {
+          const fresh = await currentItems(lines.map((l) => l.item.id));
+          setLines((all) => all.map((l) => ({ ...l, item: fresh.find((f) => f.id === l.item.id) ?? l.item })));
+        }
+        return;
+      }
+      setDirty(false);
+      setError('');
+      toast(t(submit ? 'billing.issued' : 'saved'));
+      if (isNew) router.replace(`/app/billing/${bill.id}`);
+    });
+  };
+
+  const latest = useRef(save);
+  useEffect(() => { latest.current = save; });
+  useEffect(() => {
+    if (readOnly) return;
+    const key = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') { e.preventDefault(); latest.current(false); } };
+    addEventListener('keydown', key);
+    return () => removeEventListener('keydown', key);
+  }, [readOnly]);
+
+  const discountBox = (value: Typed, label: string, set: (to: Partial<Typed>) => void) => (
+    <span className="inline-flex">
+      <input className="input !mt-0 !w-16 !rounded-e-none text-end" inputMode="decimal" placeholder="0" aria-label={label} aria-invalid={!read(value)} value={value.discount} onChange={(e) => set({ discount: e.target.value })} />
+      <select className="input !mt-0 !w-auto !rounded-s-none !px-1" aria-label={t('billing.discountType', { label })} value={value.discountType} onChange={(e) => set({ discountType: e.target.value as Typed['discountType'], discount: '' })}>
+        <option value="percent">%</option><option value="amount">{currency}</option>
+      </select>
+    </span>
+  );
+
+  const title = bill.number ?? t(isNew ? 'billing.new' : 'billing.draft');
+  const tone = !readOnly && (isNew || dirty) ? 'orange' : STATUS_TONE[bill.status];
+  return (
+    <Page crumbs={[{ label: t('nav.billing'), href: '/app/billing' }, { label: title }]} title={title}
+      indicator={<Indicator tone={tone}>{!readOnly && (isNew || dirty) ? t('ui.notSaved') : t(`billing.status.${bill.status}`)}</Indicator>}
+      actions={
+        <>
+          {menu}
+          {bill.status !== 'draft' && canCreate && <Link className="btn" href="/app/billing/new">+ {t('billing.new')}</Link>}
+          {!readOnly && <button className={canSubmit ? 'btn-quiet' : 'btn'} disabled={pending} onClick={() => save(false)}>{t('billing.saveDraft')}</button>}
+          {!readOnly && canSubmit && <button className="btn" disabled={pending} onClick={() => save(true)}>{t('billing.submit')}</button>}
+        </>
+      }>
+      {error && <p role="alert" className="rounded-lg bg-red-50 px-4 py-2.5 text-red-700">{error}</p>}
+      <div className="panel">
+        <div className="section">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <p className="mb-1 text-xs text-neutral-500">{t('billing.customer')}</p>
+              {customer || readOnly ? (
+                <div className="flex h-8 items-center justify-between rounded-lg bg-neutral-100 px-2.5 text-neutral-900">
+                  {customer?.name ?? t('billing.walkIn')}
+                  {!readOnly && <button aria-label={t('billing.clearCustomer')} onClick={() => edit(() => setCustomer(null))}><X size={14} /></button>}
+                </div>
+              ) : (
+                <Suggest label={t('billing.findCustomer')} icon={<UserSearch size={14} />} search={findCustomers} onPick={(c) => edit(() => setCustomer(c))} show={(c) => ({ title: c.name, detail: c.phone ?? '' })} />
+              )}
+            </div>
+            <label>{t('billing.branch')}
+              <select className="input !h-8" value={branchId} disabled={readOnly} onChange={(e) => edit(() => setBranchId(e.target.value))}>
+                {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+              </select>
+            </label>
+          </div>
+          {date && <p className="text-xs text-neutral-500">{date}</p>}
+        </div>
+        <div className="section">
+          <h2>{t('nav.items')}</h2>
+          {!readOnly && (
+            <div className="max-w-lg">
+              <Suggest autoFocus label={t('billing.scan')} icon={<ScanBarcode size={15} />} search={findItems} onPick={add} show={(i) => ({ title: i.name, detail: `${i.sku} · ${money(i.price)}` })} />
+            </div>
+          )}
+          <div className="overflow-x-auto rounded-lg border border-neutral-200">
+            <table className="w-full min-w-[680px]">
+              <thead>
+                <tr className="border-b border-neutral-200 bg-neutral-50 text-xs text-neutral-500 [&>th]:px-3 [&>th]:py-2 [&>th]:font-normal">
+                  <th className="w-10 text-start">#</th><th className="text-start">{t('billing.item')}</th><th className="text-end">{t('billing.qty')}</th><th className="text-end">{t('billing.rate')}</th>
+                  <th className="text-end">{t('billing.discount')}</th><th className="text-end">{t('billing.tax')}</th><th className="text-end">{t('billing.amount')}</th>{!readOnly && <th aria-label={t('actions.remove')} />}
+                </tr>
+              </thead>
+              <tbody>
+                {lines.map((l, i) => {
+                  const sum = totals.lines[i]!;
+                  return (
+                    <tr key={l.item.id} className="border-b border-neutral-100 tabular-nums last:border-b-0 [&>td]:h-11 [&>td]:px-3">
+                      <td className="text-neutral-500">{i + 1}</td>
+                      <td><span className="block font-medium text-neutral-900">{l.item.name}</span><span className="text-xs text-neutral-500">{l.item.sku}</span></td>
+                      <td className="whitespace-nowrap text-end">
+                        {readOnly ? l.qty : <input className="input !mt-0 !w-16 text-end" inputMode="decimal" aria-label={t('billing.qtyOf', { name: l.item.name })} aria-invalid={!parsed[i]!.qty} value={l.qty} onChange={(e) => change(l.item.id, { qty: e.target.value })} />}
+                        <span className="ms-1 text-xs text-neutral-500">{l.item.unit}</span>
+                      </td>
+                      <td className="text-end">{money(l.item.price)}</td>
+                      <td className="whitespace-nowrap text-end">{readOnly ? money(sum.discount) : discountBox(l, t('billing.discountOf', { name: l.item.name }), (to) => change(l.item.id, to))}</td>
+                      <td className="text-end">{showPercent(l.item.taxRate)}%</td>
+                      <td className="text-end font-medium text-neutral-900">{money(sum.gross - sum.discount)}</td>
+                      {!readOnly && <td className="w-10"><button aria-label={t('billing.removeItem', { name: l.item.name })} className="rounded p-1 hover:bg-neutral-100" onClick={() => edit(() => setLines(lines.filter((x) => x !== l)))}><X size={14} /></button></td>}
+                    </tr>
+                  );
+                })}
+                {!lines.length && <tr><td colSpan={8} className="py-10 text-center text-neutral-500">{t('billing.empty')}</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div className="section">
+          <dl className="ms-auto grid max-w-xs grid-cols-[1fr_auto] items-center gap-y-2 tabular-nums [&>dd]:text-end [&>dd]:text-neutral-900">
+            <dt>{t('billing.subtotal')}</dt><dd>{money(totals.subtotal)}</dd>
+            {totals.lineDiscount > 0 && <><dt>{t('billing.itemDiscounts')}</dt><dd>−{money(totals.lineDiscount)}</dd></>}
+            <dt>{t('billing.billDiscount')}</dt>
+            <dd className="flex items-center justify-end gap-2">{!readOnly && discountBox(whole, t('billing.billDiscount'), (to) => edit(() => setWhole({ ...whole, ...to })))}<span className="min-w-20">−{money(totals.billDiscount)}</span></dd>
+            <dt>{t('billing.tax')}</dt><dd>{money(totals.tax)}</dd>
+            <dt className="border-t border-neutral-200 pt-2 text-base font-semibold text-neutral-900">{t('billing.total')}</dt><dd className="border-t border-neutral-200 pt-2 text-base font-semibold" aria-live="polite">{money(totals.total)}</dd>
+          </dl>
+        </div>
+      </div>
+      {after}
+    </Page>
+  );
+}

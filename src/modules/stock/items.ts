@@ -1,0 +1,126 @@
+import { and, asc, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
+import { z } from 'zod';
+import type { Tx } from '@/db/client';
+import { businesses, items } from '@/db/schema';
+import { AppError, isForeignKeyViolation, isUniqueViolation } from '@/lib/errors';
+import { newId } from '@/lib/id';
+import { decimals, parseDecimal, showDecimal, showPercent } from '@/lib/money';
+import { act, type Caller, type UploadTarget } from '@/modules/platform';
+
+const decimal = (places: number, max = Infinity) => z.string().transform((v, ctx) => {
+  const n = parseDecimal(v, places);
+  if (n === undefined || n > max) { ctx.addIssue({ code: 'custom', message: 'number' }); return z.NEVER; }
+  return n;
+});
+
+/** Price and tax arrive as typed text and are stored exactly. */
+export const itemInput = (currency: string) => z.object({
+  name: z.string().trim().min(1).max(150),
+  sku: z.string().trim().min(1).max(60),
+  barcode: z.string().trim().max(60).transform((v) => v || null),
+  unit: z.string().trim().max(20).transform((v) => v || 'Nos'),
+  price: decimal(decimals(currency)),
+  taxRate: z.string().transform((v) => v.trim() || '0').pipe(decimal(2, 10_000)),
+});
+export type ItemInput = z.input<ReturnType<typeof itemInput>>;
+
+const currencyOf = async (tx: Tx, businessId: string) =>
+  (await tx.select({ currency: businesses.currency }).from(businesses).where(eq(businesses.id, businessId)))[0]!.currency;
+
+const explain = (e: unknown) => (isUniqueViolation(e) ? new AppError('itemDuplicate') : isForeignKeyViolation(e) ? new AppError('inUse') : e);
+
+export const listItems = (caller: Caller) => act(caller, 'item.read', ({ tx }) => tx.select().from(items).orderBy(items.name));
+
+export const getItem = (caller: Caller, id: string) =>
+  act(caller, 'item.read', async ({ tx }) =>
+    (z.uuid().safeParse(id).success ? (await tx.select().from(items).where(eq(items.id, id)))[0] : undefined) ?? null);
+
+export const saveItem = async (caller: Caller, input: ItemInput, id?: string) => {
+  try {
+    return await act(caller, id ? 'item.write' : 'item.create', async ({ tx, audit }) => {
+      const data = itemInput(await currencyOf(tx, caller.businessId)).parse(input);
+      if (!id) {
+        const created = newId();
+        await tx.insert(items).values({ id: created, businessId: caller.businessId, ...data });
+        await audit('item.create', 'item', created, undefined, data);
+        return created;
+      }
+      const [before] = await tx.select().from(items).where(eq(items.id, id)).for('update');
+      if (!before) throw new AppError('notFound');
+      await tx.update(items).set(data).where(eq(items.id, id));
+      await audit('item.update', 'item', id, before, data);
+      return id;
+    });
+  } catch (e) {
+    throw explain(e);
+  }
+};
+
+export const setItemDisabled = (caller: Caller, id: string, disabled: boolean) =>
+  act(caller, 'item.write', async ({ tx, audit }) => {
+    const rows = await tx.update(items).set({ disabled }).where(eq(items.id, id)).returning({ id: items.id });
+    if (!rows.length) throw new AppError('notFound');
+    await audit(disabled ? 'item.disable' : 'item.enable', 'item', id);
+  });
+
+export const deleteItem = async (caller: Caller, id: string) => {
+  try {
+    await act(caller, 'item.delete', async ({ tx, audit }) => {
+      const [before] = await tx.delete(items).where(eq(items.id, id)).returning();
+      if (!before) throw new AppError('notFound');
+      await audit('item.delete', 'item', id, before);
+    });
+  } catch (e) {
+    throw explain(e);
+  }
+};
+
+const sellable = { id: items.id, name: items.name, sku: items.sku, unit: items.unit, price: items.price, taxRate: items.taxRate };
+export type SellableItem = { id: string; name: string; sku: string; unit: string; price: number; taxRate: number };
+
+/** Suggestions while typing. `exact` is the item whose barcode or SKU is the whole text, as a scanner sends it. */
+export const searchItems = (caller: Caller, text: string) =>
+  act(caller, 'item.read', async ({ tx }) => {
+    const q = z.string().trim().max(150).parse(text);
+    if (!q) return { items: [], exact: undefined };
+    const like = q.replace(/[\\%_]/g, '\\$&');
+    const isCode = or(eq(items.barcode, q), sql`lower(${items.sku}) = lower(${q})`)!;
+    const rows = await tx.select({ ...sellable, isCode: sql<boolean>`coalesce(${isCode}, false)` }).from(items)
+      .where(and(eq(items.disabled, false), or(isCode, ilike(items.sku, `${like}%`), ilike(items.name, `%${like}%`))))
+      // A barcode wins over another item's identical SKU.
+      .orderBy(desc(sql`coalesce(${items.barcode} = ${q}, false)`), desc(sql`coalesce(${isCode}, false)`), asc(items.name)).limit(8);
+    return { items: rows.map(({ isCode: _, ...item }): SellableItem => item), exact: rows[0]?.isCode ? rows[0].id : undefined };
+  });
+
+export const currentItems = (caller: Caller, ids: string[]) =>
+  act(caller, 'item.read', ({ tx }): Promise<SellableItem[]> =>
+    tx.select(sellable).from(items).where(and(eq(items.disabled, false), inArray(items.id, z.array(z.uuid()).min(1).max(200).parse(ids)))));
+
+export const itemUpload: UploadTarget<z.output<ReturnType<typeof itemInput>>> = {
+  type: 'item',
+  columns: ['sku', 'name', 'barcode', 'unit', 'price', 'taxRate'],
+  async prepare({ tx, businessId }) {
+    const currency = await currencyOf(tx, businessId);
+    const places = decimals(currency);
+    const rows = await tx.select().from(items);
+    const barcodes = new Map(rows.flatMap((r) => (r.barcode ? [[r.barcode, r.id] as const] : [])));
+    return {
+      schema: itemInput(currency),
+      keyOf: (raw) => raw.sku?.trim() || undefined,
+      existing: new Map(rows.map((r) => [r.sku, {
+        id: r.id,
+        raw: { sku: r.sku, name: r.name, barcode: r.barcode ?? '', unit: r.unit, price: showDecimal(r.price, places), taxRate: showPercent(r.taxRate) },
+      }])),
+      // Within the file as well as against saved items.
+      clash: (data, id) => {
+        if (!data.barcode) return undefined;
+        const holder = barcodes.get(data.barcode);
+        if (holder !== undefined && holder !== id) return 'barcode';
+        barcodes.set(data.barcode, id);
+        return undefined;
+      },
+    };
+  },
+  insert: async ({ tx, businessId }, rows) => { await tx.insert(items).values(rows.map(({ id, data }) => ({ id, businessId, ...data }))); },
+  update: async ({ tx }, id, data) => { await tx.update(items).set(data).where(eq(items.id, id)); },
+};
