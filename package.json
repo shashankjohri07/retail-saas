@@ -11,8 +11,8 @@
     "test": "vitest run",
     "db:start": "bash scripts/db.sh start",
     "db:stop": "bash scripts/db.sh stop",
-    "db:setup": "node --env-file=.env scripts/migrate.ts",
-    "platform:admin": "node --env-file=.env scripts/platform-admin.ts"
+    "db:setup": "node scripts/migrate.ts",
+    "platform:admin": "node scripts/platform-admin.ts"
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "^1.7.32",

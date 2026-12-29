@@ -1,5 +1,7 @@
 import postgres from 'postgres';
 
+try { process.loadEnvFile('.env'); } catch {}
+
 const email = process.argv[2]?.toLowerCase();
 if (!email) throw new Error('Usage: npm run platform:admin -- <email>');
 

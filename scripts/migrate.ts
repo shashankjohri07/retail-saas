@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import postgres from 'postgres';
 
+try { process.loadEnvFile('.env'); } catch {}
+
 export async function migrate(url: string) {
   const sql = postgres(url, { max: 1, onnotice: () => {} });
   try {

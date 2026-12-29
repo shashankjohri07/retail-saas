@@ -5,3 +5,4 @@ node_modules/
 next-env.d.ts
 *.tsbuildinfo
 tests/dev-accounts.txt
+RENDER_DEPLOY.txt
