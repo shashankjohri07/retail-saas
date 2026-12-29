@@ -13,6 +13,15 @@ const decimal = (places: number, max = Infinity) => z.string().transform((v, ctx
   return n;
 });
 
+const flag = z.union([z.boolean(), z.enum(['on', 'off', 'true', 'false', '1', '0', ''])])
+  .transform((v) => v === true || v === 'on' || v === 'true' || v === '1');
+const optDecimal = (places: number) => z.string().optional().transform((v) => (v ?? '').trim()).transform((v, ctx) => {
+  if (!v) return null;
+  const n = parseDecimal(v, places);
+  if (n === undefined || n < 0) { ctx.addIssue({ code: 'custom', message: 'number' }); return z.NEVER; }
+  return n;
+});
+
 /** Price and tax arrive as typed text and are stored exactly. */
 export const itemInput = (currency: string) => z.object({
   name: z.string().trim().min(1).max(150),
@@ -21,8 +30,16 @@ export const itemInput = (currency: string) => z.object({
   brandId: z.uuid().nullable().or(z.literal('').transform(() => null)).optional().default(null),
   categoryId: z.uuid().nullable().or(z.literal('').transform(() => null)).optional().default(null),
   unit: z.string().trim().max(20).transform((v) => v || 'Nos'),
+  description: z.string().trim().max(2000).transform((v) => v || null).optional().default(null),
+  hsnCode: z.string().trim().max(8).transform((v) => v || null).optional().default(null),
+  isStockItem: flag.optional().default(true),
+  allowNegativeStock: flag.optional().default(false),
+  isSalesItem: flag.optional().default(true),
+  isPurchaseItem: flag.optional().default(false),
   price: decimal(decimals(currency)),
+  purchaseRate: z.string().optional().transform((v) => (v ?? '').trim() || '0').pipe(decimal(decimals(currency))),
   taxRate: z.string().transform((v) => v.trim() || '0').pipe(decimal(2, 10_000)),
+  reorderLevel: optDecimal(3),
 });
 export type ItemInput = z.input<ReturnType<typeof itemInput>>;
 
@@ -88,7 +105,7 @@ export const searchItems = (caller: Caller, text: string) =>
     const like = q.replace(/[\\%_]/g, '\\$&');
     const isCode = or(eq(items.barcode, q), sql`lower(${items.sku}) = lower(${q})`)!;
     const rows = await tx.select({ ...sellable, isCode: sql<boolean>`coalesce(${isCode}, false)` }).from(items)
-      .where(and(eq(items.disabled, false), or(isCode, ilike(items.sku, `${like}%`), ilike(items.name, `%${like}%`))))
+      .where(and(eq(items.disabled, false), eq(items.isSalesItem, true), or(isCode, ilike(items.sku, `${like}%`), ilike(items.name, `%${like}%`))))
       // A barcode wins over another item's identical SKU.
       .orderBy(desc(sql`coalesce(${items.barcode} = ${q}, false)`), desc(sql`coalesce(${isCode}, false)`), asc(items.name)).limit(8);
     return { items: rows.map(({ isCode: _, ...item }): SellableItem => item), exact: rows[0]?.isCode ? rows[0].id : undefined };
@@ -96,22 +113,30 @@ export const searchItems = (caller: Caller, text: string) =>
 
 export const currentItems = (caller: Caller, ids: string[]) =>
   act(caller, 'item.read', ({ tx }): Promise<SellableItem[]> =>
-    tx.select(sellable).from(items).where(and(eq(items.disabled, false), inArray(items.id, z.array(z.uuid()).min(1).max(200).parse(ids)))));
+    tx.select(sellable).from(items).where(and(eq(items.disabled, false), eq(items.isSalesItem, true), inArray(items.id, z.array(z.uuid()).min(1).max(200).parse(ids)))));
 
 export const itemUpload: UploadTarget<z.output<ReturnType<typeof itemInput>>> = {
   type: 'item',
-  columns: ['sku', 'name', 'barcode', 'unit', 'price', 'taxRate'],
+  columns: ['sku', 'name', 'barcode', 'unit', 'price', 'purchaseRate', 'taxRate', 'hsnCode', 'description', 'isStockItem', 'allowNegativeStock', 'isSalesItem', 'isPurchaseItem', 'reorderLevel'],
   async prepare({ tx, businessId }) {
     const currency = await currencyOf(tx, businessId);
     const places = decimals(currency);
     const rows = await tx.select().from(items);
     const barcodes = new Map(rows.flatMap((r) => (r.barcode ? [[r.barcode, r.id] as const] : [])));
+    const bool = (b: boolean) => (b ? 'true' : 'false');
     return {
       schema: itemInput(currency),
       keyOf: (raw) => raw.sku?.trim() || undefined,
       existing: new Map(rows.map((r) => [r.sku, {
         id: r.id,
-        raw: { sku: r.sku, name: r.name, barcode: r.barcode ?? '', unit: r.unit, price: showDecimal(r.price, places), taxRate: showPercent(r.taxRate) },
+        raw: {
+          sku: r.sku, name: r.name, barcode: r.barcode ?? '', unit: r.unit,
+          price: showDecimal(r.price, places), purchaseRate: showDecimal(r.purchaseRate, places),
+          taxRate: showPercent(r.taxRate), hsnCode: r.hsnCode ?? '', description: r.description ?? '',
+          isStockItem: bool(r.isStockItem), allowNegativeStock: bool(r.allowNegativeStock),
+          isSalesItem: bool(r.isSalesItem), isPurchaseItem: bool(r.isPurchaseItem),
+          reorderLevel: r.reorderLevel == null ? '' : String(r.reorderLevel),
+        },
       }])),
       // Within the file as well as against saved items.
       clash: (data, id) => {

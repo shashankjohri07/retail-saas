@@ -218,3 +218,21 @@ DO $$ BEGIN
   END IF;
 END $$;
 
+-- Frappe-style item fields: inventory flags, buying price, reorder level, HSN code.
+ALTER TABLE items ADD COLUMN IF NOT EXISTS description text;
+ALTER TABLE items ADD COLUMN IF NOT EXISTS hsn_code text;
+ALTER TABLE items ADD COLUMN IF NOT EXISTS is_stock_item boolean NOT NULL DEFAULT true;
+ALTER TABLE items ADD COLUMN IF NOT EXISTS allow_negative_stock boolean NOT NULL DEFAULT false;
+ALTER TABLE items ADD COLUMN IF NOT EXISTS is_sales_item boolean NOT NULL DEFAULT true;
+ALTER TABLE items ADD COLUMN IF NOT EXISTS is_purchase_item boolean NOT NULL DEFAULT false;
+ALTER TABLE items ADD COLUMN IF NOT EXISTS purchase_rate bigint NOT NULL DEFAULT 0;
+ALTER TABLE items ADD COLUMN IF NOT EXISTS reorder_level numeric(14,3);
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'items_purchase_rate_check') THEN
+    ALTER TABLE items ADD CONSTRAINT items_purchase_rate_check CHECK (purchase_rate >= 0);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'items_reorder_level_check') THEN
+    ALTER TABLE items ADD CONSTRAINT items_reorder_level_check CHECK (reorder_level IS NULL OR reorder_level >= 0);
+  END IF;
+END $$;
+

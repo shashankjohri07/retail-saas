@@ -146,7 +146,13 @@ export async function saveItem(_: State, f: FormData) {
   let saved = '';
   const state = await run(async () => {
     saved = await stock.saveItem(c, {
-      name: text(f, 'name'), sku: text(f, 'sku'), barcode: text(f, 'barcode'), brandId: text(f, 'brandId') || null, categoryId: text(f, 'categoryId') || null, unit: text(f, 'unit'), price: text(f, 'price'), taxRate: text(f, 'taxRate'),
+      name: text(f, 'name'), sku: text(f, 'sku'), barcode: text(f, 'barcode'),
+      brandId: text(f, 'brandId') || null, categoryId: text(f, 'categoryId') || null,
+      unit: text(f, 'unit'), description: text(f, 'description'), hsnCode: text(f, 'hsnCode'),
+      isStockItem: f.get('isStockItem') === 'on', allowNegativeStock: f.get('allowNegativeStock') === 'on',
+      isSalesItem: f.get('isSalesItem') === 'on', isPurchaseItem: f.get('isPurchaseItem') === 'on',
+      price: text(f, 'price'), purchaseRate: text(f, 'purchaseRate'),
+      taxRate: text(f, 'taxRate'), reorderLevel: text(f, 'reorderLevel'),
     }, id);
   });
   if (state.ok && !id) redirect(`/app/items/${saved}`);

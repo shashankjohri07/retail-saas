@@ -90,7 +90,14 @@ export const stockMoves = pgTable('stock_moves', {
 });
 export const items = pgTable('items', {
   id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(), name: text('name').notNull(), sku: text('sku').notNull(),
-  barcode: text('barcode'), brandId: uuid('brand_id'), categoryId: uuid('category_id'), unit: text('unit').notNull(), price: money('price'), taxRate: integer('tax_rate').notNull().default(0),
+  barcode: text('barcode'), brandId: uuid('brand_id'), categoryId: uuid('category_id'), unit: text('unit').notNull(),
+  description: text('description'), hsnCode: text('hsn_code'),
+  isStockItem: boolean('is_stock_item').notNull().default(true),
+  allowNegativeStock: boolean('allow_negative_stock').notNull().default(false),
+  isSalesItem: boolean('is_sales_item').notNull().default(true),
+  isPurchaseItem: boolean('is_purchase_item').notNull().default(false),
+  price: money('price'), purchaseRate: money('purchase_rate'), taxRate: integer('tax_rate').notNull().default(0),
+  reorderLevel: numeric('reorder_level', { precision: 14, scale: 3, mode: 'number' }),
   disabled: boolean('disabled').notNull().default(false), createdAt: at('created_at').notNull().defaultNow(),
 });
 export const invoices = pgTable('invoices', {
