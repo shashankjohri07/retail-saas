@@ -305,6 +305,44 @@ END $$;
 GRANT SELECT, INSERT, UPDATE, DELETE ON purchase_receipts, purchase_receipt_lines TO app_user;
 GRANT SELECT, INSERT, UPDATE ON purchase_receipt_counters TO app_user;
 
+-- Email queue (Frappe-style): outbound mail is persisted here, then sent.
+-- Business emails are per-tenant; auth emails (verify, reset) have business_id NULL
+-- and are only reachable by the background worker, not by any tenant user.
+CREATE TABLE IF NOT EXISTS email_queue (
+  id uuid PRIMARY KEY,
+  business_id uuid REFERENCES businesses,
+  recipient text NOT NULL,
+  subject text NOT NULL,
+  link text,
+  body_text text,
+  body_html text,
+  status text NOT NULL DEFAULT 'queued' CHECK (status IN ('queued','sending','sent','delivered','bounced','complained','failed','cancelled')),
+  priority smallint NOT NULL DEFAULT 5,
+  attempts integer NOT NULL DEFAULT 0,
+  max_attempts integer NOT NULL DEFAULT 5,
+  last_error text,
+  -- Natural key that lets a caller safely retry enqueue (e.g. "user-verify:<userId>:<nonce>")
+  -- without sending twice. Nullable so one-off mails stay simple.
+  idempotency_key text UNIQUE,
+  -- Provider-side correlation id (Resend returns an "id" from POST /emails).
+  provider_message_id text,
+  -- Latest event from the provider webhook (delivered, bounced, complained, opened, clicked).
+  last_event text,
+  last_event_at timestamptz,
+  send_after timestamptz NOT NULL DEFAULT now(),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  sent_at timestamptz);
+CREATE INDEX IF NOT EXISTS email_queue_ready ON email_queue (send_after) WHERE status IN ('queued','failed');
+CREATE INDEX IF NOT EXISTS email_queue_by_business ON email_queue (business_id, created_at DESC);
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'email_queue' AND policyname = 'tenant') THEN
+    ALTER TABLE email_queue ENABLE ROW LEVEL SECURITY;
+    ALTER TABLE email_queue FORCE ROW LEVEL SECURITY;
+    EXECUTE 'CREATE POLICY tenant ON email_queue TO app_user USING (business_id = current_business()) WITH CHECK (business_id = current_business())';
+  END IF;
+END $$;
+GRANT SELECT, INSERT, UPDATE ON email_queue TO app_user;
+
 -- Indexes for reports and list queries.
 CREATE INDEX IF NOT EXISTS invoices_by_status_date ON invoices (business_id, status, submitted_at DESC);
 CREATE INDEX IF NOT EXISTS invoices_by_branch_date ON invoices (business_id, branch_id, submitted_at DESC);

@@ -9,6 +9,7 @@ import { AppError } from '@/lib/errors';
 import { sendMail } from '@/lib/mail';
 import { BUSINESS_COOKIE, requireCaller, requireUser } from '@/lib/session';
 import * as buying from '@/modules/buying';
+import * as email from '@/modules/email';
 import * as p from '@/modules/platform';
 import * as selling from '@/modules/selling';
 import * as stock from '@/modules/stock';
@@ -291,6 +292,15 @@ export async function acceptInvitation(_: State, f: FormData) {
   if (state.ok) redirect('/app');
   return state;
 }
+export async function retryEmail(_: State, f: FormData) {
+  const c = await requireCaller();
+  return run(async () => { await email.retryEmail(c, text(f, 'id')); });
+}
+export async function cancelEmail(_: State, f: FormData) {
+  const c = await requireCaller();
+  return run(async () => { await email.cancelEmail(c, text(f, 'id')); });
+}
+
 export async function switchBusiness(f: FormData) {
   const user = await requireUser();
   const id = text(f, 'id');

@@ -1,5 +1,5 @@
 // Typed view of schema.sql, which is the source of truth for constraints and security.
-import { bigint, boolean, integer, jsonb, numeric, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { bigint, boolean, integer, jsonb, numeric, pgTable, smallint, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 const at = (name: string) => timestamp(name, { withTimezone: true });
 const stamps = { createdAt: at('created_at').notNull().defaultNow(), updatedAt: at('updated_at').notNull().defaultNow() };
@@ -136,6 +136,27 @@ export const purchaseReceiptLines = pgTable('purchase_receipt_lines', {
   itemId: uuid('item_id').notNull(), name: text('name').notNull(), sku: text('sku').notNull(), unit: text('unit').notNull(),
   rate: money('rate'), taxRate: integer('tax_rate').notNull(), qty: numeric('qty', { precision: 14, scale: 3, mode: 'number' }).notNull(),
   gross: money('gross'), tax: money('tax'), total: money('total'),
+});
+export const emailQueue = pgTable('email_queue', {
+  id: uuid('id').primaryKey(),
+  businessId: uuid('business_id'),
+  recipient: text('recipient').notNull(),
+  subject: text('subject').notNull(),
+  link: text('link'),
+  bodyText: text('body_text'),
+  bodyHtml: text('body_html'),
+  status: text('status').$type<'queued' | 'sending' | 'sent' | 'delivered' | 'bounced' | 'complained' | 'failed' | 'cancelled'>().notNull().default('queued'),
+  priority: smallint('priority').notNull().default(5),
+  attempts: integer('attempts').notNull().default(0),
+  maxAttempts: integer('max_attempts').notNull().default(5),
+  lastError: text('last_error'),
+  idempotencyKey: text('idempotency_key'),
+  providerMessageId: text('provider_message_id'),
+  lastEvent: text('last_event'),
+  lastEventAt: at('last_event_at'),
+  sendAfter: at('send_after').notNull().defaultNow(),
+  createdAt: at('created_at').notNull().defaultNow(),
+  sentAt: at('sent_at'),
 });
 export const platformAdmins = pgTable('platform_admins', { userId: text('user_id').primaryKey() });
 export const platformAudit = pgTable('platform_audit', {

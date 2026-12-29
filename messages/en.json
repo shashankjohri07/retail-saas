@@ -26,6 +26,7 @@
     "items": "Items",
     "suppliers": "Suppliers",
     "receipts": "Purchase receipts",
+    "emailQueue": "Email queue",
     "reports": "Reports",
     "sales": "Sales",
     "purchases": "Purchases",
@@ -480,6 +481,42 @@
       "draft": "Draft",
       "submitted": "Submitted",
       "cancelled": "Cancelled"
+    }
+  },
+  "email": {
+    "pageHelp": "Every outbound email is queued here and retried on failure. Delivery events from the provider update the status live.",
+    "subject": "Subject",
+    "to": "Recipient",
+    "attempts": "Attempts",
+    "lastEvent": "Last event",
+    "when": "When",
+    "queued": "Queued",
+    "sent": "Sent",
+    "nextTry": "Next attempt",
+    "providerId": "Provider id",
+    "lastError": "Last error",
+    "preview": "Preview",
+    "retry": "Retry now",
+    "cancel": "Cancel",
+    "confirmRetry": "Resend this email?",
+    "confirmCancel": "Cancel this email? It will not be sent.",
+    "worker": "The background worker runs on an external cron. See",
+    "status": {
+      "queued": "Queued",
+      "sending": "Sending",
+      "sent": "Sent",
+      "delivered": "Delivered",
+      "bounced": "Bounced",
+      "complained": "Complained",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
+    },
+    "events": {
+      "delivered": "Delivered",
+      "bounced": "Bounced",
+      "complained": "Marked as spam",
+      "opened": "Opened",
+      "clicked": "Clicked"
     }
   },
   "reports": {
