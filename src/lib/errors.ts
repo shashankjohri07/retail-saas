@@ -2,11 +2,11 @@ export type ErrorCode =
   | 'forbidden' | 'notFound' | 'notMember' | 'suspended' | 'duplicate' | 'invalid' | 'lastOwner'
   | 'escalation' | 'roleInUse' | 'inviteInvalid' | 'inviteEmail' | 'alreadyMember' | 'gstin' | 'tooMany'
   | 'itemDuplicate' | 'inUse' | 'currencyLocked' | 'unavailable' | 'discount' | 'priceChanged' | 'notDraft'
-  | 'uploadSize' | 'uploadColumns' | 'uploadEmpty';
+  | 'uploadSize' | 'uploadColumns' | 'uploadEmpty' | 'insufficientStock';
 
 /** An expected failure. The code is translated for the user (messages: errors.<code>). */
 export class AppError extends Error {
-  constructor(public code: ErrorCode) {
+  constructor(public code: ErrorCode, public detail?: string) {
     super(code);
   }
 }

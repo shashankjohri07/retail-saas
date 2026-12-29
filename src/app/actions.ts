@@ -13,7 +13,7 @@ import * as selling from '@/modules/selling';
 import * as stock from '@/modules/stock';
 import { UPLOADS, type UploadType } from '@/modules/uploads';
 
-export type State = { error?: string; ok?: boolean; link?: string; message?: string; lookup?: p.TaxLookup; upload?: p.UploadResult };
+export type State = { error?: string; detail?: string; ok?: boolean; link?: string; message?: string; lookup?: p.TaxLookup; upload?: p.UploadResult };
 
 const text = (f: FormData, key: string) => String(f.get(key) ?? '');
 const list = (f: FormData, key: string) => f.getAll(key).map(String);
@@ -24,7 +24,7 @@ async function run(fn: () => Promise<Omit<State, 'ok' | 'error'> | void>): Promi
     revalidatePath('/', 'layout');
     return { ok: true, ...result };
   } catch (e) {
-    if (e instanceof AppError) return { error: e.code };
+    if (e instanceof AppError) return { error: e.code, detail: e.detail };
     if (e instanceof ZodError) return { error: 'invalid' };
     throw e;
   }

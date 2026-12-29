@@ -196,6 +196,7 @@
     "discount": "A discount is more than the amount it applies to.",
     "priceChanged": "A price or tax rate changed. The bill now shows the new total; check it and save again.",
     "notDraft": "This bill was already submitted or cancelled. Reload the page.",
+    "insufficientStock": "Not enough stock to submit this bill.",
     "uploadSize": "The file is too big. Use at most 5,000 rows and 900 KB per file.",
     "uploadColumns": "The first row must hold the column names from the sample file, each used once.",
     "uploadEmpty": "The file has no rows."

@@ -1,9 +1,10 @@
 import { and, asc, desc, eq, ilike, inArray, isNull, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { branches, businesses, customers, invoiceCounters, invoiceLines, invoices, items } from '@/db/schema';
+import { branches, businesses, customers, invoiceCounters, invoiceLines, invoices, items, stockMoves } from '@/db/schema';
 import { AppError } from '@/lib/errors';
 import { newId } from '@/lib/id';
 import { act, assertCan, type Actor, type Caller } from '@/modules/platform';
+import { postMoves } from '@/modules/stock/moves';
 import { billTotals } from './totals';
 
 const discount = { discountType: z.enum(['percent', 'amount']), discountValue: z.number().int().min(0).max(1e10) };
@@ -120,10 +121,35 @@ export const saveInvoice = (caller: Caller, input: InvoiceInput, submit: boolean
 
     let issued = {};
     if (submit) {
+      // Stock check: for items that maintain stock and don't allow negatives,
+      // the branch's on-hand must cover the sale. Combine duplicate lines first.
+      const need = new Map<string, number>();
+      for (const l of full) {
+        if (!l.item.isStockItem || l.item.allowNegativeStock) continue;
+        need.set(l.item.id, (need.get(l.item.id) ?? 0) + l.qty);
+      }
+      if (need.size) {
+        const onHand = await tx.select({ itemId: stockMoves.itemId, qty: sql<string>`coalesce(sum(${stockMoves.qty}), 0)` }).from(stockMoves)
+          .where(and(eq(stockMoves.branchId, branch.id), inArray(stockMoves.itemId, [...need.keys()])))
+          .groupBy(stockMoves.itemId);
+        const have = new Map(onHand.map((r) => [r.itemId, Number(r.qty)]));
+        const short = [...need].flatMap(([itemId, qty]) => {
+          const available = have.get(itemId) ?? 0;
+          if (available >= qty) return [];
+          const item = full.find((l) => l.item.id === itemId)!.item;
+          return [`${item.name} (short ${(qty - available).toFixed(3).replace(/\.?0+$/, '')} ${item.unit})`];
+        });
+        if (short.length) throw new AppError('insufficientStock', short.join(', '));
+      }
+
       // The counter row stays locked until this bill is saved, so numbers have no gaps or repeats.
       const [counter] = await tx.insert(invoiceCounters).values({ businessId, last: 1 })
         .onConflictDoUpdate({ target: invoiceCounters.businessId, set: { last: sql`${invoiceCounters.last} + 1` } }).returning();
       issued = { status: 'submitted' as const, number: `INV-${String(counter!.last).padStart(5, '0')}`, customerName, submittedAt: new Date() };
+
+      // Post stock moves for items that maintain stock (negative qty = outbound sale).
+      const moves = full.filter((l) => l.item.isStockItem).map((l) => ({ branchId: branch.id, itemId: l.item.id, qty: -l.qty }));
+      await postMoves(actor, 'sale', { type: 'invoice', id }, moves);
     }
     const { subtotal, lineDiscount, billDiscount, tax, total } = totals;
     await tx.update(invoices).set({ ...bill, subtotal, lineDiscount, billDiscount, tax, total, ...issued }).where(eq(invoices.id, id));
@@ -136,8 +162,14 @@ export const saveInvoice = (caller: Caller, input: InvoiceInput, submit: boolean
 export const cancelInvoice = (caller: Caller, id: string) =>
   act(caller, 'invoice.cancel', async (actor) => {
     const rows = await actor.tx.update(invoices).set({ status: 'cancelled', cancelledAt: new Date() })
-      .where(and(eq(invoices.id, id), eq(invoices.status, 'submitted'), inMyBranches(actor))).returning({ id: invoices.id });
+      .where(and(eq(invoices.id, id), eq(invoices.status, 'submitted'), inMyBranches(actor))).returning({ id: invoices.id, branchId: invoices.branchId });
     if (!rows.length) throw new AppError('notFound');
+    const invoice = rows[0]!;
+    // Reverse the stock moves that the submit posted, for items that maintain stock.
+    const lineRows = await actor.tx.select({ itemId: invoiceLines.itemId, qty: invoiceLines.qty, isStockItem: items.isStockItem })
+      .from(invoiceLines).innerJoin(items, eq(items.id, invoiceLines.itemId)).where(eq(invoiceLines.invoiceId, id));
+    const reversals = lineRows.filter((l) => l.isStockItem).map((l) => ({ branchId: invoice.branchId, itemId: l.itemId, qty: Number(l.qty) }));
+    await postMoves(actor, 'sale_cancel', { type: 'invoice', id }, reversals);
     await actor.audit('invoice.cancel', 'invoice', id);
   });
 

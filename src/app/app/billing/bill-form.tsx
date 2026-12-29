@@ -70,7 +70,8 @@ export function BillForm({ bill, isNew, branches, currency, locale, date, canSav
         lines: lines.map((l, i) => ({ itemId: l.item.id, qty: parsed[i]!.qty! / 1000, ...parsed[i]!.discount! })),
       }, submit);
       if (state.error) {
-        setError(t(`errors.${state.error}`));
+        const base = t(`errors.${state.error}`);
+        setError(state.detail ? `${base} — ${state.detail}` : base);
         if (state.error === 'priceChanged') {
           const fresh = await currentItems(lines.map((l) => l.item.id));
           setLines((all) => all.map((l) => ({ ...l, item: fresh.find((f) => f.id === l.item.id) ?? l.item })));
