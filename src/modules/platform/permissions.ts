@@ -2,17 +2,22 @@ export const ACTIONS = ['read', 'write', 'create', 'delete', 'submit', 'cancel',
 export type PermissionAction = (typeof ACTIONS)[number];
 
 /** Record types and the actions that make sense for each. Adding a type here adds it to every permission screen. */
+/** Grouped Frappe-style for the Permission Manager: Transactions, Masters, Operations, Admin. */
 export const RECORD_TYPES = {
+  // Transactions
   invoice: ['read', 'write', 'create', 'delete', 'submit', 'cancel'],
   receipt: ['read', 'write', 'create', 'delete', 'submit', 'cancel'],
+  // Masters
   customer: ['read', 'write', 'create', 'delete', 'upload'],
   supplier: ['read', 'write', 'create', 'delete'],
   item: ['read', 'write', 'create', 'delete', 'upload'],
+  // Operations
   stock: ['read', 'adjust'],
+  email: ['read', 'write'],
+  // Administration
   user: ['read', 'write', 'create', 'delete'],
   role: ['read', 'write', 'create', 'delete'],
   branch: ['read', 'write', 'create'],
-  email: ['read', 'write'],
   settings: ['read', 'write'],
   audit: ['read'],
 } as const satisfies Record<string, readonly PermissionAction[]>;

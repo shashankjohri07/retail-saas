@@ -390,14 +390,18 @@
     "adjust": "Correct stock levels by hand."
   },
   "recordTypes": {
+    "invoice": "Bill",
+    "receipt": "Purchase receipt",
     "customer": "Customer",
+    "supplier": "Supplier",
+    "item": "Item",
+    "stock": "Stock",
+    "email": "Email queue",
     "user": "User",
     "role": "Role",
     "branch": "Branch",
     "settings": "Settings",
     "audit": "Audit log",
-    "invoice": "Bill",
-    "item": "Item",
     "brand": "Brand",
     "category": "Category",
     "unit": "Unit"
@@ -409,7 +413,8 @@
     "delete": "Delete",
     "submit": "Submit",
     "cancel": "Cancel",
-    "upload": "Upload"
+    "upload": "Upload",
+    "adjust": "Adjust"
   },
   "items": {
     "new": "New item",

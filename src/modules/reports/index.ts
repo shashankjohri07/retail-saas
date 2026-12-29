@@ -53,8 +53,9 @@ export const salesByDay = (caller: Caller, timezone: string, range: DateRange) =
   act(caller, 'invoice.read', async (actor) => {
     const { from, to } = rangeInput.parse(range);
     const branchFilter = inMyBranches(actor, invoices.branchId);
+    const day = sql<string>`to_char(${invoices.submittedAt} at time zone ${timezone}, 'YYYY-MM-DD')`;
     return actor.tx.select({
-      day: sql<string>`to_char(${invoices.submittedAt} at time zone ${timezone}, 'YYYY-MM-DD')`,
+      day: day.as('day'),
       count: sql<number>`count(*)::int`,
       total: sql<number>`coalesce(sum(${invoices.total}), 0)::bigint`,
     }).from(invoices)
@@ -62,8 +63,8 @@ export const salesByDay = (caller: Caller, timezone: string, range: DateRange) =
         gte(sql`(${invoices.submittedAt} at time zone ${timezone})::date`, from),
         lte(sql`(${invoices.submittedAt} at time zone ${timezone})::date`, to),
         branchFilter))
-      .groupBy(sql`to_char(${invoices.submittedAt} at time zone ${timezone}, 'YYYY-MM-DD')`)
-      .orderBy(desc(sql`to_char(${invoices.submittedAt} at time zone ${timezone}, 'YYYY-MM-DD')`));
+      .groupBy(sql`day`)
+      .orderBy(desc(sql`day`));
   });
 
 /** Top items by sold quantity and revenue in a range. */
@@ -105,8 +106,9 @@ export const purchasesByDay = (caller: Caller, timezone: string, range: DateRang
   act(caller, 'receipt.read', async (actor) => {
     const { from, to } = rangeInput.parse(range);
     const branchFilter = actor.branchIds.length ? inArray(purchaseReceipts.branchId, actor.branchIds) : undefined;
+    const day = sql<string>`to_char(${purchaseReceipts.submittedAt} at time zone ${timezone}, 'YYYY-MM-DD')`;
     return actor.tx.select({
-      day: sql<string>`to_char(${purchaseReceipts.submittedAt} at time zone ${timezone}, 'YYYY-MM-DD')`,
+      day: day.as('day'),
       count: sql<number>`count(*)::int`,
       total: sql<number>`coalesce(sum(${purchaseReceipts.total}), 0)::bigint`,
     }).from(purchaseReceipts)
@@ -114,8 +116,8 @@ export const purchasesByDay = (caller: Caller, timezone: string, range: DateRang
         gte(sql`(${purchaseReceipts.submittedAt} at time zone ${timezone})::date`, from),
         lte(sql`(${purchaseReceipts.submittedAt} at time zone ${timezone})::date`, to),
         branchFilter))
-      .groupBy(sql`to_char(${purchaseReceipts.submittedAt} at time zone ${timezone}, 'YYYY-MM-DD')`)
-      .orderBy(desc(sql`to_char(${purchaseReceipts.submittedAt} at time zone ${timezone}, 'YYYY-MM-DD')`));
+      .groupBy(sql`day`)
+      .orderBy(desc(sql`day`));
   });
 
 /** Purchases grouped by supplier. */
