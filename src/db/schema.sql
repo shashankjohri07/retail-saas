@@ -1,10 +1,10 @@
 -- Idempotent. Run by scripts/migrate.ts as the database owner.
 DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'app_user') THEN
-    CREATE ROLE app_user LOGIN PASSWORD 'app_user_dev' NOBYPASSRLS;
+    CREATE ROLE app_user NOLOGIN NOBYPASSRLS;
   END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'app_platform') THEN
-    CREATE ROLE app_platform LOGIN PASSWORD 'app_platform_dev' NOBYPASSRLS;
+    CREATE ROLE app_platform NOLOGIN NOBYPASSRLS;
   END IF;
 END $$;
 
