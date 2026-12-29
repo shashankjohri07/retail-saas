@@ -1,0 +1,21 @@
+# AWS Amplify Hosting build spec for this Next.js app.
+# Amplify auto-detects Next.js 16 SSR; this file only pins the steps we need.
+version: 1
+frontend:
+  phases:
+    preBuild:
+      commands:
+        - npm ci
+    build:
+      commands:
+        # Run the forward-safe schema migration against RDS before the build.
+        - npm run db:setup
+        - npm run build
+  artifacts:
+    baseDirectory: .next
+    files:
+      - '**/*'
+  cache:
+    paths:
+      - node_modules/**/*
+      - .next/cache/**/*
