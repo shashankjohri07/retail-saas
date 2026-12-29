@@ -8,7 +8,8 @@ import { getReceipt, receivingBranches } from '@/modules/buying';
 import { ReceiptForm } from '../receipt-form';
 
 export default async function ReceiptPage({ params }: { params: Promise<{ id: string }> }) {
-  const [t, { caller, can, date, business }, { id }] = await Promise.all([getTranslations(), pageContext(), params]);
+  const [t, { caller, can, date, business, modules }, { id }] = await Promise.all([getTranslations(), pageContext(), params]);
+  if (!modules.buying) notFound();
   if (!can('receipt.read')) return <p className="pt-6">{t('noAccess')}</p>;
   const [found, branches] = await Promise.all([getReceipt(caller, id), receivingBranches(caller)]);
   if (!found) notFound();

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { ListView } from '@/components/list-view';
 import { Indicator, Page } from '@/components/page';
@@ -6,7 +7,8 @@ import { pageContext } from '@/lib/page';
 import { listSuppliers } from '@/modules/buying';
 
 export default async function Suppliers() {
-  const [t, { caller, can }] = await Promise.all([getTranslations(), pageContext()]);
+  const [t, { caller, can, modules }] = await Promise.all([getTranslations(), pageContext()]);
+  if (!modules.buying) notFound();
   if (!can('supplier.read')) return <p className="pt-6">{t('noAccess')}</p>;
   const rows = await listSuppliers(caller);
   return (

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { ListView } from '@/components/list-view';
 import { Indicator, Page } from '@/components/page';
@@ -8,7 +9,8 @@ import { listReceipts } from '@/modules/buying';
 import { STATUS_TONE } from '../billing/status';
 
 export default async function Receipts() {
-  const [t, { caller, can, date, business }] = await Promise.all([getTranslations(), pageContext()]);
+  const [t, { caller, can, date, business, modules }] = await Promise.all([getTranslations(), pageContext()]);
+  if (!modules.buying) notFound();
   if (!can('receipt.read')) return <p className="pt-6">{t('noAccess')}</p>;
   const rows = await listReceipts(caller);
   return (

@@ -129,6 +129,9 @@ export const saveInvoice = (caller: Caller, input: InvoiceInput, submit: boolean
         need.set(l.item.id, (need.get(l.item.id) ?? 0) + l.qty);
       }
       if (need.size) {
+        // Lock these item rows for the rest of the transaction so a concurrent sale
+        // can't read the same on-hand and let both bills pass the check below.
+        await tx.select({ id: items.id }).from(items).where(inArray(items.id, [...need.keys()])).for('update');
         const onHand = await tx.select({ itemId: stockMoves.itemId, qty: sql<string>`coalesce(sum(${stockMoves.qty}), 0)` }).from(stockMoves)
           .where(and(eq(stockMoves.branchId, branch.id), inArray(stockMoves.itemId, [...need.keys()])))
           .groupBy(stockMoves.itemId);

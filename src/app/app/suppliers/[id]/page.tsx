@@ -9,7 +9,8 @@ import { getSupplier } from '@/modules/buying';
 import { SupplierFields } from '../supplier-fields';
 
 export default async function SupplierPage({ params }: { params: Promise<{ id: string }> }) {
-  const [t, { caller, can }, { id }] = await Promise.all([getTranslations(), pageContext(), params]);
+  const [t, { caller, can, modules }, { id }] = await Promise.all([getTranslations(), pageContext(), params]);
+  if (!modules.buying) notFound();
   if (!can('supplier.read')) return <p className="pt-6">{t('noAccess')}</p>;
   const supplier = await getSupplier(caller, id);
   if (!supplier) notFound();

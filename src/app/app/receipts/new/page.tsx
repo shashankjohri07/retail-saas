@@ -1,3 +1,4 @@
+import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { newId } from '@/lib/id';
 import { pageContext } from '@/lib/page';
@@ -5,7 +6,8 @@ import { receivingBranches } from '@/modules/buying';
 import { ReceiptForm } from '../receipt-form';
 
 export default async function NewReceipt() {
-  const [t, { caller, can, business }] = await Promise.all([getTranslations(), pageContext()]);
+  const [t, { caller, can, business, modules }] = await Promise.all([getTranslations(), pageContext()]);
+  if (!modules.buying) notFound();
   if (!can('receipt.create')) return <p className="pt-6">{t('noAccess')}</p>;
   const branches = await receivingBranches(caller);
   if (!branches.length) return <p className="pt-6">{t('billing.noBranch')}</p>;
