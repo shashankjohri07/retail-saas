@@ -26,6 +26,10 @@
     "items": "Items",
     "suppliers": "Suppliers",
     "receipts": "Purchase receipts",
+    "reports": "Reports",
+    "sales": "Sales",
+    "purchases": "Purchases",
+    "lowStock": "Low stock",
     "masters": "Masters",
     "brands": "Brands",
     "categories": "Categories",
@@ -422,6 +426,23 @@
       "submitted": "Submitted",
       "cancelled": "Cancelled"
     }
+  },
+  "reports": {
+    "title": "Reports",
+    "sales": "Sales report",
+    "purchases": "Purchase report",
+    "lowStock": "Low stock",
+    "lowStockEmpty": "Every tracked item is at or above its reorder level.",
+    "today": "Today's sales",
+    "thisWeek": "This week",
+    "thisMonth": "This month",
+    "drafts": "Draft bills",
+    "billsN": "{n, plural, =0 {No bills} =1 {# bill} other {# bills}}",
+    "receiptsN": "{n, plural, =0 {No receipts} =1 {# receipt} other {# receipts}}",
+    "byDay": "By day",
+    "topItems": "Top items",
+    "bySupplier": "By supplier",
+    "revenue": "Revenue"
   },
   "receipts": {
     "new": "New receipt",

@@ -24,15 +24,21 @@ export async function Desk({ needsBusiness, children }: { needsBusiness?: boolea
   const extra: { label: string; href: string }[] = [];
   if (ctx) {
     const { can, modules } = ctx;
-    const link = (key: 'team' | 'roles' | 'permissions' | 'branches' | 'settings' | 'audit' | 'customers' | 'billing' | 'items' | 'suppliers' | 'receipts', show: boolean) => (show ? [{ key, label: t(`nav.${key}`), href: `/app/${key}` }] : []);
+    const link = (key: 'team' | 'roles' | 'permissions' | 'branches' | 'settings' | 'audit' | 'customers' | 'billing' | 'items' | 'suppliers' | 'receipts' | 'sales' | 'purchases' | 'lowStock', label: string, show: boolean, path = `/app/${key}`) => (show ? [{ key: key as never, label, href: path }] : []);
     groups.push(
       { title: t('nav.modules'), items: [{ key: 'home', label: t('nav.home'), href: '/app' }, ...(['accounts'] as const).filter((k) => modules[k]).map((key) => ({ key, label: t(`nav.${key}`) }))] },
-      { title: t('nav.selling'), items: [...link('billing', can('invoice.read')), ...link('customers', can('customer.read'))] },
-      ...(modules.buying ? [{ title: t('nav.buying'), items: [...link('receipts', can('receipt.read')), ...link('suppliers', can('supplier.read'))] }] : []),
-      { title: t('nav.stock'), items: link('items', can('item.read')) },
+      { title: t('nav.selling'), items: [...link('billing', t('nav.billing'), can('invoice.read')), ...link('customers', t('nav.customers'), can('customer.read'))] },
+      ...(modules.buying ? [{ title: t('nav.buying'), items: [...link('receipts', t('nav.receipts'), can('receipt.read')), ...link('suppliers', t('nav.suppliers'), can('supplier.read'))] }] : []),
+      { title: t('nav.stock'), items: link('items', t('nav.items'), can('item.read')) },
+      { title: t('nav.reports'), items: [
+        ...link('sales', t('reports.sales'), can('invoice.read'), '/app/reports/sales'),
+        ...(modules.buying ? link('purchases', t('reports.purchases'), can('receipt.read'), '/app/reports/purchases') : []),
+        ...link('lowStock', t('reports.lowStock'), can('item.read'), '/app/reports/low-stock'),
+      ] },
       { title: t('nav.setup'), items: [
-        ...link('team', can('user.read')), ...link('roles', can('role.read')), ...link('permissions', can('role.read')), ...link('branches', can('branch.read')),
-        ...link('settings', can('settings.read')), ...link('audit', can('audit.read')),
+        ...link('team', t('nav.team'), can('user.read')), ...link('roles', t('nav.roles'), can('role.read')),
+        ...link('permissions', t('nav.permissions'), can('role.read')), ...link('branches', t('nav.branches'), can('branch.read')),
+        ...link('settings', t('nav.settings'), can('settings.read')), ...link('audit', t('nav.audit'), can('audit.read')),
       ] },
     );
     if (can('invoice.create')) extra.push({ label: t('billing.new'), href: '/app/billing/new' });
