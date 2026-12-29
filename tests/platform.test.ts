@@ -203,18 +203,3 @@ describe('GST lookup during setup', () => {
   });
 });
 
-describe('platform admin', () => {
-  it('is required, and suspension locks the business', async () => {
-    const boss = await person('boss');
-    await expect(p.listAllBusinesses(boss.id)).rejects.toThrow('forbidden');
-    await admin`insert into platform_admins values (${boss.id})`;
-    await p.setBusinessStatus(boss.id, b.businessId, 'suspended');
-    await expect(p.getBusiness(b)).rejects.toThrow('suspended');
-    await p.setBusinessStatus(boss.id, b.businessId, 'active');
-  });
-  it('database role cannot read inside a business', async () => {
-    const sql = postgres(process.env.DATABASE_PLATFORM_URL!, { max: 1 });
-    await expect(sql`select * from branches`).rejects.toThrow('permission denied');
-    await sql.end();
-  });
-});

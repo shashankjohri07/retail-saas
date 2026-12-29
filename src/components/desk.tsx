@@ -3,12 +3,12 @@ import { Shell, type NavGroup } from '@/components/shell';
 import { AppError } from '@/lib/errors';
 import { pageContext } from '@/lib/page';
 import { requireUser } from '@/lib/session';
-import { isPlatformAdmin, listMyBusinesses } from '@/modules/platform';
+import { listMyBusinesses } from '@/modules/platform';
 
 /** Navbar and sidebar for every signed-in page. Business pages are replaced by the reason when access is refused. */
 export async function Desk({ needsBusiness, children }: { needsBusiness?: boolean; children: React.ReactNode }) {
   const user = await requireUser();
-  const [t, mine, admin] = await Promise.all([getTranslations(), listMyBusinesses(user.id), isPlatformAdmin(user.id)]);
+  const [t, mine] = await Promise.all([getTranslations(), listMyBusinesses(user.id)]);
   let ctx: Awaited<ReturnType<typeof pageContext>> | undefined;
   let refused: string | undefined;
   if (mine.length || needsBusiness) {
@@ -50,7 +50,6 @@ export async function Desk({ needsBusiness, children }: { needsBusiness?: boolea
     if (can('role.create')) extra.push({ label: t('ui.newRole'), href: '/app/roles/new' });
     if (can('branch.create')) extra.push({ label: t('ui.newBranch'), href: '/app/branches/new' });
   }
-  if (admin) groups.push({ title: t('nav.platform'), items: [{ key: 'businesses', label: t('platform.title'), href: '/platform' }] });
   extra.push({ label: t('nav.myProfile'), href: '/account' });
 
   return (

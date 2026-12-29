@@ -12,10 +12,9 @@ const open = (url: string | undefined) => {
 type Db = ReturnType<typeof open>;
 export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 
-// Reuse pools across dev reloads.
-const cache = globalThis as { appDb?: Db; platformDb?: Db };
+// Reuse the pool across dev reloads.
+const cache = globalThis as { appDb?: Db };
 export const appDb = () => (cache.appDb ??= open(process.env.DATABASE_URL));
-export const platformDb = () => (cache.platformDb ??= open(process.env.DATABASE_PLATFORM_URL ?? process.env.DATABASE_ADMIN_URL ?? process.env.DATABASE_URL));
 
 /** Runs fn in a transaction that can only see the given business (and the user's own memberships). */
 export const scoped = <T>(scope: { userId?: string; businessId?: string }, fn: (tx: Tx) => Promise<T>) =>

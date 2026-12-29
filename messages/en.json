@@ -62,7 +62,8 @@
   "onboarding": {
     "title": "Set up your business",
     "create": "Complete setup",
-    "gstin": "GST number (India)",
+    "gstin": "GST number (India, optional)",
+    "gstPlaceholder": "e.g. 29ABCDE1234F1Z5",
     "gstHelp": "Enter your GST number and we will fill in the business details for you.",
     "fetch": "Fetch details",
     "skip": "I don't have a GST number",

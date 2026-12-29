@@ -41,10 +41,6 @@ const businessFields = (f: FormData) => ({
   name: text(f, 'name'), country: text(f, 'country'), currency: text(f, 'currency'), timezone: text(f, 'timezone'), locale: text(f, 'locale'), address: text(f, 'address'),
 });
 
-export async function lookupTaxId(_: State, f: FormData) {
-  const user = await requireUser();
-  return run(async () => ({ lookup: await p.lookupTaxId(user.id, text(f, 'gstin')) }));
-}
 export async function createBusiness(_: State, f: FormData) {
   const user = await requireUser();
   const gstin = text(f, 'gstin').trim().toUpperCase();
@@ -294,10 +290,6 @@ export async function acceptInvitation(_: State, f: FormData) {
   const state = await run(async () => selectBusiness(await p.acceptInvitation(user.id, text(f, 'token'))));
   if (state.ok) redirect('/app');
   return state;
-}
-export async function setBusinessStatus(_: State, f: FormData) {
-  const user = await requireUser();
-  return run(() => p.setBusinessStatus(user.id, text(f, 'id'), text(f, 'status') === 'active' ? 'active' : 'suspended'));
 }
 export async function switchBusiness(f: FormData) {
   const user = await requireUser();
