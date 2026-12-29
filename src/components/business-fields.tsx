@@ -6,24 +6,29 @@ const LOCALES = ['en-US', 'en-GB', 'en-IN', 'hi-IN', 'ar-AE', 'de-DE', 'es-ES', 
 export type BusinessValues = { name: string; country: string; currency: string; timezone: string; locale: string; address?: string | null };
 const EMPTY: BusinessValues = { name: '', country: 'US', currency: 'USD', timezone: 'UTC', locale: 'en-US' };
 
+const HINT = { name: 'businessName', address: 'businessAddress', country: 'businessCountry', currency: 'businessCurrency', timezone: 'businessTimezone', locale: 'businessLocale' } as const;
+
 export function DetailFields({ values = EMPTY }: { values?: BusinessValues }) {
-  const t = useTranslations('fields');
+  const t = useTranslations();
+  const f = useTranslations('fields');
   return (
     <div className="space-y-3">
-      <label>{t('businessName')}<input className="input" name="name" required minLength={2} maxLength={100} defaultValue={values.name} /></label>
-      <label>{t('address')}<input className="input" name="address" maxLength={300} defaultValue={values.address ?? ''} /></label>
+      <label>{f('businessName')}<input className="input" name="name" required minLength={2} maxLength={100} defaultValue={values.name} /><span className="mt-1 block text-xs text-neutral-500">{t(`hints.${HINT.name}`)}</span></label>
+      <label>{f('address')}<input className="input" name="address" maxLength={300} defaultValue={values.address ?? ''} /><span className="mt-1 block text-xs text-neutral-500">{t(`hints.${HINT.address}`)}</span></label>
     </div>
   );
 }
 
 export function RegionFields({ values = EMPTY }: { values?: BusinessValues }) {
-  const t = useTranslations('fields');
+  const t = useTranslations();
+  const f = useTranslations('fields');
   const names = new Intl.DisplayNames(['en'], { type: 'region' });
   const select = (field: 'country' | 'currency' | 'timezone' | 'locale', items: string[], label: (x: string) => string = (x) => x) => (
-    <label>{t(field)}
+    <label>{f(field)}
       <select className="input" name={field} defaultValue={values[field]}>
         {(items.includes(values[field]) ? items : [values[field], ...items]).map((x) => <option key={x} value={x}>{label(x)}</option>)}
       </select>
+      <span className="mt-1 block text-xs text-neutral-500">{t(`hints.${HINT[field]}`)}</span>
     </label>
   );
   return (

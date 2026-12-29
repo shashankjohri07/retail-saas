@@ -46,3 +46,8 @@ export function FormPage({ crumbs, title, status, action, saveLabel, menu, readO
 export function Section({ title, children }: { title?: string; children: ReactNode }) {
   return <div className="section">{title && <h2>{title}</h2>}{children}</div>;
 }
+
+/** One-line help text under a field. Keep it short — ~10 words. */
+export function Hint({ children }: { children: ReactNode }) {
+  return <span className="mt-1 block text-xs text-neutral-500">{children}</span>;
+}
