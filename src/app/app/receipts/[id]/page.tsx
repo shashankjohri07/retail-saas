@@ -1,0 +1,28 @@
+import { notFound } from 'next/navigation';
+import { getTranslations } from 'next-intl/server';
+import { cancelReceipt, deleteReceiptDraft } from '@/app/actions';
+import { ActionsMenu } from '@/components/actions-menu';
+import { Activity } from '@/components/activity';
+import { pageContext } from '@/lib/page';
+import { getReceipt, receivingBranches } from '@/modules/buying';
+import { ReceiptForm } from '../receipt-form';
+
+export default async function ReceiptPage({ params }: { params: Promise<{ id: string }> }) {
+  const [t, { caller, can, date, business }, { id }] = await Promise.all([getTranslations(), pageContext(), params]);
+  if (!can('receipt.read')) return <p className="pt-6">{t('noAccess')}</p>;
+  const [found, branches] = await Promise.all([getReceipt(caller, id), receivingBranches(caller)]);
+  if (!found) notFound();
+  const { receipt, supplier, lines } = found;
+  const number = receipt.number ?? t('receipts.draft');
+  return (
+    <ReceiptForm key={`${id}-${receipt.status}`}
+      receipt={{ id, number: receipt.number, status: receipt.status, branchId: receipt.branchId, supplier, lines }}
+      branches={branches} currency={receipt.currency} locale={business.locale} date={date.format(receipt.submittedAt ?? receipt.createdAt)}
+      canSave={can('receipt.write')} canSubmit={can('receipt.submit')} canCreate={can('receipt.create')}
+      menu={<ActionsMenu items={[
+        ...(receipt.status === 'submitted' && can('receipt.cancel') ? [{ label: t('receipts.cancel'), danger: true, confirm: t('confirm.cancelReceipt', { number }), action: cancelReceipt, fields: { id } }] : []),
+        ...(receipt.status === 'draft' && can('receipt.delete') ? [{ label: t('actions.delete'), danger: true, confirm: t('confirm.deleteDraft'), action: deleteReceiptDraft, fields: { id } }] : []),
+      ]} />}
+      after={<Activity entityType="receipt" entityId={id} />} />
+  );
+}

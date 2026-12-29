@@ -91,7 +91,7 @@ export const businessModules = pgTable('business_modules', {
 export const stockMoves = pgTable('stock_moves', {
   id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(), branchId: uuid('branch_id').notNull(), itemId: uuid('item_id').notNull(),
   qty: numeric('qty', { precision: 14, scale: 3, mode: 'number' }).notNull(),
-  reason: text('reason').$type<'sale' | 'sale_cancel' | 'receive' | 'adjust' | 'opening' | 'transfer_out' | 'transfer_in'>().notNull(),
+  reason: text('reason').$type<'sale' | 'sale_cancel' | 'receive' | 'receive_cancel' | 'adjust' | 'opening' | 'transfer_out' | 'transfer_in'>().notNull(),
   refType: text('ref_type'), refId: uuid('ref_id'), createdBy: text('created_by').notNull(), createdAt: at('created_at').notNull().defaultNow(),
 });
 export const items = pgTable('items', {
@@ -121,6 +121,22 @@ export const invoiceLines = pgTable('invoice_lines', {
   gross: money('gross'), discount: money('discount'), billDiscount: money('bill_discount'), tax: money('tax'), total: money('total'),
 });
 export const invoiceCounters = pgTable('invoice_counters', { businessId: uuid('business_id').primaryKey(), last: integer('last').notNull() });
+export const purchaseReceiptCounters = pgTable('purchase_receipt_counters', { businessId: uuid('business_id').primaryKey(), last: integer('last').notNull() });
+export const purchaseReceipts = pgTable('purchase_receipts', {
+  id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(), branchId: uuid('branch_id').notNull(),
+  number: text('number'), status: text('status').$type<'draft' | 'submitted' | 'cancelled'>().notNull().default('draft'),
+  supplierId: uuid('supplier_id').notNull(), supplierName: text('supplier_name'),
+  currency: text('currency').notNull(),
+  subtotal: money('subtotal'), tax: money('tax'), total: money('total'),
+  createdBy: text('created_by').notNull(), createdAt: at('created_at').notNull().defaultNow(),
+  submittedAt: at('submitted_at'), cancelledAt: at('cancelled_at'),
+});
+export const purchaseReceiptLines = pgTable('purchase_receipt_lines', {
+  id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(), receiptId: uuid('receipt_id').notNull(), position: integer('position').notNull(),
+  itemId: uuid('item_id').notNull(), name: text('name').notNull(), sku: text('sku').notNull(), unit: text('unit').notNull(),
+  rate: money('rate'), taxRate: integer('tax_rate').notNull(), qty: numeric('qty', { precision: 14, scale: 3, mode: 'number' }).notNull(),
+  gross: money('gross'), tax: money('tax'), total: money('total'),
+});
 export const platformAdmins = pgTable('platform_admins', { userId: text('user_id').primaryKey() });
 export const platformAudit = pgTable('platform_audit', {
   id: uuid('id').primaryKey(), actorUserId: text('actor_user_id').notNull(), action: text('action').notNull(),

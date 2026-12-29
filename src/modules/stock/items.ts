@@ -115,6 +115,23 @@ export const currentItems = (caller: Caller, ids: string[]) =>
   act(caller, 'item.read', ({ tx }): Promise<SellableItem[]> =>
     tx.select(sellable).from(items).where(and(eq(items.disabled, false), eq(items.isSalesItem, true), inArray(items.id, z.array(z.uuid()).min(1).max(200).parse(ids)))));
 
+/** Same as searchItems but for purchasing: filters to is_purchase_item, and the price we return is the buying rate. */
+export const searchPurchaseItems = (caller: Caller, text: string) =>
+  act(caller, 'item.read', async ({ tx }) => {
+    const q = z.string().trim().max(150).parse(text);
+    if (!q) return { items: [], exact: undefined };
+    const like = q.replace(/[\\%_]/g, '\\$&');
+    const isCode = or(eq(items.barcode, q), sql`lower(${items.sku}) = lower(${q})`)!;
+    const rows = await tx.select({
+      id: items.id, name: items.name, sku: items.sku, unit: items.unit,
+      price: items.purchaseRate, taxRate: items.taxRate,
+      isCode: sql<boolean>`coalesce(${isCode}, false)`,
+    }).from(items)
+      .where(and(eq(items.disabled, false), eq(items.isPurchaseItem, true), or(isCode, ilike(items.sku, `${like}%`), ilike(items.name, `%${like}%`))))
+      .orderBy(desc(sql`coalesce(${items.barcode} = ${q}, false)`), desc(sql`coalesce(${isCode}, false)`), asc(items.name)).limit(8);
+    return { items: rows.map(({ isCode: _, ...item }): SellableItem => item), exact: rows[0]?.isCode ? rows[0].id : undefined };
+  });
+
 export const itemUpload: UploadTarget<z.output<ReturnType<typeof itemInput>>> = {
   type: 'item',
   columns: ['sku', 'name', 'barcode', 'unit', 'price', 'purchaseRate', 'taxRate', 'hsnCode', 'description', 'isStockItem', 'allowNegativeStock', 'isSalesItem', 'isPurchaseItem', 'reorderLevel'],

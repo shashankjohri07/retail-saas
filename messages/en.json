@@ -25,6 +25,7 @@
     "billing": "Billing",
     "items": "Items",
     "suppliers": "Suppliers",
+    "receipts": "Purchase receipts",
     "masters": "Masters",
     "brands": "Brands",
     "categories": "Categories",
@@ -272,6 +273,7 @@
     "enableCustomer": "Enable {name} again?",
     "deleteCustomer": "Delete {name} and their details? This cannot be undone.",
     "cancelBill": "Cancel {number}? It stays in your records as cancelled and cannot be reopened.",
+    "cancelReceipt": "Cancel {number}? The received stock will be reversed and the record marked cancelled.",
     "deleteDraft": "Delete this draft? This cannot be undone.",
     "disableItem": "Disable {name}? It can no longer be added to bills.",
     "deleteItem": "Delete {name}? This cannot be undone.",
@@ -420,6 +422,21 @@
       "submitted": "Submitted",
       "cancelled": "Cancelled"
     }
+  },
+  "receipts": {
+    "new": "New receipt",
+    "draft": "Draft receipt",
+    "number": "Receipt number",
+    "supplier": "Supplier",
+    "findSupplier": "Search supplier by name or phone",
+    "clearSupplier": "Change supplier",
+    "pickSupplier": "Pick a supplier before you submit.",
+    "scan": "Scan a barcode, or type a name or SKU",
+    "rate": "Rate",
+    "rateOf": "Rate for {name}",
+    "receive": "Receive",
+    "received": "Goods received.",
+    "cancel": "Cancel receipt"
   },
   "upload": {
     "button": "Upload",

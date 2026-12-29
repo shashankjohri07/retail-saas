@@ -218,6 +218,26 @@ DO $$ BEGIN
   END IF;
 END $$;
 
+-- Purchase Receipts (Buying module). Goods received from a supplier.
+-- Submit posts stock moves (reason = receive, positive qty); cancel reverses.
+CREATE TABLE IF NOT EXISTS purchase_receipt_counters (business_id uuid PRIMARY KEY REFERENCES businesses, last integer NOT NULL);
+CREATE TABLE IF NOT EXISTS purchase_receipts (
+  id uuid PRIMARY KEY, business_id uuid NOT NULL REFERENCES businesses, branch_id uuid NOT NULL, number text,
+  status text NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','submitted','cancelled')),
+  supplier_id uuid NOT NULL, supplier_name text,
+  currency text NOT NULL,
+  subtotal bigint NOT NULL DEFAULT 0, tax bigint NOT NULL DEFAULT 0, total bigint NOT NULL DEFAULT 0,
+  created_by text NOT NULL REFERENCES auth_user, created_at timestamptz NOT NULL DEFAULT now(),
+  submitted_at timestamptz, cancelled_at timestamptz,
+  UNIQUE (business_id, id));
+CREATE TABLE IF NOT EXISTS purchase_receipt_lines (
+  id uuid PRIMARY KEY, business_id uuid NOT NULL, receipt_id uuid NOT NULL, position integer NOT NULL,
+  item_id uuid NOT NULL, name text NOT NULL, sku text NOT NULL, unit text NOT NULL,
+  rate bigint NOT NULL CHECK (rate >= 0), tax_rate integer NOT NULL,
+  qty numeric(14,3) NOT NULL CHECK (qty > 0),
+  gross bigint NOT NULL, tax bigint NOT NULL, total bigint NOT NULL);
+CREATE INDEX IF NOT EXISTS purchase_receipt_lines_receipt ON purchase_receipt_lines (business_id, receipt_id);
+
 -- Suppliers (Buying module). Mirrors customers.
 CREATE TABLE IF NOT EXISTS suppliers (
   id uuid PRIMARY KEY, business_id uuid NOT NULL REFERENCES businesses, name text NOT NULL,
@@ -249,6 +269,42 @@ DO $$ BEGIN
   END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'items_reorder_level_check') THEN
     ALTER TABLE items ADD CONSTRAINT items_reorder_level_check CHECK (reorder_level IS NULL OR reorder_level >= 0);
+  END IF;
+END $$;
+
+-- Foreign keys + RLS + grants for purchase receipts (added once suppliers/items exist).
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'purchase_receipts_supplier_fk') THEN
+    ALTER TABLE purchase_receipts ADD CONSTRAINT purchase_receipts_supplier_fk FOREIGN KEY (business_id, supplier_id) REFERENCES suppliers (business_id, id);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'purchase_receipts_branch_fk') THEN
+    ALTER TABLE purchase_receipts ADD CONSTRAINT purchase_receipts_branch_fk FOREIGN KEY (business_id, branch_id) REFERENCES branches (business_id, id);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'purchase_receipt_lines_item_fk') THEN
+    ALTER TABLE purchase_receipt_lines ADD CONSTRAINT purchase_receipt_lines_item_fk FOREIGN KEY (business_id, item_id) REFERENCES items (business_id, id);
+  END IF;
+END $$;
+DO $$ DECLARE t text; BEGIN
+  FOREACH t IN ARRAY ARRAY['purchase_receipts','purchase_receipt_lines','purchase_receipt_counters'] LOOP
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = t AND policyname = 'tenant') THEN
+      EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
+      EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', t);
+      EXECUTE format('CREATE POLICY tenant ON %I TO app_user USING (business_id = current_business()) WITH CHECK (business_id = current_business())', t);
+    END IF;
+  END LOOP;
+END $$;
+GRANT SELECT, INSERT, UPDATE, DELETE ON purchase_receipts, purchase_receipt_lines TO app_user;
+GRANT SELECT, INSERT, UPDATE ON purchase_receipt_counters TO app_user;
+
+-- Extend stock move reasons to cover cancelling a purchase receipt.
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'stock_moves_reason_check')
+     AND NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'stock_moves_reason_check' AND pg_get_constraintdef(oid) LIKE '%receive_cancel%') THEN
+    ALTER TABLE stock_moves DROP CONSTRAINT stock_moves_reason_check;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'stock_moves_reason_check') THEN
+    ALTER TABLE stock_moves ADD CONSTRAINT stock_moves_reason_check
+      CHECK (reason IN ('sale','sale_cancel','receive','receive_cancel','adjust','opening','transfer_out','transfer_in'));
   END IF;
 END $$;
 

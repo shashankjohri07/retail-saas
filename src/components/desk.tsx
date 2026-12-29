@@ -24,11 +24,11 @@ export async function Desk({ needsBusiness, children }: { needsBusiness?: boolea
   const extra: { label: string; href: string }[] = [];
   if (ctx) {
     const { can, modules } = ctx;
-    const link = (key: 'team' | 'roles' | 'permissions' | 'branches' | 'settings' | 'audit' | 'customers' | 'billing' | 'items' | 'suppliers', show: boolean) => (show ? [{ key, label: t(`nav.${key}`), href: `/app/${key}` }] : []);
+    const link = (key: 'team' | 'roles' | 'permissions' | 'branches' | 'settings' | 'audit' | 'customers' | 'billing' | 'items' | 'suppliers' | 'receipts', show: boolean) => (show ? [{ key, label: t(`nav.${key}`), href: `/app/${key}` }] : []);
     groups.push(
       { title: t('nav.modules'), items: [{ key: 'home', label: t('nav.home'), href: '/app' }, ...(['accounts'] as const).filter((k) => modules[k]).map((key) => ({ key, label: t(`nav.${key}`) }))] },
       { title: t('nav.selling'), items: [...link('billing', can('invoice.read')), ...link('customers', can('customer.read'))] },
-      ...(modules.buying ? [{ title: t('nav.buying'), items: link('suppliers', can('supplier.read')) }] : []),
+      ...(modules.buying ? [{ title: t('nav.buying'), items: [...link('receipts', can('receipt.read')), ...link('suppliers', can('supplier.read'))] }] : []),
       { title: t('nav.stock'), items: link('items', can('item.read')) },
       { title: t('nav.setup'), items: [
         ...link('team', can('user.read')), ...link('roles', can('role.read')), ...link('permissions', can('role.read')), ...link('branches', can('branch.read')),
@@ -39,6 +39,7 @@ export async function Desk({ needsBusiness, children }: { needsBusiness?: boolea
     if (can('item.create')) extra.push({ label: t('items.new'), href: '/app/items/new' });
     if (can('customer.create')) extra.push({ label: t('ui.newCustomer'), href: '/app/customers/new' });
     if (modules.buying && can('supplier.create')) extra.push({ label: t('ui.newSupplier'), href: '/app/suppliers/new' });
+    if (modules.buying && can('receipt.create')) extra.push({ label: t('receipts.new'), href: '/app/receipts/new' });
     if (can('user.read') && can('user.create')) extra.push({ label: t('ui.inviteTitle'), href: '/app/team/new' });
     if (can('role.create')) extra.push({ label: t('ui.newRole'), href: '/app/roles/new' });
     if (can('branch.create')) extra.push({ label: t('ui.newBranch'), href: '/app/branches/new' });

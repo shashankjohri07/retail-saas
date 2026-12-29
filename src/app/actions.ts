@@ -168,6 +168,24 @@ export async function findSuppliers(q: string) {
   const c = await requireCaller();
   return search(async () => ({ items: await buying.searchSuppliers(c, q) }));
 }
+export async function findPurchaseItems(q: string) {
+  const c = await requireCaller();
+  return search(() => stock.searchPurchaseItems(c, q));
+}
+export async function saveReceipt(input: buying.ReceiptInput, submit: boolean) {
+  const c = await requireCaller();
+  return run(async () => { await buying.saveReceipt(c, input, submit === true); });
+}
+export async function cancelReceipt(_: State, f: FormData) {
+  const c = await requireCaller();
+  return run(async () => { await buying.cancelReceipt(c, text(f, 'id')); });
+}
+export async function deleteReceiptDraft(_: State, f: FormData) {
+  const c = await requireCaller();
+  const state = await run(async () => { await buying.deleteReceiptDraft(c, text(f, 'id')); });
+  if (state.ok) redirect('/app/receipts');
+  return state;
+}
 
 export async function saveItem(_: State, f: FormData) {
   const c = await requireCaller();

@@ -5,7 +5,7 @@ import { AppError } from '@/lib/errors';
 import { newId } from '@/lib/id';
 import { act, type Actor, type Caller } from '@/modules/platform';
 
-export type Reason = 'sale' | 'sale_cancel' | 'receive' | 'adjust' | 'opening' | 'transfer_out' | 'transfer_in';
+export type Reason = 'sale' | 'sale_cancel' | 'receive' | 'receive_cancel' | 'adjust' | 'opening' | 'transfer_out' | 'transfer_in';
 export type MoveLine = { branchId: string; itemId: string; qty: number };
 
 /**
