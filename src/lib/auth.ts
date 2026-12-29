@@ -6,18 +6,20 @@ import { appDb } from '@/db/client';
 import * as schema from '@/db/schema';
 import { sendMail } from './mail';
 
+const verifyEmail = process.env.AUTH_REQUIRE_EMAIL_VERIFICATION !== 'false';
+
 const build = () => betterAuth({
   database: drizzleAdapter(appDb(), { provider: 'pg', schema }),
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 10,
-    requireEmailVerification: true,
+    requireEmailVerification: verifyEmail,
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: ({ user, url }) => sendMail(user.email, 'Reset your password', url),
   },
   emailVerification: {
-    sendOnSignUp: true,
-    sendOnSignIn: true,
+    sendOnSignUp: verifyEmail,
+    sendOnSignIn: verifyEmail,
     autoSignInAfterVerification: true,
     sendVerificationEmail: ({ user, url }) => sendMail(user.email, 'Verify your email', url),
   },
