@@ -25,7 +25,7 @@ const build = () => betterAuth({
   },
   rateLimit: {
     enabled: true,
-    storage: 'database',
+    storage: 'memory',
     customRules: { '/sign-in/email': { window: 60, max: 15 }, '/sign-up/email': { window: 60, max: 10 } },
   },
   plugins: [nextCookies()],
