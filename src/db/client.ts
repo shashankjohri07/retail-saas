@@ -16,9 +16,14 @@ export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 const cache = globalThis as { appDb?: Db };
 export const appDb = () => (cache.appDb ??= open(process.env.DATABASE_URL));
 
-/** Runs fn in a transaction that can only see the given business (and the user's own memberships). */
+/**
+ * Runs fn in a transaction that can only see the given business (and the user's own
+ * memberships). Drops to the app_user role so RLS policies apply — the Neon default
+ * role has BYPASSRLS and would otherwise return rows across every tenant.
+ */
 export const scoped = <T>(scope: { userId?: string; businessId?: string }, fn: (tx: Tx) => Promise<T>) =>
   appDb().transaction(async (tx) => {
+    await tx.execute(sql`set local role app_user`);
     await tx.execute(sql`select set_config('app.business_id', ${scope.businessId ?? ''}, true),
       set_config('app.user_id', ${scope.userId ?? ''}, true)`);
     return fn(tx);

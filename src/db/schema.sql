@@ -8,6 +8,15 @@ DO $$ BEGIN
   END IF;
 END $$;
 
+-- The runtime connects as the database owner (Neon's default), which bypasses RLS
+-- unless we drop to app_user per transaction. SET ROLE needs the current role to
+-- be a member of app_user, so grant it here.
+DO $$ BEGIN
+  EXECUTE format('GRANT app_user TO %I', current_user);
+  EXECUTE format('GRANT app_platform TO %I', current_user);
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+
 -- Login (Better Auth)
 CREATE TABLE IF NOT EXISTS auth_user (
   id text PRIMARY KEY, name text NOT NULL, email text NOT NULL UNIQUE, email_verified boolean NOT NULL DEFAULT false,
