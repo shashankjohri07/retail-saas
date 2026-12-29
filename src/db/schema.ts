@@ -65,6 +65,12 @@ export const customers = pgTable('customers', {
   taxId: text('tax_id'), address: text('address'), notes: text('notes'),
   disabled: boolean('disabled').notNull().default(false), createdAt: at('created_at').notNull().defaultNow(),
 });
+export const suppliers = pgTable('suppliers', {
+  id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(), name: text('name').notNull(),
+  type: text('type').$type<'individual' | 'company'>().notNull(), phone: text('phone'), email: text('email'),
+  taxId: text('tax_id'), address: text('address'), notes: text('notes'),
+  disabled: boolean('disabled').notNull().default(false), createdAt: at('created_at').notNull().defaultNow(),
+});
 /** Money in the currency's smallest unit. */
 const money = (name: string) => bigint(name, { mode: 'number' }).notNull().default(0);
 const discount = {

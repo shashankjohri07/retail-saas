@@ -8,6 +8,7 @@ import { auth } from '@/lib/auth';
 import { AppError } from '@/lib/errors';
 import { sendMail } from '@/lib/mail';
 import { BUSINESS_COOKIE, requireCaller, requireUser } from '@/lib/session';
+import * as buying from '@/modules/buying';
 import * as p from '@/modules/platform';
 import * as selling from '@/modules/selling';
 import * as stock from '@/modules/stock';
@@ -140,6 +141,34 @@ export async function deleteCustomer(_: State, f: FormData) {
   if (state.ok) redirect('/app/customers');
   return state;
 }
+export async function saveSupplier(_: State, f: FormData) {
+  const c = await requireCaller();
+  const id = text(f, 'id') || undefined;
+  let saved = '';
+  const state = await run(async () => {
+    saved = await buying.saveSupplier(c, {
+      name: text(f, 'name'), type: text(f, 'type') as 'individual', phone: text(f, 'phone'), email: text(f, 'email').trim(),
+      taxId: text(f, 'taxId'), address: text(f, 'address'), notes: text(f, 'notes'),
+    }, id);
+  });
+  if (state.ok && !id) redirect(`/app/suppliers/${saved}`);
+  return state;
+}
+export async function setSupplierDisabled(_: State, f: FormData) {
+  const c = await requireCaller();
+  return run(async () => { await buying.setSupplierDisabled(c, text(f, 'id'), text(f, 'disabled') === 'true'); });
+}
+export async function deleteSupplier(_: State, f: FormData) {
+  const c = await requireCaller();
+  const state = await run(async () => { await buying.deleteSupplier(c, text(f, 'id')); });
+  if (state.ok) redirect('/app/suppliers');
+  return state;
+}
+export async function findSuppliers(q: string) {
+  const c = await requireCaller();
+  return search(async () => ({ items: await buying.searchSuppliers(c, q) }));
+}
+
 export async function saveItem(_: State, f: FormData) {
   const c = await requireCaller();
   const id = text(f, 'id') || undefined;

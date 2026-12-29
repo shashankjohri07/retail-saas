@@ -11,7 +11,7 @@ import { signOut, switchBusiness } from '@/app/actions';
 import { useDismiss } from './actions-menu';
 import { Avatar } from './page';
 
-const ICONS = { home: House, team: Users, roles: ShieldCheck, branches: Building2, settings: Settings, audit: History, stock: Boxes, buying: Truck, selling: ShoppingCart, accounts: BookOpen, account: User, businesses: Briefcase, customers: Contact, permissions: KeyRound, billing: ReceiptText, items: Tags };
+const ICONS = { home: House, team: Users, roles: ShieldCheck, branches: Building2, settings: Settings, audit: History, stock: Boxes, buying: Truck, selling: ShoppingCart, accounts: BookOpen, account: User, businesses: Briefcase, customers: Contact, suppliers: Truck, permissions: KeyRound, billing: ReceiptText, items: Tags };
 
 export type NavGroup = { title: string; items: { key: keyof typeof ICONS; label: string; href?: string }[] };
 

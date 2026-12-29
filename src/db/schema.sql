@@ -218,6 +218,22 @@ DO $$ BEGIN
   END IF;
 END $$;
 
+-- Suppliers (Buying module). Mirrors customers.
+CREATE TABLE IF NOT EXISTS suppliers (
+  id uuid PRIMARY KEY, business_id uuid NOT NULL REFERENCES businesses, name text NOT NULL,
+  type text NOT NULL CHECK (type IN ('individual','company')),
+  phone text, email text, tax_id text, address text, notes text,
+  disabled boolean NOT NULL DEFAULT false, created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (business_id, id));
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'suppliers' AND policyname = 'tenant') THEN
+    ALTER TABLE suppliers ENABLE ROW LEVEL SECURITY;
+    ALTER TABLE suppliers FORCE ROW LEVEL SECURITY;
+    EXECUTE 'CREATE POLICY tenant ON suppliers TO app_user USING (business_id = current_business()) WITH CHECK (business_id = current_business())';
+  END IF;
+END $$;
+GRANT SELECT, INSERT, UPDATE, DELETE ON suppliers TO app_user;
+
 -- Frappe-style item fields: inventory flags, buying price, reorder level, HSN code.
 ALTER TABLE items ADD COLUMN IF NOT EXISTS description text;
 ALTER TABLE items ADD COLUMN IF NOT EXISTS hsn_code text;

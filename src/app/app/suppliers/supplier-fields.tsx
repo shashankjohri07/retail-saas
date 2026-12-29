@@ -1,0 +1,32 @@
+import { useTranslations } from 'next-intl';
+import { Section } from '@/components/form-page';
+
+type Supplier = { id: string; name: string; type: string; phone: string | null; email: string | null; taxId: string | null; address: string | null; notes: string | null };
+
+export function SupplierFields({ supplier: s }: { supplier?: Supplier }) {
+  const t = useTranslations();
+  return (
+    <>
+      {s && <input type="hidden" name="id" value={s.id} />}
+      <Section title={t('ui.details')}>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label>{t('fields.supplierName')}<input className="input" name="name" required maxLength={120} defaultValue={s?.name} /></label>
+          <label>{t('fields.type')}
+            <select className="input" name="type" defaultValue={s?.type}><option value="company">{t('fields.company')}</option><option value="individual">{t('fields.individual')}</option></select>
+          </label>
+        </div>
+      </Section>
+      <Section title={t('ui.contact')}>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label>{t('fields.phone')}<input className="input" name="phone" type="tel" maxLength={30} defaultValue={s?.phone ?? ''} /></label>
+          <label>{t('auth.email')}<input className="input" name="email" type="email" defaultValue={s?.email ?? ''} /></label>
+          <label className="sm:col-span-2">{t('fields.address')}<input className="input" name="address" maxLength={300} defaultValue={s?.address ?? ''} /></label>
+        </div>
+      </Section>
+      <Section title={t('ui.more_info')}>
+        <label className="max-w-sm">{t('fields.taxId')}<input className="input" name="taxId" maxLength={40} defaultValue={s?.taxId ?? ''} /></label>
+        <label>{t('fields.notes')}<textarea className="input !h-20 py-1.5" name="notes" maxLength={1000} defaultValue={s?.notes ?? ''} /></label>
+      </Section>
+    </>
+  );
+}
