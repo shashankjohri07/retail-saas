@@ -14,7 +14,7 @@ export default async function Receipts() {
   if (!can('receipt.read')) return <p className="pt-6">{t('noAccess')}</p>;
   const rows = await listReceipts(caller);
   return (
-    <Page crumbs={[{ label: t('nav.receipts') }]} title={t('nav.receipts')} actions={can('receipt.create') && <Link className="btn" href="/app/receipts/new">+ {t('receipts.new')}</Link>}>
+    <Page crumbs={[{ label: t('nav.buying') }, { label: t('nav.receipts') }]} title={t('nav.receipts')} actions={can('receipt.create') && <Link className="btn" href="/app/receipts/new">+ {t('receipts.new')}</Link>}>
       <ListView
         filterBy={1}
         columns={[t('receipts.number'), t('fields.status'), t('receipts.supplier'), t('billing.branch'), t('billing.date'), t('billing.total')]}

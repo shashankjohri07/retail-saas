@@ -16,7 +16,7 @@ export default async function Branch({ params }: { params: Promise<{ id: string 
   const manage = can('branch.write');
   const archived = !!branch.archivedAt;
   return (
-    <FormPage crumbs={[{ label: t('nav.branches'), href: '/app/branches' }, { label: branch.name }]} title={branch.name} action={saveBranch} readOnly={!manage}
+    <FormPage crumbs={[{ label: t('nav.setup') }, { label: t('nav.branches'), href: '/app/branches' }, { label: branch.name }]} title={branch.name} action={saveBranch} readOnly={!manage}
       status={archived ? { tone: 'gray', label: t('ui.archived') } : { tone: 'green', label: t('platform.active') }}
       menu={manage && <ActionsMenu items={[{
         label: t(archived ? 'actions.restore' : 'actions.archive'), confirm: t(archived ? 'confirm.restore' : 'confirm.archive', { name: branch.name }),

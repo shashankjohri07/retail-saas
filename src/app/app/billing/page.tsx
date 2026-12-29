@@ -12,7 +12,7 @@ export default async function Billing() {
   if (!can('invoice.read')) return <p className="pt-6">{t('noAccess')}</p>;
   const rows = await listInvoices(caller);
   return (
-    <Page crumbs={[{ label: t('nav.billing') }]} title={t('nav.billing')} actions={can('invoice.create') && <Link className="btn" href="/app/billing/new">+ {t('billing.new')}</Link>}>
+    <Page crumbs={[{ label: t('nav.selling') }, { label: t('nav.billing') }]} title={t('nav.billing')} actions={can('invoice.create') && <Link className="btn" href="/app/billing/new">+ {t('billing.new')}</Link>}>
       <ListView
         filterBy={1}
         columns={[t('billing.number'), t('fields.status'), t('billing.customer'), t('billing.branch'), t('billing.date'), t('billing.total')]}

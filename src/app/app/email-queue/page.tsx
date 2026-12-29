@@ -15,7 +15,7 @@ export default async function EmailQueue() {
   if (!can('email.read')) return <p className="pt-6">{t('noAccess')}</p>;
   const rows = await listEmails(caller);
   return (
-    <Page crumbs={[{ label: t('nav.emailQueue') }]} title={t('nav.emailQueue')}>
+    <Page crumbs={[{ label: t('nav.setup') }, { label: t('nav.emailQueue') }]} title={t('nav.emailQueue')}>
       <p className="text-neutral-500">{t('email.pageHelp')}</p>
       <ListView filterBy={1}
         columns={[t('email.subject'), t('fields.status'), t('email.to'), t('email.attempts'), t('email.lastEvent'), t('email.when')]}

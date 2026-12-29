@@ -10,7 +10,7 @@ export default async function Permissions() {
   if (!can('role.read')) return <p className="pt-6">{t('noAccess')}</p>;
   const roles = (await listRoles(caller)).filter((r) => !r.isOwner).map(({ id, name, permissions }) => ({ id, name, permissions }));
   return (
-    <Page crumbs={[{ label: t('nav.roles'), href: '/app/roles' }, { label: t('ui.permissionManager') }]} title={t('ui.permissionManager')}
+    <Page crumbs={[{ label: t('nav.setup') }, { label: t('nav.roles'), href: '/app/roles' }, { label: t('ui.permissionManager') }]} title={t('ui.permissionManager')}
       actions={can('role.create') && <Link className="btn" href="/app/roles/new">+ {t('ui.newRole')}</Link>}>
       <PermissionManager roles={roles} readOnly={!can('role.write')} />
     </Page>

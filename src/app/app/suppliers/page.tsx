@@ -12,7 +12,7 @@ export default async function Suppliers() {
   if (!can('supplier.read')) return <p className="pt-6">{t('noAccess')}</p>;
   const rows = await listSuppliers(caller);
   return (
-    <Page crumbs={[{ label: t('nav.suppliers') }]} title={t('nav.suppliers')} actions={
+    <Page crumbs={[{ label: t('nav.buying') }, { label: t('nav.suppliers') }]} title={t('nav.suppliers')} actions={
       <>
         {can('supplier.create') && <Link className="btn" href="/app/suppliers/new">+ {t('ui.newSupplier')}</Link>}
       </>

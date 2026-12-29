@@ -106,14 +106,15 @@ export function BillForm({ bill, isNew, branches, currency, locale, date, canSav
   const title = bill.number ?? t(isNew ? 'billing.new' : 'billing.draft');
   const tone = !readOnly && (isNew || dirty) ? 'orange' : STATUS_TONE[bill.status];
   return (
-    <Page crumbs={[{ label: t('nav.billing'), href: '/app/billing' }, { label: title }]} title={title}
+    <Page crumbs={[{ label: t('nav.selling') }, { label: t('nav.billing'), href: '/app/billing' }, { label: title }]} title={title}
       indicator={<Indicator tone={tone}>{!readOnly && (isNew || dirty) ? t('ui.notSaved') : t(`billing.status.${bill.status}`)}</Indicator>}
       actions={
         <>
           {menu}
           {bill.status !== 'draft' && canCreate && <Link className="btn" href="/app/billing/new">+ {t('billing.new')}</Link>}
-          {!readOnly && <button className={canSubmit ? 'btn-quiet' : 'btn'} disabled={pending} onClick={() => save(false)}>{t('billing.saveDraft')}</button>}
-          {!readOnly && canSubmit && <button className="btn" disabled={pending} onClick={() => save(true)}>{t('billing.submit')}</button>}
+          {/* Frappe pattern: Save Draft first; Submit appears only after the draft is persisted. */}
+          {!readOnly && <button className={!isNew && canSubmit ? 'btn-quiet' : 'btn'} disabled={pending} onClick={() => save(false)}>{t('billing.saveDraft')}</button>}
+          {!readOnly && canSubmit && !isNew && <button className="btn" disabled={pending} onClick={() => save(true)}>{t('billing.submit')}</button>}
         </>
       }>
       {error && <p role="alert" className="rounded-lg bg-red-50 px-4 py-2.5 text-red-700">{error}</p>}

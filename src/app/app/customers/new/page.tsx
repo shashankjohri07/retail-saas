@@ -7,5 +7,5 @@ import { CustomerFields } from '../customer-fields';
 export default async function NewCustomer() {
   const [t, { can }] = await Promise.all([getTranslations(), pageContext()]);
   if (!can('customer.create')) return <p className="pt-6">{t('noAccess')}</p>;
-  return <FormPage isNew crumbs={[{ label: t('nav.customers'), href: '/app/customers' }, { label: t('ui.newCustomer') }]} title={t('ui.newCustomer')} action={saveCustomer}><CustomerFields /></FormPage>;
+  return <FormPage isNew crumbs={[{ label: t('nav.selling') }, { label: t('nav.customers'), href: '/app/customers' }, { label: t('ui.newCustomer') }]} title={t('ui.newCustomer')} action={saveCustomer}><CustomerFields /></FormPage>;
 }

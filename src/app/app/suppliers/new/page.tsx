@@ -10,7 +10,7 @@ export default async function NewSupplier() {
   if (!modules.buying) notFound();
   if (!can('supplier.create')) return <p className="pt-6">{t('noAccess')}</p>;
   return (
-    <FormPage isNew crumbs={[{ label: t('nav.suppliers'), href: '/app/suppliers' }, { label: t('ui.newSupplier') }]} title={t('ui.newSupplier')} action={saveSupplier}>
+    <FormPage isNew crumbs={[{ label: t('nav.buying') }, { label: t('nav.suppliers'), href: '/app/suppliers' }, { label: t('ui.newSupplier') }]} title={t('ui.newSupplier')} action={saveSupplier}>
       <SupplierFields />
     </FormPage>
   );

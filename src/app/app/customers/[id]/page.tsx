@@ -15,7 +15,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
   if (!customer) notFound();
   const { name, disabled } = customer;
   return (
-    <FormPage crumbs={[{ label: t('nav.customers'), href: '/app/customers' }, { label: name }]} title={name} action={saveCustomer} readOnly={!can('customer.write')}
+    <FormPage crumbs={[{ label: t('nav.selling') }, { label: t('nav.customers'), href: '/app/customers' }, { label: name }]} title={name} action={saveCustomer} readOnly={!can('customer.write')}
       status={disabled ? { tone: 'gray', label: t('ui.disabled') } : { tone: 'green', label: t('ui.enabled') }}
       menu={<ActionsMenu items={[
         ...(can('customer.write') ? [{ label: t(disabled ? 'actions.enable' : 'actions.disable'), confirm: t(disabled ? 'confirm.enableCustomer' : 'confirm.disableCustomer', { name }), action: setCustomerDisabled, fields: { id, disabled: String(!disabled) } }] : []),

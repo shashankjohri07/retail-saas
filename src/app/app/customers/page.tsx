@@ -10,7 +10,7 @@ export default async function Customers() {
   if (!can('customer.read')) return <p className="pt-6">{t('noAccess')}</p>;
   const rows = await listCustomers(caller);
   return (
-    <Page crumbs={[{ label: t('nav.customers') }]} title={t('nav.customers')} actions={
+    <Page crumbs={[{ label: t('nav.selling') }, { label: t('nav.customers') }]} title={t('nav.customers')} actions={
       <>
         {can('customer.upload') && can('customer.create') && <Link className="btn-quiet" href="/app/upload/customer">{t('upload.button')}</Link>}
         {can('customer.create') && <Link className="btn" href="/app/customers/new">+ {t('ui.newCustomer')}</Link>}

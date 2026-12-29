@@ -18,7 +18,7 @@ export default async function EmailPage({ params }: { params: Promise<{ id: stri
   if (!row) notFound();
 
   return (
-    <Page crumbs={[{ label: t('nav.emailQueue'), href: '/app/email-queue' }, { label: row.subject }]} title={row.subject}
+    <Page crumbs={[{ label: t('nav.setup') }, { label: t('nav.emailQueue'), href: '/app/email-queue' }, { label: row.subject }]} title={row.subject}
       indicator={<Indicator tone={TONE[row.status] ?? 'gray'}>{t(`email.status.${row.status}`)}</Indicator>}
       actions={can('email.write') && (
         <ActionsMenu items={[

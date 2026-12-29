@@ -14,7 +14,7 @@ export default async function Settings() {
   if (!can('settings.read')) return <p className="pt-6">{t('noAccess')}</p>;
   const edit = can('settings.write');
   return (
-    <FormPage crumbs={[{ label: t('nav.settings') }]} title={t('nav.settings')} action={updateBusiness} readOnly={!edit}
+    <FormPage crumbs={[{ label: t('nav.setup') }, { label: t('nav.settings') }]} title={t('nav.settings')} action={updateBusiness} readOnly={!edit}
       after={
         <>
           <div className="panel"><div className="section">

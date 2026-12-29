@@ -16,7 +16,7 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
   if (!item) notFound();
   const { name, disabled } = item;
   return (
-    <FormPage crumbs={[{ label: t('nav.items'), href: '/app/items' }, { label: name }]} title={name} action={saveItem} readOnly={!can('item.write')}
+    <FormPage crumbs={[{ label: t('nav.stock') }, { label: t('nav.items'), href: '/app/items' }, { label: name }]} title={name} action={saveItem} readOnly={!can('item.write')}
       status={disabled ? { tone: 'gray', label: t('ui.disabled') } : { tone: 'green', label: t('ui.enabled') }}
       menu={<ActionsMenu items={[
         ...(can('item.write') ? [{ label: t(disabled ? 'actions.enable' : 'actions.disable'), confirm: t(disabled ? 'confirm.enableCustomer' : 'confirm.disableItem', { name }), action: setItemDisabled, fields: { id, disabled: String(!disabled) } }] : []),

@@ -10,7 +10,7 @@ export default async function Roles() {
   if (!can('role.read')) return <p className="pt-6">{t('noAccess')}</p>;
   const rows = await listRoles(caller);
   return (
-    <Page crumbs={[{ label: t('nav.roles') }]} title={t('nav.roles')} actions={can('role.create') && <Link className="btn" href="/app/roles/new">+ {t('ui.newRole')}</Link>}>
+    <Page crumbs={[{ label: t('nav.setup') }, { label: t('nav.roles') }]} title={t('nav.roles')} actions={can('role.create') && <Link className="btn" href="/app/roles/new">+ {t('ui.newRole')}</Link>}>
       <ListView
         columns={[t('fields.role'), t('ui.permissionCount')]}
         rows={rows.map((r) => ({

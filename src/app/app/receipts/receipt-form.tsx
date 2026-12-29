@@ -95,14 +95,15 @@ export function ReceiptForm({ receipt, isNew, branches, currency, locale, date, 
   const title = receipt.number ?? t(isNew ? 'receipts.new' : 'receipts.draft');
   const tone = !readOnly && (isNew || dirty) ? 'orange' : STATUS_TONE[receipt.status];
   return (
-    <Page crumbs={[{ label: t('nav.receipts'), href: '/app/receipts' }, { label: title }]} title={title}
+    <Page crumbs={[{ label: t('nav.buying') }, { label: t('nav.receipts'), href: '/app/receipts' }, { label: title }]} title={title}
       indicator={<Indicator tone={tone}>{!readOnly && (isNew || dirty) ? t('ui.notSaved') : t(`billing.status.${receipt.status}`)}</Indicator>}
       actions={
         <>
           {menu}
           {receipt.status !== 'draft' && canCreate && <Link className="btn" href="/app/receipts/new">+ {t('receipts.new')}</Link>}
-          {!readOnly && <button className={canSubmit ? 'btn-quiet' : 'btn'} disabled={pending} onClick={() => save(false)}>{t('billing.saveDraft')}</button>}
-          {!readOnly && canSubmit && <button className="btn" disabled={pending} onClick={() => save(true)}>{t('receipts.receive')}</button>}
+          {/* Frappe pattern: receipt must be saved as a draft before it can be received. */}
+          {!readOnly && <button className={!isNew && canSubmit ? 'btn-quiet' : 'btn'} disabled={pending} onClick={() => save(false)}>{t('billing.saveDraft')}</button>}
+          {!readOnly && canSubmit && !isNew && <button className="btn" disabled={pending} onClick={() => save(true)}>{t('receipts.receive')}</button>}
         </>
       }>
       {error && <p role="alert" className="rounded-lg bg-red-50 px-4 py-2.5 text-red-700">{error}</p>}

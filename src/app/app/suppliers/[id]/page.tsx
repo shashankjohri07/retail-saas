@@ -16,7 +16,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ id: s
   if (!supplier) notFound();
   const { name, disabled } = supplier;
   return (
-    <FormPage crumbs={[{ label: t('nav.suppliers'), href: '/app/suppliers' }, { label: name }]} title={name} action={saveSupplier} readOnly={!can('supplier.write')}
+    <FormPage crumbs={[{ label: t('nav.buying') }, { label: t('nav.suppliers'), href: '/app/suppliers' }, { label: name }]} title={name} action={saveSupplier} readOnly={!can('supplier.write')}
       status={disabled ? { tone: 'gray', label: t('ui.disabled') } : { tone: 'green', label: t('ui.enabled') }}
       menu={<ActionsMenu items={[
         ...(can('supplier.write') ? [{ label: t(disabled ? 'actions.enable' : 'actions.disable'), confirm: t(disabled ? 'confirm.enableCustomer' : 'confirm.disableSupplier', { name }), action: setSupplierDisabled, fields: { id, disabled: String(!disabled) } }] : []),

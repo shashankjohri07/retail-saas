@@ -16,7 +16,7 @@ export default async function Member({ params }: { params: Promise<{ id: string 
   if (!m) notFound();
   const blocked = m.status === 'blocked';
   return (
-    <FormPage crumbs={[{ label: t('nav.team'), href: '/app/team' }, { label: m.name }]} title={m.name} action={updateMember}
+    <FormPage crumbs={[{ label: t('nav.setup') }, { label: t('nav.team'), href: '/app/team' }, { label: m.name }]} title={m.name} action={updateMember}
       status={blocked ? { tone: 'red', label: t('team.blocked') } : { tone: 'green', label: t('platform.active') }}
       menu={<ActionsMenu items={[
         { label: t(blocked ? 'actions.unblock' : 'actions.block'), confirm: t(blocked ? 'confirm.unblock' : 'confirm.block', { name: m.name }), action: updateMember, fields: { id, status: blocked ? 'active' : 'blocked' } },

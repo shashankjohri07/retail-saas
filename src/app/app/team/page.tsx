@@ -32,7 +32,7 @@ export default async function Team() {
     action: can('user.create') && <ConfirmButton item={{ label: t('actions.revoke'), danger: true, confirm: t('confirm.revoke', { name: i.email }), action: revokeInvitation, fields: { id: i.id } }} />,
   }));
   return (
-    <Page crumbs={[{ label: t('nav.team') }]} title={t('nav.team')} actions={can('user.create') && <Link className="btn" href="/app/team/new">+ {t('actions.inviteNew')}</Link>}>
+    <Page crumbs={[{ label: t('nav.setup') }, { label: t('nav.team') }]} title={t('nav.team')} actions={can('user.create') && <Link className="btn" href="/app/team/new">+ {t('actions.inviteNew')}</Link>}>
       <ListView filterBy={1} columns={[t('fields.name'), t('fields.status'), t('auth.email'), t('fields.role')]} rows={[...people, ...invited]} />
     </Page>
   );

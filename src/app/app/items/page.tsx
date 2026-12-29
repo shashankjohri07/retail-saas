@@ -12,7 +12,7 @@ export default async function Items() {
   const rows = await listItems(caller);
   const money = moneyFormat(business.currency, business.locale);
   return (
-    <Page crumbs={[{ label: t('nav.items') }]} title={t('nav.items')} actions={
+    <Page crumbs={[{ label: t('nav.stock') }, { label: t('nav.items') }]} title={t('nav.items')} actions={
       <>
         {can('item.upload') && can('item.create') && <Link className="btn-quiet" href="/app/upload/item">{t('upload.button')}</Link>}
         {can('item.create') && <Link className="btn" href="/app/items/new">+ {t('items.new')}</Link>}

@@ -10,7 +10,7 @@ export default async function Audit() {
   if (!can('audit.read')) return <p className="pt-6">{t('noAccess')}</p>;
   const rows = await listAudit(caller);
   return (
-    <Page crumbs={[{ label: t('nav.audit') }]} title={t('nav.audit')}>
+    <Page crumbs={[{ label: t('nav.setup') }, { label: t('nav.audit') }]} title={t('nav.audit')}>
       <ListView filterBy={1} columns={[t('fields.who'), t('fields.what'), t('fields.when')]}
         rows={rows.map((r) => ({
           key: r.id,
