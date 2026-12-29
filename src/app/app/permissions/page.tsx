@@ -12,7 +12,6 @@ export default async function Permissions() {
   return (
     <Page crumbs={[{ label: t('nav.roles'), href: '/app/roles' }, { label: t('ui.permissionManager') }]} title={t('ui.permissionManager')}
       actions={can('role.create') && <Link className="btn" href="/app/roles/new">+ {t('ui.newRole')}</Link>}>
-      <p className="text-neutral-500">{t('ui.permissionHelp')} {t('roles.ownerNote')}</p>
       <PermissionManager roles={roles} readOnly={!can('role.write')} />
     </Page>
   );

@@ -292,6 +292,10 @@
     "permissionManager": "Role Permission Manager",
     "allRoles": "All roles",
     "allTypes": "All record types",
+    "whatEachMeans": "What each action means",
+    "noRoles": "No editable roles. The Owner role is managed separately.",
+    "permissionsN": "{n, plural, =1 {# action} other {# actions}}",
+    "permissionModel": "Permissions are additive — a person gets everything granted to any role they hold. The Owner role always has every permission and cannot be edited.",
     "recordType": "Record type",
     "permissionHelp": "Each tick is saved at once and applies the next time that person opens a page. Upload also needs Create.",
     "disabled": "Disabled",
@@ -373,6 +377,16 @@
     "unit_delete": "deleted a unit",
     "modules_update": "changed the modules",
     "stock_opening": "posted opening stock"
+  },
+  "permissionHelp": {
+    "read": "See the list and open individual records.",
+    "write": "Edit saved records.",
+    "create": "Add new records.",
+    "delete": "Remove records permanently.",
+    "submit": "Finalize a draft so it is official.",
+    "cancel": "Reverse a submitted record. Stock moves are undone.",
+    "upload": "Bulk-import records from a CSV file.",
+    "adjust": "Correct stock levels by hand."
   },
   "recordTypes": {
     "customer": "Customer",
