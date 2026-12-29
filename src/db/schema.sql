@@ -296,6 +296,18 @@ END $$;
 GRANT SELECT, INSERT, UPDATE, DELETE ON purchase_receipts, purchase_receipt_lines TO app_user;
 GRANT SELECT, INSERT, UPDATE ON purchase_receipt_counters TO app_user;
 
+-- Indexes for reports and list queries.
+CREATE INDEX IF NOT EXISTS invoices_by_status_date ON invoices (business_id, status, submitted_at DESC);
+CREATE INDEX IF NOT EXISTS invoices_by_branch_date ON invoices (business_id, branch_id, submitted_at DESC);
+CREATE INDEX IF NOT EXISTS invoice_lines_by_invoice ON invoice_lines (business_id, invoice_id, position);
+CREATE INDEX IF NOT EXISTS purchase_receipts_by_status_date ON purchase_receipts (business_id, status, submitted_at DESC);
+CREATE INDEX IF NOT EXISTS purchase_receipts_by_branch_date ON purchase_receipts (business_id, branch_id, submitted_at DESC);
+CREATE INDEX IF NOT EXISTS items_by_name ON items (business_id, name);
+CREATE INDEX IF NOT EXISTS customers_by_name ON customers (business_id, name);
+CREATE INDEX IF NOT EXISTS suppliers_by_name ON suppliers (business_id, name);
+CREATE INDEX IF NOT EXISTS memberships_by_user ON memberships (user_id, status);
+CREATE INDEX IF NOT EXISTS audit_logs_by_entity ON audit_logs (business_id, entity_type, entity_id, created_at DESC);
+
 -- Extend stock move reasons to cover cancelling a purchase receipt.
 DO $$ BEGIN
   IF EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'stock_moves_reason_check')

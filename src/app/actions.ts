@@ -22,7 +22,9 @@ const list = (f: FormData, key: string) => f.getAll(key).map(String);
 async function run(fn: () => Promise<Omit<State, 'ok' | 'error'> | void>): Promise<State> {
   try {
     const result = await fn();
-    revalidatePath('/', 'layout');
+    // Scoped to the authenticated area: public routes and the platform tree don't share
+    // this data, so revalidating '/' at layout level was extra work on every mutation.
+    revalidatePath('/app', 'layout');
     return { ok: true, ...result };
   } catch (e) {
     if (e instanceof AppError) return { error: e.code, detail: e.detail };
