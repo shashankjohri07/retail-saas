@@ -20,12 +20,16 @@ type Line = Typed & { item: SellableItem; qty: string };
 type Customer = { id: string; name: string };
 export type Bill = {
   id: string; number: string | null; status: 'draft' | 'submitted' | 'cancelled'; branchId: string; customer: Customer | null; discountType: Discount['discountType']; discountValue: number;
+  currency?: string; exchangeRate?: number;
   lines: (Discount & { item: SellableItem; qty: number })[];
 };
 
-export function BillForm({ bill, isNew, branches, currency, locale, date, canSave, canSubmit, canCreate, canReturn, menu, after }: {
+const COMMON_CURRENCIES = ['USD', 'EUR', 'GBP', 'AED', 'SGD', 'JPY', 'CAD', 'AUD', 'CHF', 'CNY', 'HKD'];
+
+export function BillForm({ bill, isNew, branches, currency, locale, date, canSave, canSubmit, canCreate, canReturn, allowMultiCurrency, baseCurrency, menu, after }: {
   bill: Bill; isNew?: boolean; branches: { id: string; name: string }[]; currency: string; locale: string; date?: string;
-  canSave: boolean; canSubmit: boolean; canCreate: boolean; canReturn?: boolean; menu?: ReactNode; after?: ReactNode;
+  canSave: boolean; canSubmit: boolean; canCreate: boolean; canReturn?: boolean; allowMultiCurrency?: boolean; baseCurrency?: string;
+  menu?: ReactNode; after?: ReactNode;
 }) {
   const t = useTranslations();
   const router = useRouter();
@@ -36,6 +40,8 @@ export function BillForm({ bill, isNew, branches, currency, locale, date, canSav
 
   const [branchId, setBranchId] = useState(bill.branchId);
   const [customer, setCustomer] = useState(bill.customer);
+  const [billCurrency, setBillCurrency] = useState(bill.currency ?? currency);
+  const [rate, setRate] = useState(String(bill.exchangeRate ?? 1));
   const [lines, setLines] = useState<Line[]>(() => bill.lines.map((l) => ({ item: l.item, qty: String(l.qty), ...typed(l) })));
   const [whole, setWhole] = useState<Typed>(() => typed(bill));
   const [dirty, setDirty] = useState(false);
@@ -68,6 +74,7 @@ export function BillForm({ bill, isNew, branches, currency, locale, date, canSav
     start(async () => {
       const state = await saveInvoice({
         id: bill.id, branchId, customerId: customer?.id ?? null, ...wholeDiscount, expectedTotal: totals.total,
+        currency: billCurrency, exchangeRate: parseFloat(rate) || 1,
         lines: lines.map((l, i) => ({ itemId: l.item.id, qty: parsed[i]!.qty! / 1000, ...parsed[i]!.discount! })),
       }, submit);
       if (state.error) {
@@ -141,6 +148,19 @@ export function BillForm({ bill, isNew, branches, currency, locale, date, canSav
               <Select value={branchId} disabled={readOnly} onChange={(v) => edit(() => setBranchId(v))}
                 className="input !h-8" options={branches.map((b) => ({ value: b.id, label: b.name }))} />
             </label>
+            {allowMultiCurrency && baseCurrency && (
+              <>
+                <label>{t('billing.currency')}
+                  <Select value={billCurrency} disabled={readOnly} onChange={(v) => edit(() => { setBillCurrency(v); if (v === baseCurrency) setRate('1'); })}
+                    className="input !h-8" options={[baseCurrency, ...COMMON_CURRENCIES.filter((c) => c !== baseCurrency)].map((c) => ({ value: c, label: c }))} />
+                </label>
+                {billCurrency !== baseCurrency && (
+                  <label>{t('billing.rate', { from: billCurrency, to: baseCurrency })}
+                    <input inputMode="decimal" className="input !h-8" value={rate} readOnly={readOnly} onChange={(e) => edit(() => setRate(e.target.value))} />
+                  </label>
+                )}
+              </>
+            )}
           </div>
           {date && <p className="text-xs text-neutral-500">{date}</p>}
         </div>

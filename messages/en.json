@@ -247,6 +247,9 @@
     "gst": "GST verification (optional)",
     "gstin": "GST number (India)",
     "gstNote": "No live GST provider is connected yet, so fetched details are test data. A match shows a number exists, not who owns it.",
+    "multiCurrency": "Multi-currency",
+    "allowMultiCurrency": "Allow bills in other currencies",
+    "allowMultiCurrencyHelp": "Base currency stays {base}. Each bill can be in another currency with an FX rate. Reports still roll up in {base}.",
     "printing": "Printing",
     "printFormat": "Default print format",
     "printA4": "A4 (standard paper)",
@@ -557,6 +560,8 @@
     "issued": "Bill submitted.",
     "cancel": "Cancel bill",
     "save": "Save",
+    "currency": "Currency",
+    "rate": "Rate ({from} → {to})",
     "newest": "Showing the newest 500 bills.",
     "noBranch": "You need an active branch before you can bill.",
     "status": {

@@ -35,6 +35,7 @@ export const businesses = pgTable('businesses', {
   legalName: text('legal_name'), tradeName: text('trade_name'), address: text('address'),
   printFormat: text('print_format').$type<'thermal_58' | 'thermal_80' | 'a4'>().notNull().default('a4'),
   approvalThreshold: bigint('approval_threshold', { mode: 'number' }).notNull().default(0),
+  allowMultiCurrency: boolean('allow_multi_currency').notNull().default(false),
   createdAt: at('created_at').notNull().defaultNow(),
 });
 export const branches = pgTable('branches', {
@@ -117,6 +118,7 @@ export const invoices = pgTable('invoices', {
   submittedAt: at('submitted_at'), cancelledAt: at('cancelled_at'),
   awaitingApproval: boolean('awaiting_approval').notNull().default(false),
   approvedBy: text('approved_by'), approvedAt: at('approved_at'),
+  exchangeRate: numeric('exchange_rate', { precision: 18, scale: 6, mode: 'number' }).notNull().default(1),
 });
 export const invoiceLines = pgTable('invoice_lines', {
   id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(), invoiceId: uuid('invoice_id').notNull(), position: integer('position').notNull(),

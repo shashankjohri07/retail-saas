@@ -20,6 +20,9 @@ const invoiceInput = z.object({
   })).min(1).max(200),
   /** What the person saw. A different result means a price or tax changed meanwhile. */
   expectedTotal: z.number().int(),
+  /** Optional: currency code (defaults to business.currency) and FX rate to base. */
+  currency: z.string().length(3).optional(),
+  exchangeRate: z.number().positive().max(1e6).optional(),
 });
 export type InvoiceInput = z.input<typeof invoiceInput>;
 
@@ -88,9 +91,14 @@ export const saveInvoice = (caller: Caller, input: InvoiceInput, submit: boolean
     if (!branch) throw new AppError('invalid');
     if (actor.branchIds.length && !actor.branchIds.includes(branch.id)) throw new AppError('forbidden');
 
-    const [business] = await tx.select({ currency: businesses.currency }).from(businesses).where(eq(businesses.id, businessId));
+    const [business] = await tx.select({ currency: businesses.currency, allowMultiCurrency: businesses.allowMultiCurrency }).from(businesses).where(eq(businesses.id, businessId));
+    const baseCurrency = business!.currency;
+    // Multi-currency: allowed only when business opts in. Rate must be 1 for same-currency bills.
+    const chosenCurrency = (business!.allowMultiCurrency && bill.currency) || baseCurrency;
+    const chosenRate = chosenCurrency === baseCurrency ? 1 : (bill.exchangeRate ?? 1);
+    if (chosenCurrency !== baseCurrency && chosenRate <= 0) throw new AppError('invalid');
     const created = await tx.insert(invoices)
-      .values({ id, businessId, branchId: branch.id, currency: business!.currency, createdBy: caller.userId })
+      .values({ id, businessId, branchId: branch.id, currency: chosenCurrency, exchangeRate: chosenRate, createdBy: caller.userId })
       .onConflictDoNothing({ target: invoices.id }).returning({ id: invoices.id });
     assertCan(actor, created.length ? 'invoice.create' : 'invoice.write');
     if (submit) assertCan(actor, 'invoice.submit');
@@ -161,20 +169,22 @@ export const saveInvoice = (caller: Caller, input: InvoiceInput, submit: boolean
       const moves = full.filter((l) => l.item.isStockItem).map((l) => ({ branchId: branch.id, itemId: l.item.id, qty: -l.qty }));
       await postMoves(actor, 'sale', { type: 'invoice', id }, moves);
 
-      // Post accounting entry: Dr Debtors, Cr Sales, Cr GST Output. If no customer, bill-to-cash model.
+      // Post accounting entry in BASE currency so reports don't need a per-row conversion.
+      const toBase = (v: number) => Math.round(v * chosenRate);
       await postJournal(actor, {
         postingDate: new Date().toISOString().slice(0, 10),
-        narration: `Sale ${(issued as { number?: string }).number ?? ''}`.trim(),
+        narration: `Sale ${(issued as { number?: string }).number ?? ''}${chosenCurrency !== baseCurrency ? ` @ ${chosenRate} ${chosenCurrency}/${baseCurrency}` : ''}`.trim(),
         refType: 'invoice', refId: id,
         lines: [
-          { accountCode: bill.customerId ? SYSTEM.DEBTORS : SYSTEM.CASH, debit: totals.total, partyType: bill.customerId ? 'customer' : undefined, partyId: bill.customerId ?? undefined },
-          ...(totals.tax > 0 ? [{ accountCode: SYSTEM.OUTPUT_TAX, credit: totals.tax }] : []),
-          { accountCode: SYSTEM.SALES, credit: totals.total - totals.tax },
+          { accountCode: bill.customerId ? SYSTEM.DEBTORS : SYSTEM.CASH, debit: toBase(totals.total), partyType: bill.customerId ? 'customer' : undefined, partyId: bill.customerId ?? undefined },
+          ...(totals.tax > 0 ? [{ accountCode: SYSTEM.OUTPUT_TAX, credit: toBase(totals.tax) }] : []),
+          { accountCode: SYSTEM.SALES, credit: toBase(totals.total - totals.tax) },
         ],
       });
     }
     const { subtotal, lineDiscount, billDiscount, tax, total } = totals;
-    await tx.update(invoices).set({ ...bill, subtotal, lineDiscount, billDiscount, tax, total, awaitingApproval: needsApproval, ...issued }).where(eq(invoices.id, id));
+    // Save the chosen currency + rate (ignore the request if multi-currency isn't allowed).
+    await tx.update(invoices).set({ ...bill, currency: chosenCurrency, exchangeRate: chosenRate, subtotal, lineDiscount, billDiscount, tax, total, awaitingApproval: needsApproval, ...issued }).where(eq(invoices.id, id));
     if (created.length) await audit('invoice.create', 'invoice', id, undefined, { total });
     else if (!submit) await audit('invoice.update', 'invoice', id, undefined, { total });
     if (submit) await audit('invoice.submit', 'invoice', id, undefined, { total, ...issued, customerName: undefined });

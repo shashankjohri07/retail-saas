@@ -53,6 +53,13 @@ export default async function Settings() {
         </label>
         <p className="text-xs text-neutral-500">{t('settings.approvalThresholdHelp')}</p>
       </Section>
+      <Section title={t('settings.multiCurrency')}>
+        <label className="check">
+          <input type="checkbox" name="allowMultiCurrency" value="1" defaultChecked={business.allowMultiCurrency} disabled={!edit} />
+          {t('settings.allowMultiCurrency')}
+        </label>
+        <p className="text-xs text-neutral-500">{t('settings.allowMultiCurrencyHelp', { base: business.currency })}</p>
+      </Section>
     </FormPage>
   );
 }

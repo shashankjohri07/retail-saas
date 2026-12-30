@@ -427,6 +427,11 @@ GRANT SELECT, INSERT, UPDATE ON payment_counters TO app_user;
 ALTER TABLE businesses ADD COLUMN IF NOT EXISTS print_format text NOT NULL DEFAULT 'a4' CHECK (print_format IN ('thermal_58','thermal_80','a4'));
 -- Approval threshold: bills above this need an approver before submit (0 = disabled).
 ALTER TABLE businesses ADD COLUMN IF NOT EXISTS approval_threshold bigint NOT NULL DEFAULT 0 CHECK (approval_threshold >= 0);
+-- Multi-currency: when off, every bill's currency equals the business currency.
+ALTER TABLE businesses ADD COLUMN IF NOT EXISTS allow_multi_currency boolean NOT NULL DEFAULT false;
+-- Per-invoice FX rate to base currency. Defaults to 1 so existing bills (and
+-- same-currency bills) need no migration.
+ALTER TABLE invoices ADD COLUMN IF NOT EXISTS exchange_rate numeric(18,6) NOT NULL DEFAULT 1 CHECK (exchange_rate > 0);
 -- Draft flag so pending-approval bills don't look like regular drafts in queries.
 ALTER TABLE invoices ADD COLUMN IF NOT EXISTS awaiting_approval boolean NOT NULL DEFAULT false;
 ALTER TABLE invoices ADD COLUMN IF NOT EXISTS approved_by text REFERENCES auth_user;

@@ -50,7 +50,7 @@ export const outstandingByCustomer = (caller: Caller) =>
   act(caller, 'payment.read', async ({ tx }) =>
     tx.execute<{ customerId: string; name: string; billed: number; paid: number; outstanding: number; lastBill: Date | null }>(sql`
       with billed as (
-        select customer_id as customer_id, sum(total)::bigint as billed, max(submitted_at) as last_bill
+        select customer_id as customer_id, sum(total * exchange_rate)::bigint as billed, max(submitted_at) as last_bill
         from invoices where status = 'submitted' and customer_id is not null group by customer_id
       ),
       returned as (

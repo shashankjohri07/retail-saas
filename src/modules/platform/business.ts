@@ -21,6 +21,7 @@ export const businessInput = z.object({
   address: z.string().trim().max(300).optional(),
   printFormat: z.enum(['thermal_58', 'thermal_80', 'a4']).optional(),
   approvalThreshold: z.coerce.number().int().min(0).max(1e15).optional(),
+  allowMultiCurrency: z.coerce.boolean().optional(),
 });
 
 export async function createBusiness(userId: string, input: z.input<typeof businessInput>) {

@@ -25,7 +25,7 @@ export const dashboard = (caller: Caller, timezone: string) =>
     const branchFilter = inMyBranches(actor, invoices.branchId);
     const salesSince = (since: Date) => actor.tx.select({
       count: sql<number>`count(*)::int`,
-      total: sql<number>`coalesce(sum(${invoices.total}), 0)::bigint`,
+      total: sql<number>`coalesce(sum(${invoices.total} * ${invoices.exchangeRate}), 0)::bigint`,
     }).from(invoices).where(and(eq(invoices.status, 'submitted'), gte(invoices.submittedAt, since), branchFilter));
     const [day, week, month] = await Promise.all([salesSince(today), salesSince(weekStart), salesSince(monthStart)]);
     const [drafts] = await actor.tx.select({ count: sql<number>`count(*)::int` }).from(invoices)

@@ -12,6 +12,7 @@ export default async function NewBill() {
   const id = newId();
   return (
     <BillForm key={id} isNew bill={{ id, number: null, status: 'draft', branchId: branches[0]!.id, customer: null, discountType: 'percent', discountValue: 0, lines: [] }}
-      branches={branches} currency={business.currency} locale={business.locale} canSave canCreate canSubmit={can('invoice.submit')} />
+      branches={branches} currency={business.currency} locale={business.locale} canSave canCreate canSubmit={can('invoice.submit')}
+      allowMultiCurrency={business.allowMultiCurrency} baseCurrency={business.currency} />
   );
 }
