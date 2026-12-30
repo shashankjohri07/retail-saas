@@ -10,6 +10,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { signOut, switchBusiness } from '@/app/actions';
 import { useDismiss } from './actions-menu';
 import { Avatar } from './page';
+import { ThemeToggle } from './theme-toggle';
 
 const ICONS = { home: House, team: Users, roles: ShieldCheck, branches: Building2, settings: Settings, audit: History, stock: Boxes, buying: Truck, selling: ShoppingCart, accounts: BookOpen, account: User, businesses: Briefcase, customers: Contact, suppliers: Contact, receipts: Truck, permissions: KeyRound, billing: ReceiptText, items: Tags, sales: BarChart3, purchases: PackageSearch, lowStock: TrendingDown, reports: BarChart3, emailQueue: Mail };
 
@@ -53,6 +54,7 @@ export function Shell({ user, businesses, current, groups, extra, children }: {
         <Link href="/app" aria-label={t('nav.home')} className="grid size-7 shrink-0 place-items-center rounded-lg bg-neutral-900 text-white"><Store size={15} /></Link>
         <div id="navbar-crumbs" className="hidden min-w-0 sm:block" />
         <AwesomeBar pages={pages} />
+        <ThemeToggle />
         <UserMenu user={user} businesses={businesses} current={current} />
       </header>
       <div className="mx-auto flex max-w-[1320px]">

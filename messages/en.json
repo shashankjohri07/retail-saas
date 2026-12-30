@@ -275,6 +275,8 @@
     "clear": "Clear",
     "apply": "Apply",
     "reset": "Reset",
+    "themeDark": "Switch to dark theme",
+    "themeLight": "Switch to light theme",
     "count": "{shown} of {total}",
     "loadMore": "Load more",
     "notSaved": "Not Saved",
