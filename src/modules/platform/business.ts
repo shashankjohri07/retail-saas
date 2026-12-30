@@ -19,6 +19,8 @@ export const businessInput = z.object({
   timezone: z.string().refine((z_) => supported(() => new Intl.DateTimeFormat('en', { timeZone: z_ }))),
   locale: z.string().refine((l) => supported(() => new Intl.Locale(l))),
   address: z.string().trim().max(300).optional(),
+  printFormat: z.enum(['thermal_58', 'thermal_80', 'a4']).optional(),
+  approvalThreshold: z.coerce.number().int().min(0).max(1e15).optional(),
 });
 
 export async function createBusiness(userId: string, input: z.input<typeof businessInput>) {

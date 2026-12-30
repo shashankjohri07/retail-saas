@@ -40,6 +40,8 @@ const selectBusiness = async (id: string): Promise<void> => {
 
 const businessFields = (f: FormData) => ({
   name: text(f, 'name'), country: text(f, 'country'), currency: text(f, 'currency'), timezone: text(f, 'timezone'), locale: text(f, 'locale'), address: text(f, 'address'),
+  printFormat: (text(f, 'printFormat') || undefined) as 'thermal_58' | 'thermal_80' | 'a4' | undefined,
+  approvalThreshold: text(f, 'approvalThreshold') ? Number(text(f, 'approvalThreshold')) : undefined,
 });
 
 export async function createBusiness(_: State, f: FormData) {
@@ -203,6 +205,15 @@ export async function deletePayment(_: State, f: FormData) {
 export async function findOpenInvoices(customerId: string) {
   const c = await requireCaller();
   return search(async () => ({ items: await selling.openInvoices(c, customerId) }));
+}
+
+export async function approveInvoice(_: State, f: FormData) {
+  const c = await requireCaller();
+  return run(async () => { await selling.approveInvoice(c, text(f, 'id')); });
+}
+export async function rejectInvoice(_: State, f: FormData) {
+  const c = await requireCaller();
+  return run(async () => { await selling.rejectInvoice(c, text(f, 'id')); });
 }
 
 export async function saveReturn(input: selling.ReturnInput) {

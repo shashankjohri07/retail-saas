@@ -33,6 +33,8 @@ export const businesses = pgTable('businesses', {
   status: text('status').$type<'active' | 'suspended'>().notNull().default('active'),
   taxId: text('tax_id'), taxStatus: text('tax_status').$type<'unverified' | 'verified' | 'failed'>().notNull().default('unverified'),
   legalName: text('legal_name'), tradeName: text('trade_name'), address: text('address'),
+  printFormat: text('print_format').$type<'thermal_58' | 'thermal_80' | 'a4'>().notNull().default('a4'),
+  approvalThreshold: bigint('approval_threshold', { mode: 'number' }).notNull().default(0),
   createdAt: at('created_at').notNull().defaultNow(),
 });
 export const branches = pgTable('branches', {
@@ -113,6 +115,8 @@ export const invoices = pgTable('invoices', {
   subtotal: money('subtotal'), lineDiscount: money('line_discount'), billDiscount: money('bill_discount'), tax: money('tax'), total: money('total'),
   createdBy: text('created_by').notNull(), createdAt: at('created_at').notNull().defaultNow(),
   submittedAt: at('submitted_at'), cancelledAt: at('cancelled_at'),
+  awaitingApproval: boolean('awaiting_approval').notNull().default(false),
+  approvedBy: text('approved_by'), approvedAt: at('approved_at'),
 });
 export const invoiceLines = pgTable('invoice_lines', {
   id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(), invoiceId: uuid('invoice_id').notNull(), position: integer('position').notNull(),

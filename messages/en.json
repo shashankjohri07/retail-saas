@@ -24,6 +24,7 @@
     "permissions": "Role permissions",
     "billing": "Billing",
     "returns": "Returns",
+    "approvals": "Approvals",
     "payments": "Payments",
     "outstanding": "Outstanding",
     "items": "Items",
@@ -229,6 +230,15 @@
     "gst": "GST verification (optional)",
     "gstin": "GST number (India)",
     "gstNote": "No live GST provider is connected yet, so fetched details are test data. A match shows a number exists, not who owns it.",
+    "printing": "Printing",
+    "printFormat": "Default print format",
+    "printA4": "A4 (standard paper)",
+    "printThermal80": "Thermal 80mm (counter printer)",
+    "printThermal58": "Thermal 58mm (handheld printer)",
+    "printFormatHelp": "What the Print button produces on bills and receipts. Change any time; takes effect at next print.",
+    "approvals": "Approvals",
+    "approvalThreshold": "Approval threshold (minor units)",
+    "approvalThresholdHelp": "Bills at or above this total need a user with Approve permission before they become submitted. 0 = disabled.",
     "status": {
       "unverified": "Unverified",
       "verified": "Verified (test data)",
@@ -402,6 +412,9 @@
     "payment_delete": "deleted a draft payment",
     "invoice_return": "created a sales return",
     "invoice_return_cancel": "cancelled a sales return",
+    "invoice_awaiting_approval": "sent a bill for approval",
+    "invoice_approve": "approved a bill",
+    "invoice_reject": "rejected a bill",
     "invoice_create": "created a bill",
     "invoice_update": "changed a draft bill",
     "invoice_submit": "submitted a bill",
@@ -590,6 +603,19 @@
     "from": "From",
     "to": "To",
     "outstanding": "Outstanding"
+  },
+  "print": {
+    "print": "Print",
+    "helping": "Opening the print dialog...",
+    "thanks": "Thank you for your business."
+  },
+  "approvals": {
+    "title": "Approvals",
+    "help": "Bills at or above {threshold} need approval before they are submitted.",
+    "empty": "No bills waiting for approval.",
+    "approve": "Approve",
+    "reject": "Reject",
+    "actions": "Actions"
   },
   "returns": {
     "title": "Sales returns",

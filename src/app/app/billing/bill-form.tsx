@@ -111,6 +111,7 @@ export function BillForm({ bill, isNew, branches, currency, locale, date, canSav
       actions={
         <>
           {menu}
+          {bill.status === 'submitted' && <Link className="btn-quiet" href={`/app/billing/${bill.id}/print`} target="_blank">{t('print.print')}</Link>}
           {bill.status === 'submitted' && canReturn && <Link className="btn-quiet" href={`/app/returns/new?against=${bill.id}`}>{t('returns.create')}</Link>}
           {bill.status !== 'draft' && canCreate && <Link className="btn" href="/app/billing/new">+ {t('billing.new')}</Link>}
           {/* Frappe pattern: Save Draft first; Submit appears only after the draft is persisted. */}

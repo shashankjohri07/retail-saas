@@ -35,6 +35,22 @@ export default async function Settings() {
       }>
       <Section title={t('settings.business')}><DetailFields values={business} /></Section>
       <Section title={t('ui.location')}><RegionFields values={business} /></Section>
+      <Section title={t('settings.printing')}>
+        <label>{t('settings.printFormat')}
+          <select name="printFormat" className="input" defaultValue={business.printFormat} disabled={!edit}>
+            <option value="a4">{t('settings.printA4')}</option>
+            <option value="thermal_80">{t('settings.printThermal80')}</option>
+            <option value="thermal_58">{t('settings.printThermal58')}</option>
+          </select>
+        </label>
+        <p className="text-xs text-neutral-500">{t('settings.printFormatHelp')}</p>
+      </Section>
+      <Section title={t('settings.approvals')}>
+        <label>{t('settings.approvalThreshold')}
+          <input name="approvalThreshold" type="number" min="0" step="1" className="input" defaultValue={Number(business.approvalThreshold)} disabled={!edit} />
+        </label>
+        <p className="text-xs text-neutral-500">{t('settings.approvalThresholdHelp')}</p>
+      </Section>
     </FormPage>
   );
 }

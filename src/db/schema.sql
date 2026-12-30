@@ -423,6 +423,16 @@ END $$;
 GRANT SELECT, INSERT, UPDATE, DELETE ON payments, payment_allocations TO app_user;
 GRANT SELECT, INSERT, UPDATE ON payment_counters TO app_user;
 
+-- Print format preference per business: thermal_58, thermal_80, or a4 (default).
+ALTER TABLE businesses ADD COLUMN IF NOT EXISTS print_format text NOT NULL DEFAULT 'a4' CHECK (print_format IN ('thermal_58','thermal_80','a4'));
+-- Approval threshold: bills above this need an approver before submit (0 = disabled).
+ALTER TABLE businesses ADD COLUMN IF NOT EXISTS approval_threshold bigint NOT NULL DEFAULT 0 CHECK (approval_threshold >= 0);
+-- Draft flag so pending-approval bills don't look like regular drafts in queries.
+ALTER TABLE invoices ADD COLUMN IF NOT EXISTS awaiting_approval boolean NOT NULL DEFAULT false;
+ALTER TABLE invoices ADD COLUMN IF NOT EXISTS approved_by text REFERENCES auth_user;
+ALTER TABLE invoices ADD COLUMN IF NOT EXISTS approved_at timestamptz;
+CREATE INDEX IF NOT EXISTS invoices_awaiting_approval ON invoices (business_id, awaiting_approval) WHERE awaiting_approval = true;
+
 -- Accounts (General Ledger). Double-entry bookkeeping lives here.
 -- Chart of Accounts: a hierarchy of groups (summarizers) and leaves (postable).
 CREATE TABLE IF NOT EXISTS accounts (
