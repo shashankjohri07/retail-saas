@@ -39,7 +39,23 @@
     "brands": "Brands",
     "categories": "Categories",
     "units": "Units",
-    "accounts": "Accounts"
+    "accounts": "Accounts",
+    "gst": "GST returns"
+  },
+  "gst": {
+    "downloadJson": "Download JSON",
+    "summary": "Summary",
+    "period": "Period",
+    "grossSales": "Gross sales",
+    "returns": "Credit notes",
+    "netSales": "Net sales",
+    "hsnCount": "HSN entries",
+    "hsnSummary": "HSN summary",
+    "outwardTaxable": "Outward taxable supplies",
+    "b2b": "B2B (with GSTIN)",
+    "b2cl": "B2C large (interstate)",
+    "b2cs": "B2C small (aggregated)",
+    "cdnr": "Credit notes (CDNR)"
   },
   "accounts": {
     "chart": "Chart of accounts",

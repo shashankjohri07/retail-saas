@@ -22,6 +22,7 @@ export const RECORD_TYPES = {
   settings: ['read', 'write'],
   audit: ['read'],
   account: ['read', 'write'],
+  gst: ['read'],
 } as const satisfies Record<string, readonly PermissionAction[]>;
 
 export type RecordType = keyof typeof RECORD_TYPES;
@@ -35,8 +36,8 @@ export const withRead = (permissions: Permission[]) =>
 
 /** Roles created with each business. Owner holds everything and cannot be edited. */
 export const DEFAULT_ROLES: { name: string; permissions: Permission[] }[] = [
-  { name: 'Manager', permissions: ['invoice.read', 'invoice.write', 'invoice.create', 'invoice.delete', 'invoice.submit', 'invoice.cancel', 'invoice.return', 'invoice.approve', 'item.read', 'item.write', 'item.create', 'item.delete', 'item.upload', 'stock.read', 'stock.adjust', 'customer.upload', 'customer.read', 'customer.write', 'customer.create', 'customer.delete', 'supplier.read', 'supplier.write', 'supplier.create', 'supplier.delete', 'supplier.upload', 'receipt.read', 'receipt.write', 'receipt.create', 'receipt.delete', 'receipt.submit', 'receipt.cancel', 'payment.read', 'payment.write', 'payment.create', 'payment.delete', 'payment.submit', 'payment.cancel', 'email.read', 'email.write', 'settings.read', 'user.read', 'user.create', 'user.write', 'user.delete', 'role.read', 'branch.read', 'branch.upload', 'audit.read', 'account.read', 'account.write'] },
+  { name: 'Manager', permissions: ['invoice.read', 'invoice.write', 'invoice.create', 'invoice.delete', 'invoice.submit', 'invoice.cancel', 'invoice.return', 'invoice.approve', 'item.read', 'item.write', 'item.create', 'item.delete', 'item.upload', 'stock.read', 'stock.adjust', 'customer.upload', 'customer.read', 'customer.write', 'customer.create', 'customer.delete', 'supplier.read', 'supplier.write', 'supplier.create', 'supplier.delete', 'supplier.upload', 'receipt.read', 'receipt.write', 'receipt.create', 'receipt.delete', 'receipt.submit', 'receipt.cancel', 'payment.read', 'payment.write', 'payment.create', 'payment.delete', 'payment.submit', 'payment.cancel', 'email.read', 'email.write', 'settings.read', 'user.read', 'user.create', 'user.write', 'user.delete', 'role.read', 'branch.read', 'branch.upload', 'audit.read', 'account.read', 'account.write', 'gst.read'] },
   { name: 'Cashier', permissions: ['invoice.read', 'invoice.write', 'invoice.create', 'invoice.submit', 'item.read', 'stock.read', 'customer.read', 'customer.write', 'customer.create', 'payment.read', 'payment.create', 'payment.submit', 'branch.read'] },
   { name: 'Warehouse staff', permissions: ['item.read', 'stock.read', 'stock.adjust', 'branch.read'] },
-  { name: 'Accountant', permissions: ['invoice.read', 'item.read', 'stock.read', 'customer.read', 'payment.read', 'payment.create', 'payment.submit', 'branch.read', 'settings.read', 'audit.read', 'account.read', 'account.write'] },
+  { name: 'Accountant', permissions: ['invoice.read', 'item.read', 'stock.read', 'customer.read', 'payment.read', 'payment.create', 'payment.submit', 'branch.read', 'settings.read', 'audit.read', 'account.read', 'account.write', 'gst.read'] },
 ];
