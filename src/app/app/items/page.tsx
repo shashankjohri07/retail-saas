@@ -14,6 +14,7 @@ export default async function Items() {
   return (
     <Page crumbs={[{ label: t('nav.stock') }, { label: t('nav.items') }]} title={t('nav.items')} actions={
       <>
+        <Link className="btn-quiet" href="/app/items/labels">{t('labels.title')}</Link>
         {can('item.upload') && can('item.create') && <Link className="btn-quiet" href="/app/upload/item">{t('upload.button')}</Link>}
         {can('item.create') && <Link className="btn" href="/app/items/new">+ {t('items.new')}</Link>}
       </>

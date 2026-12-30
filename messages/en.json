@@ -631,6 +631,19 @@
     "customerOptional": "Optional — leave blank for a walk-in.",
     "shortcuts": "F2 focus · Esc clear · Enter add"
   },
+  "labels": {
+    "title": "Barcode labels",
+    "pickItems": "Search items, pick qty",
+    "qty": "Labels",
+    "layout": "Layout",
+    "sheet": "Sheet",
+    "showName": "Show name",
+    "showPrice": "Show price",
+    "layoutHelp": "A4 sheets use Avery-style grids. Thermal 50mm is for roll printers.",
+    "a4_21": "A4 — 21 labels (63.5 × 38.1 mm)",
+    "a4_14": "A4 — 14 labels (99.1 × 38.1 mm)",
+    "thermal_50": "Thermal 50 × 30 mm (roll)"
+  },
   "print": {
     "print": "Print",
     "helping": "Opening the print dialog...",
