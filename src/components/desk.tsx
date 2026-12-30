@@ -24,10 +24,10 @@ export async function Desk({ needsBusiness, children }: { needsBusiness?: boolea
   const extra: { label: string; href: string }[] = [];
   if (ctx) {
     const { can, modules } = ctx;
-    const link = (key: 'team' | 'roles' | 'permissions' | 'branches' | 'settings' | 'audit' | 'customers' | 'billing' | 'items' | 'suppliers' | 'receipts' | 'sales' | 'purchases' | 'lowStock' | 'payments' | 'outstanding' | 'returns' | 'chartOfAccounts' | 'trialBalance' | 'profitLoss' | 'balanceSheet' | 'approvals' | 'gstr1' | 'gstr3b', label: string, show: boolean, path = `/app/${key}`) => (show ? [{ key: key as never, label, href: path }] : []);
+    const link = (key: 'team' | 'roles' | 'permissions' | 'branches' | 'settings' | 'audit' | 'customers' | 'billing' | 'items' | 'suppliers' | 'receipts' | 'sales' | 'purchases' | 'lowStock' | 'payments' | 'outstanding' | 'returns' | 'chartOfAccounts' | 'trialBalance' | 'profitLoss' | 'balanceSheet' | 'approvals' | 'gstr1' | 'gstr3b' | 'pos', label: string, show: boolean, path = `/app/${key}`) => (show ? [{ key: key as never, label, href: path }] : []);
     groups.push(
       { title: t('nav.modules'), items: [{ key: 'home', label: t('nav.home'), href: '/app' }, ...(['accounts'] as const).filter((k) => modules[k]).map((key) => ({ key, label: t(`nav.${key}`) }))] },
-      { title: t('nav.selling'), items: [...link('billing', t('nav.billing'), can('invoice.read')), ...link('approvals', t('nav.approvals'), can('invoice.approve')), ...link('returns', t('nav.returns'), can('invoice.return')), ...link('payments', t('nav.payments'), can('payment.read')), ...link('customers', t('nav.customers'), can('customer.read'))] },
+      { title: t('nav.selling'), items: [...link('pos', t('nav.pos'), can('invoice.create') && can('invoice.submit')), ...link('billing', t('nav.billing'), can('invoice.read')), ...link('approvals', t('nav.approvals'), can('invoice.approve')), ...link('returns', t('nav.returns'), can('invoice.return')), ...link('payments', t('nav.payments'), can('payment.read')), ...link('customers', t('nav.customers'), can('customer.read'))] },
       ...(modules.buying ? [{ title: t('nav.buying'), items: [...link('receipts', t('nav.receipts'), can('receipt.read')), ...link('suppliers', t('nav.suppliers'), can('supplier.read'))] }] : []),
       { title: t('nav.stock'), items: link('items', t('nav.items'), can('item.read')) },
       { title: t('nav.reports'), items: [

@@ -276,6 +276,10 @@ export async function currentItems(ids: string[]) {
   const c = await requireCaller();
   return (await search(async () => ({ items: await stock.currentItems(c, ids) }))).items;
 }
+export async function posCatalog() {
+  const c = await requireCaller();
+  return (await search(async () => ({ items: await stock.posCatalog(c) }))).items;
+}
 export async function saveInvoice(input: selling.InvoiceInput, submit: boolean) {
   const c = await requireCaller();
   return run(async () => { await selling.saveInvoice(c, input, submit === true); });

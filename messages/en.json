@@ -22,6 +22,7 @@
     "myProfile": "My profile",
     "customers": "Customers",
     "permissions": "Role permissions",
+    "pos": "Fast billing",
     "billing": "Billing",
     "returns": "Returns",
     "approvals": "Approvals",
@@ -619,6 +620,16 @@
     "from": "From",
     "to": "To",
     "outstanding": "Outstanding"
+  },
+  "pos": {
+    "title": "Fast billing",
+    "scan": "Scan or type SKU / barcode / name",
+    "scanPlaceholder": "Scan or type and press Enter...",
+    "tip": "Press Enter to add. Scanner works the same way.",
+    "empty": "No items yet. Scan a barcode or type a name.",
+    "finish": "Finish",
+    "customerOptional": "Optional — leave blank for a walk-in.",
+    "shortcuts": "F2 focus · Esc clear · Enter add"
   },
   "print": {
     "print": "Print",

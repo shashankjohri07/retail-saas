@@ -111,6 +111,14 @@ export const searchItems = (caller: Caller, text: string) =>
     return { items: rows.map(({ isCode: _, ...item }): SellableItem => item), exact: rows[0]?.isCode ? rows[0].id : undefined };
   });
 
+/** Full sellable catalog for POS: id/name/sku/barcode/unit/price/taxRate.
+ *  Capped at 5000 rows — POS is for retail counters, not warehouse-scale catalogs. */
+export const posCatalog = (caller: Caller) =>
+  act(caller, 'item.read', ({ tx }) =>
+    tx.select({ ...sellable, barcode: items.barcode }).from(items)
+      .where(and(eq(items.disabled, false), eq(items.isSalesItem, true)))
+      .orderBy(asc(items.name)).limit(5000));
+
 export const currentItems = (caller: Caller, ids: string[]) =>
   act(caller, 'item.read', ({ tx }): Promise<SellableItem[]> =>
     tx.select(sellable).from(items).where(and(eq(items.disabled, false), eq(items.isSalesItem, true), inArray(items.id, z.array(z.uuid()).min(1).max(200).parse(ids)))));
