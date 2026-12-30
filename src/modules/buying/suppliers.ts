@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { suppliers } from '@/db/schema';
 import { AppError, isForeignKeyViolation } from '@/lib/errors';
 import { newId } from '@/lib/id';
-import { act, type Caller } from '@/modules/platform';
+import { act, type Caller, type UploadTarget } from '@/modules/platform';
 
 const optional = (max: number) => z.string().trim().max(max).transform((v) => v || null).nullish();
 
@@ -59,6 +59,32 @@ export const deleteSupplier = async (caller: Caller, id: string) => {
   } catch (e) {
     throw isForeignKeyViolation(e) ? new AppError('inUse') : e;
   }
+};
+
+const supplierKey = (raw: { phone?: string | null; email?: string | null }) =>
+  raw.phone?.replace(/\D/g, '') || raw.email?.trim().toLowerCase() || undefined;
+
+export const supplierUpload: UploadTarget<z.output<typeof supplierInput>> = {
+  type: 'supplier',
+  columns: ['name', 'type', 'phone', 'email', 'taxId', 'address', 'notes'],
+  async prepare({ tx }) {
+    const rows = await tx.select().from(suppliers).orderBy(suppliers.createdAt);
+    return {
+      schema: z.preprocess((v) => {
+        const raw = v as Record<string, string>;
+        return { ...raw, type: raw.type?.trim().toLowerCase() || 'company', email: raw.email?.trim() };
+      }, supplierInput),
+      keyOf: supplierKey,
+      existing: new Map(rows.flatMap((r) => {
+        const key = supplierKey(r);
+        return key ? [[key, { id: r.id, raw: {
+          name: r.name, type: r.type, phone: r.phone ?? '', email: r.email ?? '', taxId: r.taxId ?? '', address: r.address ?? '', notes: r.notes ?? '',
+        } }] as const] : [];
+      })),
+    };
+  },
+  insert: async ({ tx, businessId }, rows) => { await tx.insert(suppliers).values(rows.map(({ id, data }) => ({ id, businessId, ...data }))); },
+  update: async ({ tx }, id, data) => { await tx.update(suppliers).set(data).where(eq(suppliers.id, id)); },
 };
 
 export const searchSuppliers = (caller: Caller, text: string) =>

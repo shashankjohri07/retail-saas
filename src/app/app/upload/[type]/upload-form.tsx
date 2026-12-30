@@ -8,8 +8,18 @@ import { toast } from '@/components/toaster';
 import type { UploadResult, UploadRules } from '@/modules/platform';
 import type { UploadType } from '@/modules/uploads';
 
-const LIST = { item: { href: '/app/items', nav: 'items' }, customer: { href: '/app/customers', nav: 'customers' } } as const;
-const SAMPLE = { item: 'SKU-001,Milk 1L,8901234567890,Nos,60.00,5', customer: 'Asha Verma,individual,9876543210,,,,' };
+const LIST = {
+  item: { href: '/app/items', nav: 'items' },
+  customer: { href: '/app/customers', nav: 'customers' },
+  supplier: { href: '/app/suppliers', nav: 'suppliers' },
+  branch: { href: '/app/branches', nav: 'branches' },
+} as const;
+const SAMPLE: Record<UploadType, string> = {
+  item: 'SKU-001,Milk 1L,8901234567890,Nos,60.00,5',
+  customer: 'Asha Verma,individual,9876543210,,,,',
+  supplier: 'Reliable Foods Pvt Ltd,company,9876500000,sales@reliable.in,,,',
+  branch: 'Main store,store',
+};
 const MAX_BYTES = 900_000;
 
 export function UploadForm({ type, columns, canUpdate }: { type: UploadType; columns: string[]; canUpdate: boolean }) {

@@ -360,6 +360,8 @@
     "item_delete": "deleted an item",
     "item_upload": "uploaded items",
     "customer_upload": "uploaded customers",
+    "supplier_upload": "uploaded suppliers",
+    "branch_upload": "uploaded branches",
     "invoice_create": "created a bill",
     "invoice_update": "changed a draft bill",
     "invoice_submit": "submitted a bill",
@@ -574,7 +576,9 @@
     "rules": "Rules",
     "match": {
       "item": "When the SKU already exists",
-      "customer": "When the phone (or email, if no phone) already exists"
+      "customer": "When the phone (or email, if no phone) already exists",
+      "supplier": "When the phone (or email, if no phone) already exists",
+      "branch": "When a branch with the same name already exists"
     },
     "existing": {
       "skip": "Skip it",

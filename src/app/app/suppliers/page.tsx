@@ -14,6 +14,7 @@ export default async function Suppliers() {
   return (
     <Page crumbs={[{ label: t('nav.buying') }, { label: t('nav.suppliers') }]} title={t('nav.suppliers')} actions={
       <>
+        {can('supplier.upload') && can('supplier.create') && <Link className="btn-quiet" href="/app/upload/supplier">{t('upload.button')}</Link>}
         {can('supplier.create') && <Link className="btn" href="/app/suppliers/new">+ {t('ui.newSupplier')}</Link>}
       </>
     }>

@@ -255,7 +255,7 @@ export async function uploadRecords(type: UploadType, csv: string, rules: p.Uplo
   const c = await requireCaller();
   return run(async () => {
     if (!Object.hasOwn(UPLOADS, type) || typeof csv !== 'string') throw new AppError('invalid');
-    return { upload: await (type === 'item' ? p.upload(c, UPLOADS.item, csv, rules, write === true) : p.upload(c, UPLOADS.customer, csv, rules, write === true)) };
+    return { upload: await p.upload(c, UPLOADS[type] as p.UploadTarget<unknown>, csv, rules, write === true) };
   });
 }
 export async function deleteRole(_: State, f: FormData) {

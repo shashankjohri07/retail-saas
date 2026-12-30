@@ -4,6 +4,7 @@ import { branches } from '@/db/schema';
 import { AppError, isUniqueViolation } from '@/lib/errors';
 import { newId } from '@/lib/id';
 import { act, type Caller } from './context';
+import type { UploadTarget } from './upload';
 
 export const branchInput = z.object({ name: z.string().trim().min(1).max(80), type: z.enum(['store', 'warehouse']) });
 
@@ -38,6 +39,31 @@ export const updateBranch = async (caller: Caller, id: string, input: z.input<ty
   } catch (e) {
     throw isUniqueViolation(e) ? new AppError('duplicate') : e;
   }
+};
+
+/** Branch name is the key: users rename rarely, and branch-scoped uploads keep the alias stable. */
+const branchKey = (raw: { name?: string | null }) => raw.name?.trim().toLowerCase() || undefined;
+
+export const branchUpload: UploadTarget<z.output<typeof branchInput>> = {
+  type: 'branch',
+  columns: ['name', 'type'],
+  async prepare({ tx, branchIds }) {
+    if (branchIds.length) throw new AppError('forbidden'); // same rule as createBranch
+    const rows = await tx.select().from(branches);
+    return {
+      schema: z.preprocess((v) => {
+        const raw = v as Record<string, string>;
+        return { ...raw, type: raw.type?.trim().toLowerCase() || 'store' };
+      }, branchInput),
+      keyOf: branchKey,
+      existing: new Map(rows.flatMap((r) => {
+        const key = branchKey(r);
+        return key ? [[key, { id: r.id, raw: { name: r.name, type: r.type } }] as const] : [];
+      })),
+    };
+  },
+  insert: async ({ tx, businessId }, rows) => { await tx.insert(branches).values(rows.map(({ id, data }) => ({ id, businessId, ...data }))); },
+  update: async ({ tx }, id, data) => { await tx.update(branches).set(data).where(eq(branches.id, id)); },
 };
 
 export const setBranchArchived = (caller: Caller, id: string, archived: boolean) =>

@@ -10,7 +10,12 @@ export default async function Branches() {
   if (!can('branch.read')) return <p className="pt-6">{t('noAccess')}</p>;
   const rows = await listBranches(caller);
   return (
-    <Page crumbs={[{ label: t('nav.setup') }, { label: t('nav.branches') }]} title={t('nav.branches')} actions={can('branch.create') && <Link className="btn" href="/app/branches/new">+ {t('ui.newBranch')}</Link>}>
+    <Page crumbs={[{ label: t('nav.setup') }, { label: t('nav.branches') }]} title={t('nav.branches')} actions={
+      <>
+        {can('branch.upload') && can('branch.create') && <Link className="btn-quiet" href="/app/upload/branch">{t('upload.button')}</Link>}
+        {can('branch.create') && <Link className="btn" href="/app/branches/new">+ {t('ui.newBranch')}</Link>}
+      </>
+    }>
       <ListView
         filterBy={1}
         columns={[t('fields.name'), t('fields.status'), t('fields.type')]}

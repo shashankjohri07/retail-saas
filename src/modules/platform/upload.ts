@@ -10,7 +10,7 @@ export const MAX_UPLOAD_BYTES = 900_000;
 type Raw = Record<string, string>;
 /** What a module provides so its records can be uploaded with the same checks as typing them in. */
 export type UploadTarget<T> = {
-  type: 'item' | 'customer';
+  type: 'item' | 'customer' | 'supplier' | 'branch';
   columns: readonly string[];
   prepare: (actor: Actor) => Promise<{
     schema: z.ZodType<T>;
