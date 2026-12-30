@@ -5,8 +5,8 @@ import { useMemo, useState, useTransition } from 'react';
 import { uploadRecords } from '@/app/actions';
 import { Page } from '@/components/page';
 import { toast } from '@/components/toaster';
+import { parseCsv } from '@/lib/csv';
 import type { UploadResult, UploadRules } from '@/modules/platform';
-import { parseCsv } from '@/modules/platform/upload';
 import type { UploadType } from '@/modules/uploads';
 
 const LIST = {

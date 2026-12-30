@@ -11,8 +11,9 @@ import { Indicator, Page } from '@/components/page';
 import { Suggest } from '@/components/suggest';
 import { toast } from '@/components/toaster';
 import { decimals, moneyFormat, parseDecimal, showDecimal } from '@/lib/money';
-import { PAYMENT_MODES } from '@/modules/selling';
 import { STATUS_TONE } from '../billing/status';
+
+const PAYMENT_MODES = ['cash', 'card', 'upi', 'bank', 'cheque'] as const;
 
 type Party = { id: string; name: string };
 type OpenBill = { id: string; number: string | null; submittedAt: Date | null; total: number; allocated: number; outstanding: number };

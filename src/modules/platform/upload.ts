@@ -1,7 +1,10 @@
 import { z } from 'zod';
+import { parseCsv } from '@/lib/csv';
 import { AppError, isUniqueViolation } from '@/lib/errors';
 import { newId } from '@/lib/id';
 import { act, assertCan, type Actor, type Caller } from './context';
+
+export { parseCsv };
 
 export const MAX_UPLOAD_ROWS = 5000;
 /** Below the 1 MB limit Next.js puts on a server action. */
@@ -27,31 +30,6 @@ export const uploadRules = z.object({ existing: z.enum(['skip', 'update']), erro
 export type UploadRules = z.infer<typeof uploadRules>;
 export type UploadProblem = { row: number; reason: 'value' | 'repeated' | 'taken' | 'cells'; column?: string };
 export type UploadResult = { create: number; update: number; skip: number; bad: number; problems: UploadProblem[]; written: boolean };
-
-/** Quoted cells, doubled quotes, line breaks inside quotes, and comma, semicolon or tab separators. */
-export function parseCsv(text: string): string[][] {
-  const source = text.replace(/^\uFEFF/, '');
-  const head = source.slice(0, source.search(/\r|\n|$/));
-  const separator = [',', ';', '\t'].reduce((a, b) => (head.split(b).length > head.split(a).length ? b : a));
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let cell = '';
-  let quoted = false;
-  for (let i = 0; i < source.length; i++) {
-    const c = source[i]!;
-    if (quoted) {
-      if (c !== '"') cell += c;
-      else if (source[i + 1] === '"') { cell += '"'; i++; } else quoted = false;
-    } else if (c === '"' && !cell) quoted = true;
-    else if (c === separator) { row.push(cell); cell = ''; }
-    else if (c === '\n' || c === '\r') {
-      if (c === '\r' && source[i + 1] === '\n') i++;
-      rows.push([...row, cell]); row = []; cell = '';
-    } else cell += c;
-  }
-  if (cell || row.length) rows.push([...row, cell]);
-  return rows;
-}
 
 const heading = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, '');
 
