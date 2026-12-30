@@ -101,6 +101,18 @@ export async function saveMaster(type: p.MasterType, _: State, f: FormData) {
   if (state.ok && !id) redirect(`/app/${type === 'category' ? 'categories' : `${type}s`}/${saved}`);
   return state;
 }
+/** Inline quick-create for Select's "+ Create new" option: returns the new row's id + name,
+ *  without a redirect, so the caller can select it immediately. */
+export async function quickCreateMaster(type: p.MasterType, name: string): Promise<{ id: string; name: string } | { error: string }> {
+  try {
+    const c = await requireCaller();
+    const id = await p.saveMaster(c, type, { name });
+    return { id, name };
+  } catch (e) {
+    if (e instanceof AppError) return { error: e.code };
+    throw e;
+  }
+}
 export async function setMasterDisabled(type: p.MasterType, _: State, f: FormData) {
   const c = await requireCaller();
   return run(async () => { await p.setMasterDisabled(c, type, text(f, 'id'), text(f, 'disabled') === 'true'); });

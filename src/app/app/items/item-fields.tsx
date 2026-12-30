@@ -1,5 +1,8 @@
+'use client';
+
 import { useTranslations } from 'next-intl';
-import Link from 'next/link';
+import { useState } from 'react';
+import { quickCreateMaster } from '@/app/actions';
 import { Hint, Section } from '@/components/form-page';
 import { Select } from '@/components/select';
 import { decimals, showDecimal, showPercent } from '@/lib/money';
@@ -27,19 +30,24 @@ function Toggle({ name, label, help, defaultChecked }: { name: string; label: st
   );
 }
 
-export function ItemFields({ item, currency, brands, categories, units }: { item?: Item; currency: string; brands: Option[]; categories: Option[]; units: Option[] }) {
+export function ItemFields({ item, currency, brands: initialBrands, categories: initialCategories, units: initialUnits }: { item?: Item; currency: string; brands: Option[]; categories: Option[]; units: Option[] }) {
   const t = useTranslations();
   const places = decimals(currency);
-  const select = (name: 'brandId' | 'categoryId', options: Option[], placeholder: string, master: 'brands' | 'categories') => {
-    const key = name === 'brandId' ? 'brand' : 'category';
-    return (
-      <label>
-        <span className="flex items-baseline justify-between">{t(`items.${key}`)}<Link className="text-xs text-neutral-500 hover:text-neutral-900" href={`/app/${master}/new`}>+ {t('actions.new')}</Link></span>
-        <Select name={name} options={[{ value: '', label: placeholder }, ...options.map((o) => ({ value: o.id, label: o.name }))]} />
-        <Hint>{t(`hints.item${key === 'brand' ? 'Brand' : 'Category'}`)}</Hint>
-      </label>
-    );
-  };
+  const [unitValue, setUnitValue] = useState(item?.unit ?? (initialUnits[0]?.name ?? 'Nos'));
+  const [units, setUnits] = useState(initialUnits);
+  const link = (name: 'brandId' | 'categoryId', options: Option[], placeholder: string, type: 'brand' | 'category') => (
+    <label>
+      {t(`items.${type}`)}
+      <Select name={name} value={item?.[name] ?? ''}
+        options={[{ value: '', label: placeholder }, ...options.map((o) => ({ value: o.id, label: o.name }))]}
+        createNew={{
+          label: t('ui.createNewFor', { what: t(`items.${type}`) }),
+          placeholder: t('ui.name'),
+          create: (n) => quickCreateMaster(type, n),
+        }} />
+      <Hint>{t(`hints.item${type === 'brand' ? 'Brand' : 'Category'}`)}</Hint>
+    </label>
+  );
   const b = (v: boolean | undefined, fallback: boolean) => v ?? fallback;
   return (
     <>
@@ -48,16 +56,27 @@ export function ItemFields({ item, currency, brands, categories, units }: { item
       <Section title={t('items.details')}>
         <div className="grid gap-3 sm:grid-cols-2">
           <label>{t('items.name')}<input className="input" name="name" required maxLength={150} defaultValue={item?.name} /><Hint>{t('hints.itemName')}</Hint></label>
-          <label>
-            <span className="flex items-baseline justify-between">{t('items.unit')}<Link className="text-xs text-neutral-500 hover:text-neutral-900" href="/app/units/new">+ {t('actions.new')}</Link></span>
-            <input className="input" name="unit" list="units-list" maxLength={20} placeholder={units[0]?.name ?? 'Nos'} defaultValue={item?.unit} />
-            <datalist id="units-list">{units.map((u) => <option key={u.id} value={u.name} />)}</datalist>
+          <label>{t('items.unit')}
+            <input type="hidden" name="unit" value={unitValue} />
+            <Select value={unitValue} onChange={setUnitValue}
+              options={units.map((u) => ({ value: u.name, label: u.name }))}
+              createNew={{
+                label: t('ui.createNewFor', { what: t('items.unit') }),
+                placeholder: t('ui.name'),
+                create: async (n) => {
+                  const r = await quickCreateMaster('unit', n);
+                  if ('error' in r) return r;
+                  setUnits((cur) => [...cur, { id: r.id, name: r.name }]);
+                  // Select picks by value; unit's value is its name.
+                  return { id: r.name, name: r.name };
+                },
+              }} />
             <Hint>{t('hints.itemUnit')}</Hint>
           </label>
           <label>{t('items.sku')}<input className="input" name="sku" required maxLength={60} defaultValue={item?.sku} /><Hint>{t('hints.itemSku')}</Hint></label>
           <label>{t('items.barcode')}<input className="input" name="barcode" maxLength={60} defaultValue={item?.barcode ?? ''} data-scan /><Hint>{t('hints.itemBarcode')}</Hint></label>
-          {select('brandId', brands, t('items.anyBrand'), 'brands')}
-          {select('categoryId', categories, t('items.anyCategory'), 'categories')}
+          {link('brandId', initialBrands, t('items.anyBrand'), 'brand')}
+          {link('categoryId', initialCategories, t('items.anyCategory'), 'category')}
           <label className="sm:col-span-2">{t('items.description')}<textarea className="input min-h-20" name="description" maxLength={2000} defaultValue={item?.description ?? ''} /><Hint>{t('hints.itemDescription')}</Hint></label>
           <label>{t('items.hsnCode')}<input className="input" name="hsnCode" maxLength={8} placeholder="e.g. 8471" defaultValue={item?.hsnCode ?? ''} /><Hint>{t('hints.itemHsn')}</Hint></label>
         </div>

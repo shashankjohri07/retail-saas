@@ -331,6 +331,8 @@
     "empty": "Nothing here yet.",
     "of": "of",
     "new": "New",
+    "name": "Name",
+    "createNewFor": "Create new {what}",
     "shortcuts": "Shortcuts",
     "permissionCount": "Permissions",
     "details": "Details",
