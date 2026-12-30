@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl';
 import { Section } from '@/components/form-page';
+import { Select } from '@/components/select';
 
 type Option = { id: string; name: string };
 
@@ -10,9 +11,7 @@ export function MemberFields({ roles, branches, roleId, branchIds = [] }: {
   return (
     <Section title={t('ui.access')}>
       <label className="max-w-sm">{t('fields.role')}
-        <select className="input" name="roleId" defaultValue={roleId ?? roles.find((r) => r.name === 'Cashier')?.id}>
-          {roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-        </select>
+        <Select name="roleId" value={roleId ?? roles.find((r) => r.name === 'Cashier')?.id} options={roles.map((r) => ({ value: r.id, label: r.name }))} />
       </label>
       {branches.length > 0 && (
         <fieldset className="space-y-1.5">

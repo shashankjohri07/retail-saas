@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useMemo, useState, useTransition } from 'react';
 import { uploadRecords } from '@/app/actions';
 import { Page } from '@/components/page';
+import { Select } from '@/components/select';
 import { toast } from '@/components/toaster';
 import { parseCsv } from '@/lib/csv';
 import type { UploadResult, UploadRules } from '@/modules/platform';
@@ -120,11 +121,9 @@ export function UploadForm({ type, columns, canUpdate }: { type: UploadType; col
                   <tr key={`${h}-${i}`} className="border-t border-neutral-100">
                     <td className="py-1.5 pe-3 font-mono text-[12px] text-neutral-700">{h || `(${t('upload.blankHeader')})`}</td>
                     <td className="py-1.5">
-                      <select className="input !mt-0 !h-8" value={mapping[i] ?? SKIP}
-                        onChange={(e) => { const next = [...mapping]; next[i] = e.target.value; setMapping(next); reset(); }}>
-                        <option value={SKIP}>— {t('upload.skipColumn')} —</option>
-                        {columns.map((c) => <option key={c} value={c}>{c}</option>)}
-                      </select>
+                      <Select className="input !mt-0 !h-8" value={mapping[i] ?? SKIP}
+                        onChange={(v) => { const next = [...mapping]; next[i] = v; setMapping(next); reset(); }}
+                        options={[{ value: SKIP, label: `— ${t('upload.skipColumn')} —` }, ...columns.map((c) => ({ value: c, label: c }))]} />
                     </td>
                   </tr>
                 ))}

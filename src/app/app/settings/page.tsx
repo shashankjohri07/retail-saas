@@ -5,6 +5,7 @@ import { Activity } from '@/components/activity';
 import { DetailFields, RegionFields } from '@/components/business-fields';
 import { FormPage, Section } from '@/components/form-page';
 import { Indicator } from '@/components/page';
+import { Select } from '@/components/select';
 import { pageContext } from '@/lib/page';
 
 const TONE = { verified: 'green', failed: 'red', unverified: 'orange' } as const;
@@ -37,11 +38,12 @@ export default async function Settings() {
       <Section title={t('ui.location')}><RegionFields values={business} /></Section>
       <Section title={t('settings.printing')}>
         <label>{t('settings.printFormat')}
-          <select name="printFormat" className="input" defaultValue={business.printFormat} disabled={!edit}>
-            <option value="a4">{t('settings.printA4')}</option>
-            <option value="thermal_80">{t('settings.printThermal80')}</option>
-            <option value="thermal_58">{t('settings.printThermal58')}</option>
-          </select>
+          <Select name="printFormat" value={business.printFormat} disabled={!edit}
+            options={[
+              { value: 'a4', label: t('settings.printA4') },
+              { value: 'thermal_80', label: t('settings.printThermal80') },
+              { value: 'thermal_58', label: t('settings.printThermal58') },
+            ]} />
         </label>
         <p className="text-xs text-neutral-500">{t('settings.printFormatHelp')}</p>
       </Section>

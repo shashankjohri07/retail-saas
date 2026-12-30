@@ -1,6 +1,7 @@
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { Hint, Section } from '@/components/form-page';
+import { Select } from '@/components/select';
 import { decimals, showDecimal, showPercent } from '@/lib/money';
 
 type Item = {
@@ -34,10 +35,7 @@ export function ItemFields({ item, currency, brands, categories, units }: { item
     return (
       <label>
         <span className="flex items-baseline justify-between">{t(`items.${key}`)}<Link className="text-xs text-neutral-500 hover:text-neutral-900" href={`/app/${master}/new`}>+ {t('actions.new')}</Link></span>
-        <select className="input" name={name} defaultValue={item?.[name] ?? ''}>
-          <option value="">{placeholder}</option>
-          {options.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
-        </select>
+        <Select name={name} options={[{ value: '', label: placeholder }, ...options.map((o) => ({ value: o.id, label: o.name }))]} />
         <Hint>{t(`hints.item${key === 'brand' ? 'Brand' : 'Category'}`)}</Hint>
       </label>
     );

@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl';
 import { Hint, Section } from '@/components/form-page';
+import { Select } from '@/components/select';
 
 type Customer = { id: string; name: string; type: string; phone: string | null; email: string | null; taxId: string | null; address: string | null; notes: string | null };
 
@@ -12,7 +13,7 @@ export function CustomerFields({ customer: c }: { customer?: Customer }) {
         <div className="grid gap-3 sm:grid-cols-2">
           <label>{t('fields.customerName')}<input className="input" name="name" required maxLength={120} defaultValue={c?.name} /><Hint>{t('hints.customerName')}</Hint></label>
           <label>{t('fields.type')}
-            <select className="input" name="type" defaultValue={c?.type}><option value="individual">{t('fields.individual')}</option><option value="company">{t('fields.company')}</option></select>
+            <Select name="type" value={c?.type ?? 'individual'} options={[{ value: 'individual', label: t('fields.individual') }, { value: 'company', label: t('fields.company') }]} />
             <Hint>{t('hints.customerType')}</Hint>
           </label>
         </div>

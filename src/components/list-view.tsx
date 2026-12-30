@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState, type ReactNode } from 'react';
+import { Select } from './select';
 
 /** `text` is used to search, filter and sort; `node` is what is shown when it differs. */
 export type Cell = { text: string; node?: ReactNode; sort?: string };
@@ -35,10 +36,8 @@ export function ListView({ columns, rows, filterBy }: { columns: string[]; rows:
       <div className="flex flex-wrap items-center gap-2 border-b border-neutral-200 pb-3">
         <input className="input !mt-0 !w-48" placeholder={t('filterBy', { column: columns[0]! })} aria-label={t('filterBy', { column: columns[0]! })} value={query} onChange={(e) => setQuery(e.target.value)} />
         {filterBy !== undefined && (
-          <select className="input !mt-0 !w-40" aria-label={columns[filterBy]} value={only} onChange={(e) => setOnly(e.target.value)}>
-            <option value="">{columns[filterBy]}</option>
-            {[...new Set(rows.map((r) => r.cells[filterBy]!.text))].map((v) => <option key={v}>{v}</option>)}
-          </select>
+          <div className="!w-40"><Select className="input !mt-0 !w-40" value={only} onChange={(v) => setOnly(v)}
+            options={[{ value: '', label: columns[filterBy]! }, ...[...new Set(rows.map((r) => r.cells[filterBy]!.text))].map((v) => ({ value: v, label: v }))]} /></div>
         )}
         {(query || only) && <button className="btn-quiet ms-auto" onClick={() => { setQuery(''); setOnly(''); }}><ListFilter size={13} />{t('clear')}</button>}
       </div>

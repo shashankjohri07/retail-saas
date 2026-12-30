@@ -8,6 +8,7 @@ import { useEffect, useState, useTransition, type ReactNode } from 'react';
 import { cancelPayment, deletePayment, findCustomers, findOpenInvoices, savePayment } from '@/app/actions';
 import { ActionForm, Submit } from '@/components/action-form';
 import { Indicator, Page } from '@/components/page';
+import { Select } from '@/components/select';
 import { Suggest } from '@/components/suggest';
 import { toast } from '@/components/toaster';
 import { decimals, moneyFormat, parseDecimal, showDecimal } from '@/lib/money';
@@ -133,9 +134,8 @@ export function PaymentForm({ payment, isNew, branches, currency, locale, canSub
           </div>
           <div className="section">
             <h2>{t('payments.mode')}</h2>
-            <select className="input" value={mode} disabled={readOnly} onChange={(e) => edit(() => setMode(e.target.value as Mode))}>
-              {PAYMENT_MODES.map((m) => <option key={m} value={m}>{t(`payments.modes.${m}`)}</option>)}
-            </select>
+            <Select value={mode} disabled={readOnly} onChange={(v) => edit(() => setMode(v as Mode))}
+              options={PAYMENT_MODES.map((m) => ({ value: m, label: t(`payments.modes.${m}`) }))} />
             <p className="text-xs text-neutral-500">{t('payments.hints.mode')}</p>
             <label>{t('payments.reference')}<input className="input" value={reference} readOnly={readOnly} onChange={(e) => edit(() => setReference(e.target.value))} placeholder="e.g. UTR12345" /></label>
             <p className="text-xs text-neutral-500">{t('payments.hints.reference')}</p>
@@ -145,7 +145,7 @@ export function PaymentForm({ payment, isNew, branches, currency, locale, canSub
             <p className="text-xs text-neutral-500">{t('payments.hints.receivedAt')}</p>
             <label>{t('payments.amount')}<input inputMode="decimal" className="input" value={amount} readOnly={readOnly} onChange={(e) => edit(() => setAmount(e.target.value))} /></label>
             <p className="text-xs text-neutral-500">{t('payments.hints.amount')}</p>
-            <label>{t('fields.branch')}<select className="input" value={branchId} disabled={readOnly} onChange={(e) => edit(() => setBranchId(e.target.value))}>{branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
+            <label>{t('fields.branch')}<Select value={branchId} disabled={readOnly} onChange={(v) => edit(() => setBranchId(v))} options={branches.map((b) => ({ value: b.id, label: b.name }))} /></label>
             <label>{t('payments.notes')}<textarea className="input !h-16" value={notes} readOnly={readOnly} onChange={(e) => edit(() => setNotes(e.target.value))} /></label>
           </div>
         </div>

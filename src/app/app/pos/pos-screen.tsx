@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { findCustomers, saveInvoice } from '@/app/actions';
 import { Page } from '@/components/page';
+import { Select } from '@/components/select';
 import { Suggest } from '@/components/suggest';
 import { toast } from '@/components/toaster';
 import { decimals, moneyFormat } from '@/lib/money';
@@ -117,9 +118,8 @@ export function PosScreen({ catalog, branches, currency, locale }: {
     <Page crumbs={[{ label: t('nav.selling') }, { label: t('pos.title') }]} title={t('pos.title')}
       actions={
         <>
-          <select className="input !h-8 !w-auto" value={branchId} onChange={(e) => setBranchId(e.target.value)}>
-            {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-          </select>
+          <Select className="input !h-8 !w-auto !min-w-32" value={branchId} onChange={(v) => setBranchId(v)}
+            options={branches.map((b) => ({ value: b.id, label: b.name }))} />
           <button className="btn" disabled={!canFinish} onClick={finish} title={`${t('pos.finish')} (F9)`}>{t('pos.finish')} · {money(totals.total)}</button>
         </>
       }>

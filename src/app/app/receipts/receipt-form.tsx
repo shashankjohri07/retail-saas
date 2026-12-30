@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, useTransition, type ReactNode } from 'react';
 import { findPurchaseItems, findSuppliers, saveReceipt } from '@/app/actions';
 import { Indicator, Page } from '@/components/page';
+import { Select } from '@/components/select';
 import { Suggest } from '@/components/suggest';
 import { toast } from '@/components/toaster';
 import { decimals, moneyFormat, parseDecimal, showDecimal, showPercent } from '@/lib/money';
@@ -123,9 +124,8 @@ export function ReceiptForm({ receipt, isNew, branches, currency, locale, date, 
               )}
             </div>
             <label>{t('billing.branch')}
-              <select className="input !h-8" value={branchId} disabled={readOnly} onChange={(e) => edit(() => setBranchId(e.target.value))}>
-                {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-              </select>
+              <Select value={branchId} disabled={readOnly} onChange={(v) => edit(() => setBranchId(v))}
+                className="input !h-8" options={branches.map((b) => ({ value: b.id, label: b.name }))} />
             </label>
           </div>
           {date && <p className="text-xs text-neutral-500">{date}</p>}

@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { saveOpeningStock } from '@/app/actions';
 import { ActionForm, Submit } from '@/components/action-form';
 import { Page } from '@/components/page';
+import { Select } from '@/components/select';
 import { pageContext } from '@/lib/page';
 import { listBranches } from '@/modules/platform';
 import { listItems as fetchItems } from '@/modules/stock';
@@ -17,7 +18,7 @@ export default async function Opening() {
       <ActionForm action={saveOpeningStock} className="panel">
         <div className="section">
           <label className="max-w-sm">{t('stock.branch')}
-            <select className="input" name="branchId" defaultValue={branches[0]!.id}>{branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select>
+            <Select name="branchId" value={branches[0]!.id} options={branches.map((b) => ({ value: b.id, label: b.name }))} />
           </label>
           <p className="text-neutral-500">{t('stock.openingHelp')}</p>
         </div>

@@ -1,4 +1,5 @@
 import { useTranslations } from 'next-intl';
+import { Select } from './select';
 
 const COUNTRIES = 'AE AR AT AU BD BE BH BR CA CH CL CN CO CZ DE DK EG ES ET FI FR GB GH GR HK HU ID IE IL IN IQ IT JO JP KE KR KW LB LK MA MX MY NG NL NO NP NZ OM PE PH PK PL PT QA RO RU SA SE SG TH TR TW TZ UA UG US VN ZA'.split(' ');
 const LOCALES = ['en-US', 'en-GB', 'en-IN', 'hi-IN', 'ar-AE', 'de-DE', 'es-ES', 'fr-FR', 'pt-BR', 'ja-JP', 'zh-CN'];
@@ -25,9 +26,7 @@ export function RegionFields({ values = EMPTY }: { values?: BusinessValues }) {
   const names = new Intl.DisplayNames(['en'], { type: 'region' });
   const select = (field: 'country' | 'currency' | 'timezone' | 'locale', items: string[], label: (x: string) => string = (x) => x) => (
     <label>{f(field)}
-      <select className="input" name={field} defaultValue={values[field]}>
-        {(items.includes(values[field]) ? items : [values[field], ...items]).map((x) => <option key={x} value={x}>{label(x)}</option>)}
-      </select>
+      <Select name={field} value={values[field]} options={(items.includes(values[field]) ? items : [values[field], ...items]).map((x) => ({ value: x, label: label(x) }))} />
       <span className="mt-1 block text-xs text-neutral-500">{t(`hints.${HINT[field]}`)}</span>
     </label>
   );
