@@ -2,7 +2,8 @@ export type ErrorCode =
   | 'forbidden' | 'notFound' | 'notMember' | 'suspended' | 'duplicate' | 'invalid' | 'lastOwner'
   | 'escalation' | 'roleInUse' | 'inviteInvalid' | 'inviteEmail' | 'alreadyMember' | 'gstin' | 'tooMany'
   | 'itemDuplicate' | 'inUse' | 'currencyLocked' | 'unavailable' | 'discount' | 'priceChanged' | 'notDraft'
-  | 'uploadSize' | 'uploadColumns' | 'uploadEmpty' | 'insufficientStock';
+  | 'uploadSize' | 'uploadColumns' | 'uploadEmpty' | 'insufficientStock'
+  | 'alreadySubmitted' | 'overAllocated' | 'overApplied';
 
 /** An expected failure. The code is translated for the user (messages: errors.<code>). */
 export class AppError extends Error {

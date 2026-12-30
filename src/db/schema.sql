@@ -355,6 +355,74 @@ CREATE INDEX IF NOT EXISTS suppliers_by_name ON suppliers (business_id, name);
 CREATE INDEX IF NOT EXISTS memberships_by_user ON memberships (user_id, status);
 CREATE INDEX IF NOT EXISTS audit_logs_by_entity ON audit_logs (business_id, entity_type, entity_id, created_at DESC);
 
+-- Payment Entry (Selling module). Records a payment received from a customer,
+-- allocated across one or more invoices. Draft -> submitted (immutable) -> cancelled.
+CREATE TABLE IF NOT EXISTS payment_counters (business_id uuid PRIMARY KEY REFERENCES businesses, last integer NOT NULL);
+CREATE TABLE IF NOT EXISTS payments (
+  id uuid PRIMARY KEY, business_id uuid NOT NULL REFERENCES businesses, branch_id uuid NOT NULL, number text,
+  status text NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','submitted','cancelled')),
+  party_type text NOT NULL DEFAULT 'customer' CHECK (party_type IN ('customer','supplier')),
+  party_id uuid NOT NULL, party_name text,
+  mode text NOT NULL CHECK (mode IN ('cash','card','upi','bank','cheque')),
+  reference text, received_at date NOT NULL DEFAULT current_date,
+  amount bigint NOT NULL CHECK (amount > 0),
+  currency text NOT NULL, notes text,
+  created_by text NOT NULL REFERENCES auth_user, created_at timestamptz NOT NULL DEFAULT now(),
+  submitted_at timestamptz, cancelled_at timestamptz,
+  UNIQUE (business_id, id), UNIQUE (business_id, number),
+  CHECK (status = 'draft' OR number IS NOT NULL),
+  FOREIGN KEY (business_id, branch_id) REFERENCES branches (business_id, id));
+CREATE INDEX IF NOT EXISTS payments_by_party ON payments (business_id, party_type, party_id, received_at DESC);
+CREATE INDEX IF NOT EXISTS payments_by_status_date ON payments (business_id, status, received_at DESC);
+
+CREATE TABLE IF NOT EXISTS payment_allocations (
+  id uuid PRIMARY KEY, business_id uuid NOT NULL, payment_id uuid NOT NULL,
+  target_type text NOT NULL CHECK (target_type IN ('invoice','receipt')), target_id uuid NOT NULL,
+  amount bigint NOT NULL CHECK (amount > 0),
+  FOREIGN KEY (business_id, payment_id) REFERENCES payments (business_id, id) ON DELETE CASCADE);
+CREATE INDEX IF NOT EXISTS payment_allocations_payment ON payment_allocations (business_id, payment_id);
+CREATE INDEX IF NOT EXISTS payment_allocations_target ON payment_allocations (business_id, target_type, target_id);
+
+-- Protect submitted payments: only cancellation (status + cancelled_at) may change.
+CREATE OR REPLACE FUNCTION keep_submitted_payment() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+  IF OLD.status = 'draft' THEN
+    IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+    RETURN NEW;
+  END IF;
+  IF TG_OP = 'UPDATE' AND OLD.status = 'submitted' AND NEW.status = 'cancelled'
+    AND to_jsonb(NEW) - 'status' - 'cancelled_at' = to_jsonb(OLD) - 'status' - 'cancelled_at' THEN RETURN NEW; END IF;
+  RAISE EXCEPTION 'a submitted payment cannot be changed';
+END $$;
+CREATE OR REPLACE TRIGGER keep_submitted BEFORE UPDATE OR DELETE ON payments FOR EACH ROW EXECUTE FUNCTION keep_submitted_payment();
+
+CREATE OR REPLACE FUNCTION keep_submitted_allocations() RETURNS trigger LANGUAGE plpgsql AS $$ DECLARE parent uuid; BEGIN
+  IF TG_OP = 'INSERT' THEN parent := NEW.payment_id; ELSE parent := OLD.payment_id; END IF;
+  IF EXISTS (SELECT 1 FROM payments WHERE id = parent AND status <> 'draft') THEN RAISE EXCEPTION 'a submitted payment cannot be changed'; END IF;
+  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+  RETURN NEW;
+END $$;
+CREATE OR REPLACE TRIGGER keep_submitted BEFORE INSERT OR UPDATE OR DELETE ON payment_allocations FOR EACH ROW EXECUTE FUNCTION keep_submitted_allocations();
+
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'payments' AND policyname = 'tenant') THEN
+    ALTER TABLE payments ENABLE ROW LEVEL SECURITY;
+    ALTER TABLE payments FORCE ROW LEVEL SECURITY;
+    EXECUTE 'CREATE POLICY tenant ON payments TO app_user USING (business_id = current_business()) WITH CHECK (business_id = current_business())';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'payment_allocations' AND policyname = 'tenant') THEN
+    ALTER TABLE payment_allocations ENABLE ROW LEVEL SECURITY;
+    ALTER TABLE payment_allocations FORCE ROW LEVEL SECURITY;
+    EXECUTE 'CREATE POLICY tenant ON payment_allocations TO app_user USING (business_id = current_business()) WITH CHECK (business_id = current_business())';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'payment_counters' AND policyname = 'tenant') THEN
+    ALTER TABLE payment_counters ENABLE ROW LEVEL SECURITY;
+    ALTER TABLE payment_counters FORCE ROW LEVEL SECURITY;
+    EXECUTE 'CREATE POLICY tenant ON payment_counters TO app_user USING (business_id = current_business()) WITH CHECK (business_id = current_business())';
+  END IF;
+END $$;
+GRANT SELECT, INSERT, UPDATE, DELETE ON payments, payment_allocations TO app_user;
+GRANT SELECT, INSERT, UPDATE ON payment_counters TO app_user;
+
 -- Extend stock move reasons to cover cancelling a purchase receipt.
 DO $$ BEGIN
   IF EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'stock_moves_reason_check')

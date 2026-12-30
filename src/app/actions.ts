@@ -186,6 +186,25 @@ export async function deleteReceiptDraft(_: State, f: FormData) {
   return state;
 }
 
+export async function savePayment(input: selling.PaymentInput, submit: boolean) {
+  const c = await requireCaller();
+  return run(async () => { await selling.savePayment(c, input, submit === true); });
+}
+export async function cancelPayment(_: State, f: FormData) {
+  const c = await requireCaller();
+  return run(async () => { await selling.cancelPayment(c, text(f, 'id')); });
+}
+export async function deletePayment(_: State, f: FormData) {
+  const c = await requireCaller();
+  const state = await run(async () => { await selling.deletePayment(c, text(f, 'id')); });
+  if (state.ok) redirect('/app/payments');
+  return state;
+}
+export async function findOpenInvoices(customerId: string) {
+  const c = await requireCaller();
+  return search(async () => ({ items: await selling.openInvoices(c, customerId) }));
+}
+
 export async function saveItem(_: State, f: FormData) {
   const c = await requireCaller();
   const id = text(f, 'id') || undefined;

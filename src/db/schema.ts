@@ -122,6 +122,24 @@ export const invoiceLines = pgTable('invoice_lines', {
 });
 export const invoiceCounters = pgTable('invoice_counters', { businessId: uuid('business_id').primaryKey(), last: integer('last').notNull() });
 export const purchaseReceiptCounters = pgTable('purchase_receipt_counters', { businessId: uuid('business_id').primaryKey(), last: integer('last').notNull() });
+export const paymentCounters = pgTable('payment_counters', { businessId: uuid('business_id').primaryKey(), last: integer('last').notNull() });
+export const payments = pgTable('payments', {
+  id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(), branchId: uuid('branch_id').notNull(),
+  number: text('number'), status: text('status').$type<'draft' | 'submitted' | 'cancelled'>().notNull().default('draft'),
+  partyType: text('party_type').$type<'customer' | 'supplier'>().notNull().default('customer'),
+  partyId: uuid('party_id').notNull(), partyName: text('party_name'),
+  mode: text('mode').$type<'cash' | 'card' | 'upi' | 'bank' | 'cheque'>().notNull(),
+  reference: text('reference'), receivedAt: text('received_at').notNull(),
+  amount: bigint('amount', { mode: 'number' }).notNull(), currency: text('currency').notNull(), notes: text('notes'),
+  createdBy: text('created_by').notNull(), createdAt: at('created_at').notNull().defaultNow(),
+  submittedAt: at('submitted_at'), cancelledAt: at('cancelled_at'),
+});
+export const paymentAllocations = pgTable('payment_allocations', {
+  id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(), paymentId: uuid('payment_id').notNull(),
+  targetType: text('target_type').$type<'invoice' | 'receipt'>().notNull(),
+  targetId: uuid('target_id').notNull(),
+  amount: bigint('amount', { mode: 'number' }).notNull(),
+});
 export const purchaseReceipts = pgTable('purchase_receipts', {
   id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(), branchId: uuid('branch_id').notNull(),
   number: text('number'), status: text('status').$type<'draft' | 'submitted' | 'cancelled'>().notNull().default('draft'),
