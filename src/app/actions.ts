@@ -11,6 +11,7 @@ import { BUSINESS_COOKIE, requireCaller, requireUser } from '@/lib/session';
 import * as buying from '@/modules/buying';
 import * as email from '@/modules/email';
 import * as p from '@/modules/platform';
+import * as printing from '@/modules/print';
 import * as selling from '@/modules/selling';
 import * as stock from '@/modules/stock';
 import { UPLOADS, type UploadType } from '@/modules/uploads';
@@ -103,6 +104,24 @@ export async function saveMaster(type: p.MasterType, _: State, f: FormData) {
 }
 /** Inline quick-create for Select's "+ Create new" option: returns the new row's id + name,
  *  without a redirect, so the caller can select it immediately. */
+export async function savePrintFormat(input: unknown, id?: string): Promise<{ id?: string; error?: string }> {
+  try {
+    const c = await requireCaller();
+    const typed = input as Parameters<typeof printing.savePrintFormat>[1];
+    const savedId = await printing.savePrintFormat(c, typed, id);
+    return { id: savedId };
+  } catch (e) {
+    if (e instanceof AppError) return { error: e.code };
+    throw e;
+  }
+}
+export async function deletePrintFormat(_: State, f: FormData) {
+  const c = await requireCaller();
+  const state = await run(async () => { await printing.deletePrintFormat(c, text(f, 'id')); });
+  if (state.ok) redirect('/app/print-formats');
+  return state;
+}
+
 export async function quickCreateMaster(type: p.MasterType, name: string): Promise<{ id: string; name: string } | { error: string }> {
   try {
     const c = await requireCaller();

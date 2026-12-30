@@ -434,6 +434,32 @@ ALTER TABLE businesses ADD COLUMN IF NOT EXISTS logo_url text;
 ALTER TABLE businesses ADD COLUMN IF NOT EXISTS print_header text;
 ALTER TABLE businesses ADD COLUMN IF NOT EXISTS print_footer text;
 ALTER TABLE businesses ADD COLUMN IF NOT EXISTS print_declaration text;
+
+-- Print Format DocType: users design custom print layouts from the UI.
+-- Each row is one named format with a template (HTML with {{ }} placeholders),
+-- optional CSS, page size and margins. Mark one as default per doctype.
+CREATE TABLE IF NOT EXISTS print_formats (
+  id uuid PRIMARY KEY, business_id uuid NOT NULL REFERENCES businesses,
+  name text NOT NULL, applies_to text NOT NULL CHECK (applies_to IN ('invoice','receipt','return')),
+  is_default boolean NOT NULL DEFAULT false,
+  is_system boolean NOT NULL DEFAULT false,
+  body_html text NOT NULL,
+  custom_css text,
+  page_size text NOT NULL DEFAULT 'a4' CHECK (page_size IN ('a4','thermal_80','thermal_58')),
+  margin_mm smallint NOT NULL DEFAULT 15 CHECK (margin_mm >= 0 AND margin_mm <= 50),
+  created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (business_id, id), UNIQUE (business_id, applies_to, name));
+CREATE INDEX IF NOT EXISTS print_formats_by_doctype ON print_formats (business_id, applies_to);
+-- One default per doctype at most.
+CREATE UNIQUE INDEX IF NOT EXISTS print_formats_one_default ON print_formats (business_id, applies_to) WHERE is_default;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'print_formats' AND policyname = 'tenant') THEN
+    ALTER TABLE print_formats ENABLE ROW LEVEL SECURITY;
+    ALTER TABLE print_formats FORCE ROW LEVEL SECURITY;
+    EXECUTE 'CREATE POLICY tenant ON print_formats TO app_user USING (business_id = current_business()) WITH CHECK (business_id = current_business())';
+  END IF;
+END $$;
+GRANT SELECT, INSERT, UPDATE, DELETE ON print_formats TO app_user;
 -- Per-invoice FX rate to base currency. Defaults to 1 so existing bills (and
 -- same-currency bills) need no migration.
 ALTER TABLE invoices ADD COLUMN IF NOT EXISTS exchange_rate numeric(18,6) NOT NULL DEFAULT 1 CHECK (exchange_rate > 0);

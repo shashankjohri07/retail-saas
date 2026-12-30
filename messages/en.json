@@ -659,6 +659,20 @@
     "a4_14": "A4 — 14 labels (99.1 × 38.1 mm)",
     "thermal_50": "Thermal 50 × 30 mm (roll)"
   },
+  "printFormats": {
+    "title": "Print formats",
+    "new": "New print format",
+    "name": "Name",
+    "appliesTo": "Applies to",
+    "pageSize": "Page size",
+    "marginMm": "Margin (mm)",
+    "default": "Default",
+    "makeDefault": "Use as default for this doctype",
+    "livePreview": "Live preview",
+    "sampleData": "Rendered with sample data",
+    "placeholdersHelp": "Use {{ path.to.value }}, {{#each lines}}...{{/each}}, {{#if cond}}...{{/if}}",
+    "nameRequired": "Name is required"
+  },
   "print": {
     "print": "Print",
     "helping": "Opening the print dialog...",

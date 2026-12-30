@@ -161,6 +161,17 @@ export const salesReturns = pgTable('sales_returns', {
   reason: text('reason'), createdBy: text('created_by').notNull(),
   createdAt: at('created_at').notNull().defaultNow(), cancelledAt: at('cancelled_at'),
 });
+export const printFormats = pgTable('print_formats', {
+  id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(),
+  name: text('name').notNull(), appliesTo: text('applies_to').$type<'invoice' | 'receipt' | 'return'>().notNull(),
+  isDefault: boolean('is_default').notNull().default(false),
+  isSystem: boolean('is_system').notNull().default(false),
+  bodyHtml: text('body_html').notNull(),
+  customCss: text('custom_css'),
+  pageSize: text('page_size').$type<'a4' | 'thermal_80' | 'thermal_58'>().notNull().default('a4'),
+  marginMm: smallint('margin_mm').notNull().default(15),
+  createdAt: at('created_at').notNull().defaultNow(), updatedAt: at('updated_at').notNull().defaultNow(),
+});
 export const accounts = pgTable('accounts', {
   id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(),
   code: text('code').notNull(), name: text('name').notNull(),
