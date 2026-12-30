@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { signOut, switchBusiness } from '@/app/actions';
 import { useDismiss } from './actions-menu';
+import { KeyboardShortcuts } from './keyboard-shortcuts';
 import { Avatar } from './page';
 import { ThemeToggle } from './theme-toggle';
 
@@ -69,6 +70,7 @@ export function Shell({ user, businesses, current, groups, extra, children }: {
         )}
         <main className={`min-w-0 flex-1 px-4 ps-14 md:px-6 ${sidebar ? 'md:ps-4' : 'md:ps-14'} max-md:[&>*:not(:first-child)]:-ms-10`}>{children}</main>
       </div>
+      <KeyboardShortcuts />
     </div>
   );
 }

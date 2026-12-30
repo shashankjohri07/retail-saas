@@ -1,5 +1,6 @@
 'use client';
 
+import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useDismiss } from './actions-menu';
@@ -10,10 +11,14 @@ export type Found<T> = { items: T[]; exact?: string; error?: string };
 /**
  * A search box with suggestions. A barcode scanner types the code and presses Enter, so Enter looks the text
  * up at once and clears the box, ready for the next scan.
+ *
+ * createNew: Frappe-style '+ Create new' row shown under the suggestions. On click (or Enter when nothing
+ * matches) the typed text seeds a new record; on save the caller's onPick fires with the new item.
  */
-export function Suggest<T extends { id: string }>({ label, icon, search, onPick, show, autoFocus, footer }: {
+export function Suggest<T extends { id: string }>({ label, icon, search, onPick, show, autoFocus, footer, createNew }: {
   label: string; icon?: ReactNode; search: (text: string) => Promise<Found<T>>; onPick: (item: T) => void;
   show: (item: T) => { title: string; detail: string }; autoFocus?: boolean; footer?: ReactNode;
+  createNew?: { label: string; create: (name: string) => Promise<{ id: string; name: string } | { error: string }> };
 }) {
   const t = useTranslations();
   const id = useId();
@@ -40,6 +45,15 @@ export function Suggest<T extends { id: string }>({ label, icon, search, onPick,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [text]);
 
+  async function doCreate() {
+    const nm = text.trim();
+    if (!createNew || !nm) return;
+    const res = await createNew.create(nm);
+    if ('error' in res) return toast(res.error === 'duplicate' ? 'That name already exists.' : 'Could not create.', true);
+    change('');
+    onPick({ id: res.id, name: res.name } as unknown as T);
+  }
+
   async function enter() {
     const wanted = text.trim();
     if (!wanted) return;
@@ -50,7 +64,10 @@ export function Suggest<T extends { id: string }>({ label, icon, search, onPick,
     if (result.error) return toast(t(`errors.${result.error}`), true);
     const exact = result.items.find((i) => i.id === result.exact);
     if (exact) return onPick(exact);
-    if (!result.items.length) return toast(t('billing.noMatch', { text: wanted }), true);
+    if (!result.items.length) {
+      if (createNew) { change(wanted); setFound({ text: wanted, items: [] }); return; }
+      return toast(t('billing.noMatch', { text: wanted }), true);
+    }
     if (!typed.current) { change(wanted); setFound({ text: wanted, items: result.items }); }
   }
 
@@ -77,7 +94,14 @@ export function Suggest<T extends { id: string }>({ label, icon, search, onPick,
               );
             })}
           </ul>
-          {!found.items.length && <p className="px-2 py-1.5 text-neutral-500">{t('ui.noResults')}</p>}
+          {!found.items.length && !createNew && <p className="px-2 py-1.5 text-neutral-500">{t('ui.noResults')}</p>}
+          {createNew && text.trim() && (
+            <button type="button" className="menu-item w-full border-t border-neutral-100 text-neutral-700 font-medium"
+              onClick={() => void doCreate()}>
+              <Plus size={13} className="text-neutral-500" aria-hidden />
+              {createNew.label}: &ldquo;{text.trim()}&rdquo;
+            </button>
+          )}
           {footer}
         </div>
       )}

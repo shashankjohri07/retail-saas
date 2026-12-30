@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, useTransition, type ReactNode } from 'react';
-import { findPurchaseItems, findSuppliers, saveReceipt } from '@/app/actions';
+import { findPurchaseItems, findSuppliers, quickCreateSupplier, saveReceipt } from '@/app/actions';
 import { Indicator, Page } from '@/components/page';
 import { Select } from '@/components/select';
 import { Suggest } from '@/components/suggest';
@@ -120,7 +120,8 @@ export function ReceiptForm({ receipt, isNew, branches, currency, locale, date, 
                   {!readOnly && <button aria-label={t('receipts.clearSupplier')} onClick={() => edit(() => setSupplier(null))}><X size={14} /></button>}
                 </div>
               ) : (
-                <Suggest label={t('receipts.findSupplier')} icon={<UserSearch size={14} />} search={findSuppliers} onPick={(s) => edit(() => setSupplier(s))} show={(s) => ({ title: s.name, detail: s.phone ?? '' })} />
+                <Suggest label={t('receipts.findSupplier')} icon={<UserSearch size={14} />} search={findSuppliers} onPick={(s) => edit(() => setSupplier(s))} show={(s) => ({ title: s.name, detail: s.phone ?? '' })}
+                  createNew={{ label: t('ui.createNewFor', { what: t('nav.suppliers') }), create: quickCreateSupplier }} />
               )}
             </div>
             <label>{t('billing.branch')}

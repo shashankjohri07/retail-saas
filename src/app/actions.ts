@@ -113,6 +113,30 @@ export async function quickCreateMaster(type: p.MasterType, name: string): Promi
     throw e;
   }
 }
+
+/** Minimal customer quick-create from the bill screen: just a name, individual type. */
+export async function quickCreateCustomer(name: string): Promise<{ id: string; name: string } | { error: string }> {
+  try {
+    const c = await requireCaller();
+    const id = await selling.saveCustomer(c, { name, type: 'individual' } as selling.CustomerInput);
+    return { id, name };
+  } catch (e) {
+    if (e instanceof AppError) return { error: e.code };
+    throw e;
+  }
+}
+
+/** Minimal supplier quick-create from the receipt screen. */
+export async function quickCreateSupplier(name: string): Promise<{ id: string; name: string } | { error: string }> {
+  try {
+    const c = await requireCaller();
+    const id = await buying.saveSupplier(c, { name, type: 'company' } as buying.SupplierInput);
+    return { id, name };
+  } catch (e) {
+    if (e instanceof AppError) return { error: e.code };
+    throw e;
+  }
+}
 export async function setMasterDisabled(type: p.MasterType, _: State, f: FormData) {
   const c = await requireCaller();
   return run(async () => { await p.setMasterDisabled(c, type, text(f, 'id'), text(f, 'disabled') === 'true'); });

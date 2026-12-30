@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, useTransition, type ReactNode } from 'react';
-import { currentItems, findCustomers, findItems, saveInvoice } from '@/app/actions';
+import { currentItems, findCustomers, findItems, quickCreateCustomer, saveInvoice } from '@/app/actions';
 import { Indicator, Page } from '@/components/page';
 import { Select } from '@/components/select';
 import { Suggest } from '@/components/suggest';
@@ -141,7 +141,8 @@ export function BillForm({ bill, isNew, branches, currency, locale, date, canSav
                   {!readOnly && <button aria-label={t('billing.clearCustomer')} onClick={() => edit(() => setCustomer(null))}><X size={14} /></button>}
                 </div>
               ) : (
-                <Suggest label={t('billing.findCustomer')} icon={<UserSearch size={14} />} search={findCustomers} onPick={(c) => edit(() => setCustomer(c))} show={(c) => ({ title: c.name, detail: c.phone ?? '' })} />
+                <Suggest label={t('billing.findCustomer')} icon={<UserSearch size={14} />} search={findCustomers} onPick={(c) => edit(() => setCustomer(c))} show={(c) => ({ title: c.name, detail: c.phone ?? '' })}
+                  createNew={{ label: t('ui.createNewFor', { what: t('nav.customers') }), create: quickCreateCustomer }} />
               )}
             </div>
             <label>{t('billing.branch')}
