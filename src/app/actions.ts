@@ -321,6 +321,18 @@ export async function posCatalog() {
   const c = await requireCaller();
   return (await search(async () => ({ items: await stock.posCatalog(c) }))).items;
 }
+export async function purchaseCatalog() {
+  const c = await requireCaller();
+  return (await search(async () => ({ items: await stock.purchaseCatalog(c) }))).items;
+}
+export async function customerCatalog() {
+  const c = await requireCaller();
+  return (await search(async () => ({ items: await selling.customerCatalog(c) }))).items;
+}
+export async function supplierCatalog() {
+  const c = await requireCaller();
+  return (await search(async () => ({ items: await buying.supplierCatalog(c) }))).items;
+}
 export async function saveInvoice(input: selling.InvoiceInput, submit: boolean) {
   const c = await requireCaller();
   return run(async () => { await selling.saveInvoice(c, input, submit === true); });

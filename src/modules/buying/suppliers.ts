@@ -21,6 +21,12 @@ export type SupplierInput = z.input<typeof supplierInput>;
 export const listSuppliers = (caller: Caller) =>
   act(caller, 'supplier.read', ({ tx }) => tx.select().from(suppliers).orderBy(suppliers.name));
 
+/** Lightweight catalog for client-side pickers. */
+export const supplierCatalog = (caller: Caller) =>
+  act(caller, 'supplier.read', ({ tx }) =>
+    tx.select({ id: suppliers.id, name: suppliers.name, phone: suppliers.phone })
+      .from(suppliers).where(eq(suppliers.disabled, false)).orderBy(suppliers.name).limit(5000));
+
 export const getSupplier = (caller: Caller, id: string) =>
   act(caller, 'supplier.read', async ({ tx }) =>
     (z.uuid().safeParse(id).success ? (await tx.select().from(suppliers).where(eq(suppliers.id, id)))[0] : undefined) ?? null);

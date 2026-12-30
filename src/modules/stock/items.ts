@@ -119,6 +119,13 @@ export const posCatalog = (caller: Caller) =>
       .where(and(eq(items.disabled, false), eq(items.isSalesItem, true)))
       .orderBy(asc(items.name)).limit(5000));
 
+/** Purchase-side catalog for client-side pickers (uses purchase_rate as price). */
+export const purchaseCatalog = (caller: Caller) =>
+  act(caller, 'item.read', ({ tx }) =>
+    tx.select({ id: items.id, name: items.name, sku: items.sku, unit: items.unit, price: items.purchaseRate, taxRate: items.taxRate, barcode: items.barcode })
+      .from(items).where(and(eq(items.disabled, false), eq(items.isPurchaseItem, true)))
+      .orderBy(asc(items.name)).limit(5000));
+
 export const currentItems = (caller: Caller, ids: string[]) =>
   act(caller, 'item.read', ({ tx }): Promise<SellableItem[]> =>
     tx.select(sellable).from(items).where(and(eq(items.disabled, false), eq(items.isSalesItem, true), inArray(items.id, z.array(z.uuid()).min(1).max(200).parse(ids)))));

@@ -15,10 +15,12 @@ export type Found<T> = { items: T[]; exact?: string; error?: string };
  * createNew: Frappe-style '+ Create new' row shown under the suggestions. On click (or Enter when nothing
  * matches) the typed text seeds a new record; on save the caller's onPick fires with the new item.
  */
-export function Suggest<T extends { id: string }>({ label, icon, search, onPick, show, autoFocus, footer, createNew }: {
+export function Suggest<T extends { id: string }>({ label, icon, search, onPick, show, autoFocus, footer, createNew, instant }: {
   label: string; icon?: ReactNode; search: (text: string) => Promise<Found<T>>; onPick: (item: T) => void;
   show: (item: T) => { title: string; detail: string }; autoFocus?: boolean; footer?: ReactNode;
   createNew?: { label: string; create: (name: string) => Promise<{ id: string; name: string } | { error: string }> };
+  /** Skip the 180ms debounce — set when `search` is a local filter with no network cost. */
+  instant?: boolean;
 }) {
   const t = useTranslations();
   const id = useId();
@@ -34,16 +36,18 @@ export function Suggest<T extends { id: string }>({ label, icon, search, onPick,
   useEffect(() => {
     const wanted = text.trim();
     if (!wanted) return;
-    const timer = setTimeout(async () => {
+    const run = async () => {
       const result = await search(wanted);
       if (typed.current !== wanted) return; // Something newer was typed or scanned.
       if (result.error) toast(t(`errors.${result.error}`), true);
       else setFound({ text: wanted, items: result.items });
-    }, 180);
+    };
+    if (instant) { void run(); return; }
+    const timer = setTimeout(run, 180);
     return () => clearTimeout(timer);
     // `search` is a new function on every render; only the text matters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [text]);
+  }, [text, instant]);
 
   async function doCreate() {
     const nm = text.trim();

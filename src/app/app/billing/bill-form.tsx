@@ -17,7 +17,7 @@ import { STATUS_TONE } from './status';
 
 type Typed = { discountType: Discount['discountType']; discount: string };
 type Line = Typed & { item: SellableItem; qty: string };
-type Customer = { id: string; name: string };
+type Customer = { id: string; name: string; phone?: string | null };
 export type Bill = {
   id: string; number: string | null; status: 'draft' | 'submitted' | 'cancelled'; branchId: string; customer: Customer | null; discountType: Discount['discountType']; discountValue: number;
   currency?: string; exchangeRate?: number;
@@ -26,9 +26,12 @@ export type Bill = {
 
 const COMMON_CURRENCIES = ['USD', 'EUR', 'GBP', 'AED', 'SGD', 'JPY', 'CAD', 'AUD', 'CHF', 'CNY', 'HKD'];
 
-export function BillForm({ bill, isNew, branches, currency, locale, date, canSave, canSubmit, canCreate, canReturn, allowMultiCurrency, baseCurrency, menu, after }: {
+export function BillForm({ bill, isNew, branches, currency, locale, date, canSave, canSubmit, canCreate, canReturn, allowMultiCurrency, baseCurrency, customerCatalog, itemCatalog, menu, after }: {
   bill: Bill; isNew?: boolean; branches: { id: string; name: string }[]; currency: string; locale: string; date?: string;
   canSave: boolean; canSubmit: boolean; canCreate: boolean; canReturn?: boolean; allowMultiCurrency?: boolean; baseCurrency?: string;
+  /** Preloaded on page load for instant local search. When present, Suggest skips the network. */
+  customerCatalog?: Customer[];
+  itemCatalog?: (SellableItem & { barcode?: string | null })[];
   menu?: ReactNode; after?: ReactNode;
 }) {
   const t = useTranslations();
@@ -141,7 +144,12 @@ export function BillForm({ bill, isNew, branches, currency, locale, date, canSav
                   {!readOnly && <button aria-label={t('billing.clearCustomer')} onClick={() => edit(() => setCustomer(null))}><X size={14} /></button>}
                 </div>
               ) : (
-                <Suggest label={t('billing.findCustomer')} icon={<UserSearch size={14} />} search={findCustomers} onPick={(c) => edit(() => setCustomer(c))} show={(c) => ({ title: c.name, detail: c.phone ?? '' })}
+                <Suggest label={t('billing.findCustomer')} icon={<UserSearch size={14} />}
+                  instant={!!customerCatalog}
+                  search={customerCatalog
+                    ? async (q) => { const qs = q.toLowerCase(); return { items: customerCatalog.filter((c) => c.name.toLowerCase().includes(qs) || (c.phone ?? '').toLowerCase().includes(qs)).slice(0, 8) }; }
+                    : findCustomers}
+                  onPick={(c) => edit(() => setCustomer(c))} show={(c) => ({ title: c.name, detail: c.phone ?? '' })}
                   createNew={{ label: t('ui.createNewFor', { what: t('nav.customers') }), create: quickCreateCustomer }} />
               )}
             </div>
@@ -169,7 +177,17 @@ export function BillForm({ bill, isNew, branches, currency, locale, date, canSav
           <h2>{t('nav.items')}</h2>
           {!readOnly && (
             <div className="max-w-lg">
-              <Suggest autoFocus label={t('billing.scan')} icon={<ScanBarcode size={15} />} search={findItems} onPick={add} show={(i) => ({ title: i.name, detail: `${i.sku} · ${money(i.price)}` })} />
+              <Suggest autoFocus label={t('billing.scan')} icon={<ScanBarcode size={15} />}
+                instant={!!itemCatalog}
+                search={itemCatalog
+                  ? async (q) => {
+                      const qs = q.toLowerCase();
+                      const code = itemCatalog.find((i) => (i.barcode ?? '').toLowerCase() === qs || i.sku.toLowerCase() === qs);
+                      const matches = itemCatalog.filter((i) => i.sku.toLowerCase().includes(qs) || i.name.toLowerCase().includes(qs)).slice(0, 8);
+                      return { items: matches, exact: code?.id };
+                    }
+                  : findItems}
+                onPick={add} show={(i) => ({ title: i.name, detail: `${i.sku} · ${money(i.price)}` })} />
             </div>
           )}
           <div className="overflow-x-auto rounded-lg border border-neutral-200">

@@ -15,15 +15,18 @@ import type { SellableItem } from '@/modules/stock';
 import { STATUS_TONE } from '../billing/status';
 
 type Line = { item: SellableItem; qty: string; rate: string };
-type Supplier = { id: string; name: string };
+type Supplier = { id: string; name: string; phone?: string | null };
 export type Receipt = {
   id: string; number: string | null; status: 'draft' | 'submitted' | 'cancelled'; branchId: string; supplier: Supplier;
   lines: { item: SellableItem; qty: number }[];
 };
 
-export function ReceiptForm({ receipt, isNew, branches, currency, locale, date, canSave, canSubmit, canCreate, menu, after }: {
+export function ReceiptForm({ receipt, isNew, branches, currency, locale, date, canSave, canSubmit, canCreate, supplierCatalog, itemCatalog, menu, after }: {
   receipt: Receipt; isNew?: boolean; branches: { id: string; name: string }[]; currency: string; locale: string; date?: string;
-  canSave: boolean; canSubmit: boolean; canCreate: boolean; menu?: ReactNode; after?: ReactNode;
+  canSave: boolean; canSubmit: boolean; canCreate: boolean;
+  supplierCatalog?: Supplier[];
+  itemCatalog?: SellableItem[];
+  menu?: ReactNode; after?: ReactNode;
 }) {
   const t = useTranslations();
   const router = useRouter();
@@ -120,7 +123,12 @@ export function ReceiptForm({ receipt, isNew, branches, currency, locale, date, 
                   {!readOnly && <button aria-label={t('receipts.clearSupplier')} onClick={() => edit(() => setSupplier(null))}><X size={14} /></button>}
                 </div>
               ) : (
-                <Suggest label={t('receipts.findSupplier')} icon={<UserSearch size={14} />} search={findSuppliers} onPick={(s) => edit(() => setSupplier(s))} show={(s) => ({ title: s.name, detail: s.phone ?? '' })}
+                <Suggest label={t('receipts.findSupplier')} icon={<UserSearch size={14} />}
+                  instant={!!supplierCatalog}
+                  search={supplierCatalog
+                    ? async (q) => { const qs = q.toLowerCase(); return { items: supplierCatalog.filter((s) => s.name.toLowerCase().includes(qs) || (s.phone ?? '').toLowerCase().includes(qs)).slice(0, 8) }; }
+                    : findSuppliers}
+                  onPick={(s) => edit(() => setSupplier(s))} show={(s) => ({ title: s.name, detail: s.phone ?? '' })}
                   createNew={{ label: t('ui.createNewFor', { what: t('nav.suppliers') }), create: quickCreateSupplier }} />
               )}
             </div>
@@ -135,7 +143,16 @@ export function ReceiptForm({ receipt, isNew, branches, currency, locale, date, 
           <h2>{t('nav.items')}</h2>
           {!readOnly && (
             <div className="max-w-lg">
-              <Suggest autoFocus label={t('receipts.scan')} icon={<ScanBarcode size={15} />} search={findPurchaseItems} onPick={add} show={(i) => ({ title: i.name, detail: `${i.sku} · ${money(i.price)}` })} />
+              <Suggest autoFocus label={t('receipts.scan')} icon={<ScanBarcode size={15} />}
+                instant={!!itemCatalog}
+                search={itemCatalog
+                  ? async (q) => {
+                      const qs = q.toLowerCase();
+                      const matches = itemCatalog.filter((i) => i.sku.toLowerCase().includes(qs) || i.name.toLowerCase().includes(qs)).slice(0, 8);
+                      return { items: matches };
+                    }
+                  : findPurchaseItems}
+                onPick={add} show={(i) => ({ title: i.name, detail: `${i.sku} · ${money(i.price)}` })} />
             </div>
           )}
           <div className="overflow-x-auto rounded-lg border border-neutral-200">

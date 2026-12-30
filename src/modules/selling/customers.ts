@@ -21,6 +21,13 @@ export type CustomerInput = z.input<typeof customerInput>;
 export const listCustomers = (caller: Caller) =>
   act(caller, 'customer.read', ({ tx }) => tx.select().from(customers).orderBy(customers.name));
 
+/** Lightweight catalog for client-side pickers — id, name, phone, taxId.
+ *  Capped at 5000 to stay cheap; above that the picker falls back to remote search. */
+export const customerCatalog = (caller: Caller) =>
+  act(caller, 'customer.read', ({ tx }) =>
+    tx.select({ id: customers.id, name: customers.name, phone: customers.phone, taxId: customers.taxId })
+      .from(customers).where(eq(customers.disabled, false)).orderBy(customers.name).limit(5000));
+
 export const getCustomer = (caller: Caller, id: string) =>
   act(caller, 'customer.read', async ({ tx }) =>
     (z.uuid().safeParse(id).success ? (await tx.select().from(customers).where(eq(customers.id, id)))[0] : undefined) ?? null);
