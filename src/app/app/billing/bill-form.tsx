@@ -22,9 +22,9 @@ export type Bill = {
   lines: (Discount & { item: SellableItem; qty: number })[];
 };
 
-export function BillForm({ bill, isNew, branches, currency, locale, date, canSave, canSubmit, canCreate, menu, after }: {
+export function BillForm({ bill, isNew, branches, currency, locale, date, canSave, canSubmit, canCreate, canReturn, menu, after }: {
   bill: Bill; isNew?: boolean; branches: { id: string; name: string }[]; currency: string; locale: string; date?: string;
-  canSave: boolean; canSubmit: boolean; canCreate: boolean; menu?: ReactNode; after?: ReactNode;
+  canSave: boolean; canSubmit: boolean; canCreate: boolean; canReturn?: boolean; menu?: ReactNode; after?: ReactNode;
 }) {
   const t = useTranslations();
   const router = useRouter();
@@ -111,10 +111,13 @@ export function BillForm({ bill, isNew, branches, currency, locale, date, canSav
       actions={
         <>
           {menu}
+          {bill.status === 'submitted' && canReturn && <Link className="btn-quiet" href={`/app/returns/new?against=${bill.id}`}>{t('returns.create')}</Link>}
           {bill.status !== 'draft' && canCreate && <Link className="btn" href="/app/billing/new">+ {t('billing.new')}</Link>}
           {/* Frappe pattern: Save Draft first; Submit appears only after the draft is persisted. */}
-          {!readOnly && <button className={!isNew && canSubmit ? 'btn-quiet' : 'btn'} disabled={pending} onClick={() => save(false)}>{t('billing.saveDraft')}</button>}
-          {!readOnly && canSubmit && !isNew && <button className="btn" disabled={pending} onClick={() => save(true)}>{t('billing.submit')}</button>}
+          {/* not-saved -> draft -> submitted. One button; label matches the next transition. */}
+          {!readOnly && isNew && <button className="btn" disabled={pending} onClick={() => save(false)}>{t('billing.save')}</button>}
+          {!readOnly && !isNew && canSubmit && <button className="btn" disabled={pending} onClick={() => save(true)}>{t('billing.submit')}</button>}
+          {!readOnly && !isNew && !canSubmit && <button className="btn" disabled={pending || !dirty} onClick={() => save(false)}>{t('billing.saveDraft')}</button>}
         </>
       }>
       {error && <p role="alert" className="rounded-lg bg-red-50 px-4 py-2.5 text-red-700">{error}</p>}

@@ -52,6 +52,10 @@ export const outstandingByCustomer = (caller: Caller) =>
         select customer_id as customer_id, sum(total)::bigint as billed, max(submitted_at) as last_bill
         from invoices where status = 'submitted' and customer_id is not null group by customer_id
       ),
+      returned as (
+        select customer_id, sum(total)::bigint as returned
+        from sales_returns where status = 'submitted' and customer_id is not null group by customer_id
+      ),
       paid as (
         select p.party_id as customer_id, sum(a.amount)::bigint as paid
         from payments p join payment_allocations a on a.payment_id = p.id
@@ -59,14 +63,15 @@ export const outstandingByCustomer = (caller: Caller) =>
         group by p.party_id
       )
       select c.id as "customerId", c.name as name,
-        coalesce(b.billed, 0) as billed,
+        coalesce(b.billed, 0) - coalesce(r.returned, 0) as billed,
         coalesce(p.paid, 0) as paid,
-        coalesce(b.billed, 0) - coalesce(p.paid, 0) as outstanding,
+        coalesce(b.billed, 0) - coalesce(r.returned, 0) - coalesce(p.paid, 0) as outstanding,
         b.last_bill as "lastBill"
       from customers c
       left join billed b on b.customer_id = c.id
+      left join returned r on r.customer_id = c.id
       left join paid p on p.customer_id = c.id
-      where coalesce(b.billed, 0) - coalesce(p.paid, 0) > 0
+      where coalesce(b.billed, 0) - coalesce(r.returned, 0) - coalesce(p.paid, 0) > 0
       order by outstanding desc
     `).then((rows) => rows as unknown as { customerId: string; name: string; billed: number; paid: number; outstanding: number; lastBill: Date | null }[]));
 

@@ -1,7 +1,7 @@
 'use client';
 
 import {
-  BarChart3, BookOpen, Boxes, CircleDollarSign, Mail, ReceiptText, Tags, Contact, KeyRound, Briefcase, Building2, Check, HandCoins, History, House, LogOut, Menu, PackageSearch, Search, Settings, ShieldCheck, ShoppingCart, Store, TrendingDown, Truck, User, Users,
+  BarChart3, BookOpen, Boxes, CircleDollarSign, CornerUpLeft, Mail, ReceiptText, Tags, Contact, KeyRound, Briefcase, Building2, Check, HandCoins, History, House, LogOut, Menu, PackageSearch, Search, Settings, ShieldCheck, ShoppingCart, Store, TrendingDown, Truck, User, Users,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -12,7 +12,7 @@ import { useDismiss } from './actions-menu';
 import { Avatar } from './page';
 import { ThemeToggle } from './theme-toggle';
 
-const ICONS = { home: House, team: Users, roles: ShieldCheck, branches: Building2, settings: Settings, audit: History, stock: Boxes, buying: Truck, selling: ShoppingCart, accounts: BookOpen, account: User, businesses: Briefcase, customers: Contact, suppliers: Contact, receipts: Truck, permissions: KeyRound, billing: ReceiptText, items: Tags, sales: BarChart3, purchases: PackageSearch, lowStock: TrendingDown, reports: BarChart3, emailQueue: Mail, payments: HandCoins, outstanding: CircleDollarSign };
+const ICONS = { home: House, team: Users, roles: ShieldCheck, branches: Building2, settings: Settings, audit: History, stock: Boxes, buying: Truck, selling: ShoppingCart, accounts: BookOpen, account: User, businesses: Briefcase, customers: Contact, suppliers: Contact, receipts: Truck, permissions: KeyRound, billing: ReceiptText, items: Tags, sales: BarChart3, purchases: PackageSearch, lowStock: TrendingDown, reports: BarChart3, emailQueue: Mail, payments: HandCoins, outstanding: CircleDollarSign, returns: CornerUpLeft };
 
 export type NavGroup = { title: string; items: { key: keyof typeof ICONS; label: string; href?: string }[] };
 

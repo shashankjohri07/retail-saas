@@ -108,9 +108,10 @@ export function PaymentForm({ payment, isNew, branches, currency, locale, canSub
       indicator={<Indicator tone={STATUS_TONE[payment.status]}>{status}</Indicator>}
       actions={
         <>
-          {!readOnly && <button className={!isNew && canSubmit ? 'btn-quiet' : 'btn'} disabled={!canSave || pending} onClick={() => save(false)}>{t('payments.saveDraft')}</button>}
-          {!readOnly && canSubmit && !isNew && <button className="btn" disabled={!canSave || pending || dirty} onClick={() => save(true)}>{t('payments.submit')}</button>}
-          {!readOnly && canSubmit && isNew && <button className="btn" disabled={!canSave || pending} onClick={() => save(true)}>{t('payments.submit')}</button>}
+          {/* not-saved -> draft -> submitted. One button; label matches the next transition. */}
+          {!readOnly && isNew && <button className="btn" disabled={!canSave || pending} onClick={() => save(false)}>{t('payments.save')}</button>}
+          {!readOnly && !isNew && canSubmit && <button className="btn" disabled={!canSave || pending} onClick={() => save(true)}>{t('payments.submit')}</button>}
+          {!readOnly && !isNew && !canSubmit && <button className="btn" disabled={!canSave || pending || !dirty} onClick={() => save(false)}>{t('payments.saveDraft')}</button>}
         </>
       }>
       {error && <p role="alert" className="rounded-lg bg-red-50 px-4 py-2.5 text-red-700">{error}</p>}

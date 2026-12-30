@@ -205,6 +205,15 @@ export async function findOpenInvoices(customerId: string) {
   return search(async () => ({ items: await selling.openInvoices(c, customerId) }));
 }
 
+export async function saveReturn(input: selling.ReturnInput) {
+  const c = await requireCaller();
+  return run(async () => { await selling.saveReturn(c, input); });
+}
+export async function cancelReturn(_: State, f: FormData) {
+  const c = await requireCaller();
+  return run(async () => { await selling.cancelReturn(c, text(f, 'id')); });
+}
+
 export async function saveItem(_: State, f: FormData) {
   const c = await requireCaller();
   const id = text(f, 'id') || undefined;

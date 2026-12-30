@@ -18,7 +18,7 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
     <BillForm key={`${id}-${invoice.status}`}
       bill={{ id, number: invoice.number, status: invoice.status, branchId: invoice.branchId, customer, discountType: invoice.discountType, discountValue: invoice.discountValue, lines }}
       branches={branches} currency={invoice.currency} locale={business.locale} date={date.format(invoice.submittedAt ?? invoice.createdAt)}
-      canSave={can('invoice.write')} canSubmit={can('invoice.submit')} canCreate={can('invoice.create')}
+      canSave={can('invoice.write')} canSubmit={can('invoice.submit')} canCreate={can('invoice.create')} canReturn={can('invoice.return')}
       menu={<ActionsMenu items={[
         ...(invoice.status === 'submitted' && can('invoice.cancel') ? [{ label: t('billing.cancel'), danger: true, confirm: t('confirm.cancelBill', { number }), action: cancelInvoice, fields: { id } }] : []),
         ...(invoice.status === 'draft' && can('invoice.delete') ? [{ label: t('actions.delete'), danger: true, confirm: t('confirm.deleteDraft'), action: deleteDraft, fields: { id } }] : []),

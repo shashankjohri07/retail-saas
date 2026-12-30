@@ -101,9 +101,10 @@ export function ReceiptForm({ receipt, isNew, branches, currency, locale, date, 
         <>
           {menu}
           {receipt.status !== 'draft' && canCreate && <Link className="btn" href="/app/receipts/new">+ {t('receipts.new')}</Link>}
-          {/* Frappe pattern: receipt must be saved as a draft before it can be received. */}
-          {!readOnly && <button className={!isNew && canSubmit ? 'btn-quiet' : 'btn'} disabled={pending} onClick={() => save(false)}>{t('billing.saveDraft')}</button>}
-          {!readOnly && canSubmit && !isNew && <button className="btn" disabled={pending} onClick={() => save(true)}>{t('receipts.receive')}</button>}
+          {/* not-saved -> draft -> received. One button; label matches the next transition. */}
+          {!readOnly && isNew && <button className="btn" disabled={pending} onClick={() => save(false)}>{t('billing.save')}</button>}
+          {!readOnly && !isNew && canSubmit && <button className="btn" disabled={pending} onClick={() => save(true)}>{t('receipts.receive')}</button>}
+          {!readOnly && !isNew && !canSubmit && <button className="btn" disabled={pending || !dirty} onClick={() => save(false)}>{t('billing.saveDraft')}</button>}
         </>
       }>
       {error && <p role="alert" className="rounded-lg bg-red-50 px-4 py-2.5 text-red-700">{error}</p>}

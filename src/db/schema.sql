@@ -423,15 +423,83 @@ END $$;
 GRANT SELECT, INSERT, UPDATE, DELETE ON payments, payment_allocations TO app_user;
 GRANT SELECT, INSERT, UPDATE ON payment_counters TO app_user;
 
--- Extend stock move reasons to cover cancelling a purchase receipt.
+-- Extend stock move reasons for purchase receipt cancellation and sales returns.
 DO $$ BEGIN
   IF EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'stock_moves_reason_check')
-     AND NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'stock_moves_reason_check' AND pg_get_constraintdef(oid) LIKE '%receive_cancel%') THEN
+     AND NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'stock_moves_reason_check' AND pg_get_constraintdef(oid) LIKE '%sale_return%') THEN
     ALTER TABLE stock_moves DROP CONSTRAINT stock_moves_reason_check;
   END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'stock_moves_reason_check') THEN
     ALTER TABLE stock_moves ADD CONSTRAINT stock_moves_reason_check
-      CHECK (reason IN ('sale','sale_cancel','receive','receive_cancel','adjust','opening','transfer_out','transfer_in'));
+      CHECK (reason IN ('sale','sale_cancel','sale_return','sale_return_cancel','receive','receive_cancel','adjust','opening','transfer_out','transfer_in'));
   END IF;
 END $$;
+
+-- Sales Returns (Credit Notes). Always submitted (no draft), may be cancelled.
+-- Posts positive stock moves back to the branch; reduces customer outstanding.
+CREATE TABLE IF NOT EXISTS return_counters (business_id uuid PRIMARY KEY REFERENCES businesses, last integer NOT NULL);
+CREATE TABLE IF NOT EXISTS sales_returns (
+  id uuid PRIMARY KEY, business_id uuid NOT NULL REFERENCES businesses, branch_id uuid NOT NULL,
+  number text NOT NULL,
+  status text NOT NULL DEFAULT 'submitted' CHECK (status IN ('submitted','cancelled')),
+  invoice_id uuid NOT NULL, customer_id uuid, customer_name text,
+  currency text NOT NULL,
+  subtotal bigint NOT NULL DEFAULT 0, tax bigint NOT NULL DEFAULT 0, total bigint NOT NULL DEFAULT 0 CHECK (total >= 0),
+  reason text, created_by text NOT NULL REFERENCES auth_user,
+  created_at timestamptz NOT NULL DEFAULT now(), cancelled_at timestamptz,
+  UNIQUE (business_id, id), UNIQUE (business_id, number),
+  FOREIGN KEY (business_id, branch_id) REFERENCES branches (business_id, id),
+  FOREIGN KEY (business_id, invoice_id) REFERENCES invoices (business_id, id),
+  FOREIGN KEY (business_id, customer_id) REFERENCES customers (business_id, id));
+CREATE INDEX IF NOT EXISTS sales_returns_by_invoice ON sales_returns (business_id, invoice_id);
+CREATE INDEX IF NOT EXISTS sales_returns_newest ON sales_returns (business_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS sales_returns_by_customer ON sales_returns (business_id, customer_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS sales_return_lines (
+  id uuid PRIMARY KEY, business_id uuid NOT NULL, return_id uuid NOT NULL, position integer NOT NULL,
+  invoice_line_id uuid, item_id uuid NOT NULL,
+  name text NOT NULL, sku text NOT NULL, unit text NOT NULL,
+  price bigint NOT NULL CHECK (price >= 0), tax_rate integer NOT NULL,
+  qty numeric(12,3) NOT NULL CHECK (qty > 0),
+  gross bigint NOT NULL, tax bigint NOT NULL, total bigint NOT NULL,
+  FOREIGN KEY (business_id, return_id) REFERENCES sales_returns (business_id, id) ON DELETE CASCADE,
+  FOREIGN KEY (business_id, item_id) REFERENCES items (business_id, id));
+CREATE INDEX IF NOT EXISTS sales_return_lines_of ON sales_return_lines (business_id, return_id);
+CREATE INDEX IF NOT EXISTS sales_return_lines_item ON sales_return_lines (business_id, item_id);
+
+-- Submitted returns are immutable (only cancellation may change them).
+CREATE OR REPLACE FUNCTION keep_submitted_return() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+  IF TG_OP = 'UPDATE' AND OLD.status = 'submitted' AND NEW.status = 'cancelled'
+    AND to_jsonb(NEW) - 'status' - 'cancelled_at' = to_jsonb(OLD) - 'status' - 'cancelled_at' THEN RETURN NEW; END IF;
+  IF TG_OP = 'DELETE' AND OLD.status = 'cancelled' THEN RETURN OLD; END IF;
+  RAISE EXCEPTION 'a submitted return cannot be changed';
+END $$;
+CREATE OR REPLACE TRIGGER keep_submitted BEFORE UPDATE OR DELETE ON sales_returns FOR EACH ROW EXECUTE FUNCTION keep_submitted_return();
+CREATE OR REPLACE FUNCTION keep_submitted_return_lines() RETURNS trigger LANGUAGE plpgsql AS $$ DECLARE parent uuid; BEGIN
+  IF TG_OP = 'INSERT' THEN parent := NEW.return_id; ELSE parent := OLD.return_id; END IF;
+  IF EXISTS (SELECT 1 FROM sales_returns WHERE id = parent AND status = 'cancelled') THEN RAISE EXCEPTION 'a cancelled return cannot be changed'; END IF;
+  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+  RETURN NEW;
+END $$;
+CREATE OR REPLACE TRIGGER keep_submitted BEFORE INSERT OR UPDATE OR DELETE ON sales_return_lines FOR EACH ROW EXECUTE FUNCTION keep_submitted_return_lines();
+
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'sales_returns' AND policyname = 'tenant') THEN
+    ALTER TABLE sales_returns ENABLE ROW LEVEL SECURITY;
+    ALTER TABLE sales_returns FORCE ROW LEVEL SECURITY;
+    EXECUTE 'CREATE POLICY tenant ON sales_returns TO app_user USING (business_id = current_business()) WITH CHECK (business_id = current_business())';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'sales_return_lines' AND policyname = 'tenant') THEN
+    ALTER TABLE sales_return_lines ENABLE ROW LEVEL SECURITY;
+    ALTER TABLE sales_return_lines FORCE ROW LEVEL SECURITY;
+    EXECUTE 'CREATE POLICY tenant ON sales_return_lines TO app_user USING (business_id = current_business()) WITH CHECK (business_id = current_business())';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'return_counters' AND policyname = 'tenant') THEN
+    ALTER TABLE return_counters ENABLE ROW LEVEL SECURITY;
+    ALTER TABLE return_counters FORCE ROW LEVEL SECURITY;
+    EXECUTE 'CREATE POLICY tenant ON return_counters TO app_user USING (business_id = current_business()) WITH CHECK (business_id = current_business())';
+  END IF;
+END $$;
+GRANT SELECT, INSERT, UPDATE, DELETE ON sales_returns, sales_return_lines TO app_user;
+GRANT SELECT, INSERT, UPDATE ON return_counters TO app_user;
 

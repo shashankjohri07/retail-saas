@@ -91,7 +91,7 @@ export const businessModules = pgTable('business_modules', {
 export const stockMoves = pgTable('stock_moves', {
   id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(), branchId: uuid('branch_id').notNull(), itemId: uuid('item_id').notNull(),
   qty: numeric('qty', { precision: 14, scale: 3, mode: 'number' }).notNull(),
-  reason: text('reason').$type<'sale' | 'sale_cancel' | 'receive' | 'receive_cancel' | 'adjust' | 'opening' | 'transfer_out' | 'transfer_in'>().notNull(),
+  reason: text('reason').$type<'sale' | 'sale_cancel' | 'sale_return' | 'sale_return_cancel' | 'receive' | 'receive_cancel' | 'adjust' | 'opening' | 'transfer_out' | 'transfer_in'>().notNull(),
   refType: text('ref_type'), refId: uuid('ref_id'), createdBy: text('created_by').notNull(), createdAt: at('created_at').notNull().defaultNow(),
 });
 export const items = pgTable('items', {
@@ -139,6 +139,25 @@ export const paymentAllocations = pgTable('payment_allocations', {
   targetType: text('target_type').$type<'invoice' | 'receipt'>().notNull(),
   targetId: uuid('target_id').notNull(),
   amount: bigint('amount', { mode: 'number' }).notNull(),
+});
+export const returnCounters = pgTable('return_counters', { businessId: uuid('business_id').primaryKey(), last: integer('last').notNull() });
+export const salesReturns = pgTable('sales_returns', {
+  id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(), branchId: uuid('branch_id').notNull(),
+  number: text('number').notNull(),
+  status: text('status').$type<'submitted' | 'cancelled'>().notNull().default('submitted'),
+  invoiceId: uuid('invoice_id').notNull(), customerId: uuid('customer_id'), customerName: text('customer_name'),
+  currency: text('currency').notNull(),
+  subtotal: money('subtotal'), tax: money('tax'), total: money('total'),
+  reason: text('reason'), createdBy: text('created_by').notNull(),
+  createdAt: at('created_at').notNull().defaultNow(), cancelledAt: at('cancelled_at'),
+});
+export const salesReturnLines = pgTable('sales_return_lines', {
+  id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(), returnId: uuid('return_id').notNull(), position: integer('position').notNull(),
+  invoiceLineId: uuid('invoice_line_id'), itemId: uuid('item_id').notNull(),
+  name: text('name').notNull(), sku: text('sku').notNull(), unit: text('unit').notNull(),
+  price: money('price'), taxRate: integer('tax_rate').notNull(),
+  qty: numeric('qty', { precision: 12, scale: 3, mode: 'number' }).notNull(),
+  gross: money('gross'), tax: money('tax'), total: money('total'),
 });
 export const purchaseReceipts = pgTable('purchase_receipts', {
   id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(), branchId: uuid('branch_id').notNull(),
