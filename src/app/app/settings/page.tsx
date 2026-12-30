@@ -46,6 +46,22 @@ export default async function Settings() {
             ]} />
         </label>
         <p className="text-xs text-neutral-500">{t('settings.printFormatHelp')}</p>
+        <label>{t('settings.logoUrl')}
+          <input name="logoUrl" type="url" className="input" defaultValue={business.logoUrl ?? ''} disabled={!edit} placeholder="https://..." maxLength={500} />
+        </label>
+        <p className="text-xs text-neutral-500">{t('settings.logoUrlHelp')}</p>
+        <label>{t('settings.printHeader')}
+          <input name="printHeader" className="input" defaultValue={business.printHeader ?? ''} disabled={!edit} maxLength={500} />
+        </label>
+        <p className="text-xs text-neutral-500">{t('settings.printHeaderHelp')}</p>
+        <label>{t('settings.printFooter')}
+          <textarea name="printFooter" className="input !h-20" defaultValue={business.printFooter ?? ''} disabled={!edit} maxLength={2000} />
+        </label>
+        <p className="text-xs text-neutral-500">{t('settings.printFooterHelp')}</p>
+        <label>{t('settings.printDeclaration')}
+          <textarea name="printDeclaration" className="input !h-16" defaultValue={business.printDeclaration ?? ''} disabled={!edit} maxLength={1000} />
+        </label>
+        <p className="text-xs text-neutral-500">{t('settings.printDeclarationHelp')}</p>
       </Section>
       <Section title={t('settings.approvals')}>
         <label>{t('settings.approvalThreshold')}

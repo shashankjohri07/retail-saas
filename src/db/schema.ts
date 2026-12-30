@@ -36,6 +36,10 @@ export const businesses = pgTable('businesses', {
   printFormat: text('print_format').$type<'thermal_58' | 'thermal_80' | 'a4'>().notNull().default('a4'),
   approvalThreshold: bigint('approval_threshold', { mode: 'number' }).notNull().default(0),
   allowMultiCurrency: boolean('allow_multi_currency').notNull().default(false),
+  logoUrl: text('logo_url'),
+  printHeader: text('print_header'),
+  printFooter: text('print_footer'),
+  printDeclaration: text('print_declaration'),
   createdAt: at('created_at').notNull().defaultNow(),
 });
 export const branches = pgTable('branches', {

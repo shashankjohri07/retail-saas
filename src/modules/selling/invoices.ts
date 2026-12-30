@@ -60,6 +60,24 @@ export const getInvoice = (caller: Caller, id: string) =>
     };
   });
 
+/** Full invoice payload for printing — includes customer GSTIN/address and item HSN. */
+export const getInvoiceForPrint = (caller: Caller, id: string) =>
+  act(caller, 'invoice.read', async (actor) => {
+    if (!z.uuid().safeParse(id).success) return null;
+    const [row] = await actor.tx.select({ invoice: invoices, customer: customers, branch: branches }).from(invoices)
+      .innerJoin(branches, eq(branches.id, invoices.branchId))
+      .leftJoin(customers, eq(customers.id, invoices.customerId))
+      .where(and(eq(invoices.id, id), inMyBranches(actor)));
+    if (!row) return null;
+    const lineRows = await actor.tx.select({ line: invoiceLines, item: items }).from(invoiceLines)
+      .innerJoin(items, eq(items.id, invoiceLines.itemId))
+      .where(eq(invoiceLines.invoiceId, id)).orderBy(asc(invoiceLines.position));
+    return {
+      invoice: row.invoice, customer: row.customer, branch: row.branch,
+      lines: lineRows.map(({ line, item }) => ({ line, hsn: item.hsnCode })),
+    };
+  });
+
 export const billingBranches = (caller: Caller) =>
   act(caller, 'invoice.read', ({ tx, branchIds }) =>
     tx.select({ id: branches.id, name: branches.name }).from(branches)

@@ -43,6 +43,10 @@ const businessFields = (f: FormData) => ({
   printFormat: (text(f, 'printFormat') || undefined) as 'thermal_58' | 'thermal_80' | 'a4' | undefined,
   approvalThreshold: text(f, 'approvalThreshold') ? Number(text(f, 'approvalThreshold')) : undefined,
   allowMultiCurrency: f.has('allowMultiCurrency') ? !!f.get('allowMultiCurrency') : undefined,
+  logoUrl: text(f, 'logoUrl') || null,
+  printHeader: text(f, 'printHeader') || null,
+  printFooter: text(f, 'printFooter') || null,
+  printDeclaration: text(f, 'printDeclaration') || null,
 });
 
 export async function createBusiness(_: State, f: FormData) {
