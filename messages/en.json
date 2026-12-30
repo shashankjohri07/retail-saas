@@ -600,7 +600,16 @@
       "taken": "another item already has this {column}",
       "cells": "more cells than column names"
     },
-    "more": "and {count} more"
+    "more": "and {count} more",
+    "mapping": "Column mapping",
+    "mappingHelp": "We matched your columns to our fields where names agreed. Pick the right target for anything left, or skip it.",
+    "yourColumn": "Column in your file",
+    "targetField": "Our field",
+    "skipColumn": "Don't import",
+    "blankHeader": "no name",
+    "missingRequired": "Map a column to: {columns}",
+    "duplicateMapping": "Two columns are mapped to the same target: {columns}",
+    "mappedN": "{n} of {total} columns mapped."
   },
   "brands": {
     "new": "New brand"
