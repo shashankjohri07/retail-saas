@@ -5,7 +5,7 @@ import { amountInWords } from '@/lib/money-words';
 import { decimals, moneyFormat, showPercent } from '@/lib/money';
 import { pageContext } from '@/lib/page';
 import { getInvoiceForPrint } from '@/modules/selling';
-import { PrintAuto } from '../../../print-auto';
+import { PrintAuto } from '../../print-auto';
 
 /** Full tax-invoice print — Frappe/ERPNext-style layout with letter head,
  *  bill-to block, GST breakup, totals, amount in words, declaration and
