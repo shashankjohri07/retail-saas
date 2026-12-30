@@ -423,6 +423,91 @@ END $$;
 GRANT SELECT, INSERT, UPDATE, DELETE ON payments, payment_allocations TO app_user;
 GRANT SELECT, INSERT, UPDATE ON payment_counters TO app_user;
 
+-- Accounts (General Ledger). Double-entry bookkeeping lives here.
+-- Chart of Accounts: a hierarchy of groups (summarizers) and leaves (postable).
+CREATE TABLE IF NOT EXISTS accounts (
+  id uuid PRIMARY KEY, business_id uuid NOT NULL REFERENCES businesses,
+  code text NOT NULL, name text NOT NULL,
+  type text NOT NULL CHECK (type IN ('asset','liability','equity','income','expense')),
+  parent_id uuid,
+  is_group boolean NOT NULL DEFAULT false,
+  is_system boolean NOT NULL DEFAULT false,
+  disabled boolean NOT NULL DEFAULT false,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (business_id, id), UNIQUE (business_id, code),
+  FOREIGN KEY (business_id, parent_id) REFERENCES accounts (business_id, id));
+CREATE INDEX IF NOT EXISTS accounts_by_parent ON accounts (business_id, parent_id);
+
+-- Journal entries: one per transaction, debit total = credit total (enforced in app).
+CREATE TABLE IF NOT EXISTS journal_entry_counters (business_id uuid PRIMARY KEY REFERENCES businesses, last integer NOT NULL);
+CREATE TABLE IF NOT EXISTS journal_entries (
+  id uuid PRIMARY KEY, business_id uuid NOT NULL REFERENCES businesses,
+  number text NOT NULL,
+  status text NOT NULL DEFAULT 'submitted' CHECK (status IN ('submitted','cancelled')),
+  posting_date date NOT NULL DEFAULT current_date,
+  narration text,
+  -- Idempotency: one submitted entry per (ref_type, ref_id). A cancelled one lets a fresh one post.
+  ref_type text, ref_id uuid,
+  total_debit bigint NOT NULL DEFAULT 0 CHECK (total_debit >= 0),
+  total_credit bigint NOT NULL DEFAULT 0 CHECK (total_credit >= 0),
+  created_by text NOT NULL REFERENCES auth_user,
+  created_at timestamptz NOT NULL DEFAULT now(), cancelled_at timestamptz,
+  UNIQUE (business_id, id), UNIQUE (business_id, number),
+  CHECK (total_debit = total_credit));
+CREATE UNIQUE INDEX IF NOT EXISTS journal_entries_one_per_ref ON journal_entries (business_id, ref_type, ref_id) WHERE status = 'submitted' AND ref_type IS NOT NULL;
+CREATE INDEX IF NOT EXISTS journal_entries_by_date ON journal_entries (business_id, posting_date DESC);
+
+CREATE TABLE IF NOT EXISTS journal_lines (
+  id uuid PRIMARY KEY, business_id uuid NOT NULL, journal_entry_id uuid NOT NULL,
+  account_id uuid NOT NULL,
+  debit bigint NOT NULL DEFAULT 0 CHECK (debit >= 0),
+  credit bigint NOT NULL DEFAULT 0 CHECK (credit >= 0),
+  party_type text CHECK (party_type IS NULL OR party_type IN ('customer','supplier')), party_id uuid,
+  narration text,
+  CHECK ((debit = 0) <> (credit = 0)),
+  FOREIGN KEY (business_id, journal_entry_id) REFERENCES journal_entries (business_id, id) ON DELETE CASCADE,
+  FOREIGN KEY (business_id, account_id) REFERENCES accounts (business_id, id));
+CREATE INDEX IF NOT EXISTS journal_lines_of ON journal_lines (business_id, journal_entry_id);
+CREATE INDEX IF NOT EXISTS journal_lines_by_account ON journal_lines (business_id, account_id);
+CREATE INDEX IF NOT EXISTS journal_lines_by_party ON journal_lines (business_id, party_type, party_id) WHERE party_id IS NOT NULL;
+
+-- Submitted entries are immutable except cancellation.
+CREATE OR REPLACE FUNCTION keep_submitted_journal() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+  IF TG_OP = 'UPDATE' AND OLD.status = 'submitted' AND NEW.status = 'cancelled'
+    AND to_jsonb(NEW) - 'status' - 'cancelled_at' = to_jsonb(OLD) - 'status' - 'cancelled_at' THEN RETURN NEW; END IF;
+  IF TG_OP = 'DELETE' AND OLD.status = 'cancelled' THEN RETURN OLD; END IF;
+  RAISE EXCEPTION 'a submitted journal entry cannot be changed';
+END $$;
+CREATE OR REPLACE TRIGGER keep_submitted BEFORE UPDATE OR DELETE ON journal_entries FOR EACH ROW EXECUTE FUNCTION keep_submitted_journal();
+CREATE OR REPLACE FUNCTION keep_submitted_journal_lines() RETURNS trigger LANGUAGE plpgsql AS $$ DECLARE parent uuid; BEGIN
+  IF TG_OP = 'INSERT' THEN parent := NEW.journal_entry_id; ELSE parent := OLD.journal_entry_id; END IF;
+  IF EXISTS (SELECT 1 FROM journal_entries WHERE id = parent AND status = 'cancelled') THEN RAISE EXCEPTION 'a cancelled journal cannot be changed'; END IF;
+  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+  RETURN NEW;
+END $$;
+CREATE OR REPLACE TRIGGER keep_submitted BEFORE INSERT OR UPDATE OR DELETE ON journal_lines FOR EACH ROW EXECUTE FUNCTION keep_submitted_journal_lines();
+
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'accounts' AND policyname = 'tenant') THEN
+    ALTER TABLE accounts ENABLE ROW LEVEL SECURITY; ALTER TABLE accounts FORCE ROW LEVEL SECURITY;
+    EXECUTE 'CREATE POLICY tenant ON accounts TO app_user USING (business_id = current_business()) WITH CHECK (business_id = current_business())';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'journal_entries' AND policyname = 'tenant') THEN
+    ALTER TABLE journal_entries ENABLE ROW LEVEL SECURITY; ALTER TABLE journal_entries FORCE ROW LEVEL SECURITY;
+    EXECUTE 'CREATE POLICY tenant ON journal_entries TO app_user USING (business_id = current_business()) WITH CHECK (business_id = current_business())';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'journal_lines' AND policyname = 'tenant') THEN
+    ALTER TABLE journal_lines ENABLE ROW LEVEL SECURITY; ALTER TABLE journal_lines FORCE ROW LEVEL SECURITY;
+    EXECUTE 'CREATE POLICY tenant ON journal_lines TO app_user USING (business_id = current_business()) WITH CHECK (business_id = current_business())';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'journal_entry_counters' AND policyname = 'tenant') THEN
+    ALTER TABLE journal_entry_counters ENABLE ROW LEVEL SECURITY; ALTER TABLE journal_entry_counters FORCE ROW LEVEL SECURITY;
+    EXECUTE 'CREATE POLICY tenant ON journal_entry_counters TO app_user USING (business_id = current_business()) WITH CHECK (business_id = current_business())';
+  END IF;
+END $$;
+GRANT SELECT, INSERT, UPDATE, DELETE ON accounts, journal_entries, journal_lines TO app_user;
+GRANT SELECT, INSERT, UPDATE ON journal_entry_counters TO app_user;
+
 -- Extend stock move reasons for purchase receipt cancellation and sales returns.
 DO $$ BEGIN
   IF EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'stock_moves_reason_check')

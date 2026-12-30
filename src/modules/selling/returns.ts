@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { branches, customers, invoiceLines, invoices, items, returnCounters, salesReturnLines, salesReturns } from '@/db/schema';
+import { cancelJournal, postJournal, SYSTEM } from '@/modules/accounts';
 import { AppError } from '@/lib/errors';
 import { newId } from '@/lib/id';
 import { act, assertCan, type Actor, type Caller } from '@/modules/platform';
@@ -149,6 +150,18 @@ export const saveReturn = (caller: Caller, input: ReturnInput) =>
     const moves = outLines.filter((o) => o.item.isStockItem).map((o) => ({ branchId: invoice.branchId, itemId: o.item.id, qty: o.qty }));
     if (moves.length) await postMoves(actor, 'sale_return', { type: 'invoice', id: data.id }, moves);
 
+    // Dr Sales Returns (reduces income), Dr output tax reverse, Cr Debtors (reduces what customer owes).
+    await postJournal(actor, {
+      postingDate: new Date().toISOString().slice(0, 10),
+      narration: `Return ${number}`,
+      refType: 'return', refId: data.id,
+      lines: [
+        { accountCode: SYSTEM.SALES_RETURNS, debit: subtotal },
+        ...(tax > 0 ? [{ accountCode: SYSTEM.OUTPUT_TAX, debit: tax }] : []),
+        { accountCode: SYSTEM.DEBTORS, credit: total, partyType: invoice.customerId ? 'customer' : undefined, partyId: invoice.customerId ?? undefined },
+      ],
+    });
+
     await audit('invoice.return', 'invoice', data.id, undefined, { invoice: data.invoiceId, total, number });
     return { id: data.id, number };
   });
@@ -164,5 +177,6 @@ export const cancelReturn = (caller: Caller, id: string) =>
     // Reversal: goods leave the shelf again.
     const reversals = lineRows.filter((l) => l.isStockItem).map((l) => ({ branchId: row.branchId, itemId: l.itemId, qty: -Number(l.qty) }));
     if (reversals.length) await postMoves(actor, 'sale_return_cancel', { type: 'invoice', id }, reversals);
+    await cancelJournal(actor, 'return', id);
     await actor.audit('invoice.return_cancel', 'invoice', id, undefined, { invoice: row.invoiceId });
   });

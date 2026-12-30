@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { branches, businesses, customers, invoiceCounters, invoiceLines, invoices, items, stockMoves } from '@/db/schema';
 import { AppError } from '@/lib/errors';
 import { newId } from '@/lib/id';
+import { cancelJournal, postJournal, SYSTEM } from '@/modules/accounts';
 import { act, assertCan, type Actor, type Caller } from '@/modules/platform';
 import { postMoves } from '@/modules/stock/moves';
 import { billTotals } from './totals';
@@ -153,6 +154,18 @@ export const saveInvoice = (caller: Caller, input: InvoiceInput, submit: boolean
       // Post stock moves for items that maintain stock (negative qty = outbound sale).
       const moves = full.filter((l) => l.item.isStockItem).map((l) => ({ branchId: branch.id, itemId: l.item.id, qty: -l.qty }));
       await postMoves(actor, 'sale', { type: 'invoice', id }, moves);
+
+      // Post accounting entry: Dr Debtors, Cr Sales, Cr GST Output. If no customer, bill-to-cash model.
+      await postJournal(actor, {
+        postingDate: new Date().toISOString().slice(0, 10),
+        narration: `Sale ${(issued as { number?: string }).number ?? ''}`.trim(),
+        refType: 'invoice', refId: id,
+        lines: [
+          { accountCode: bill.customerId ? SYSTEM.DEBTORS : SYSTEM.CASH, debit: totals.total, partyType: bill.customerId ? 'customer' : undefined, partyId: bill.customerId ?? undefined },
+          ...(totals.tax > 0 ? [{ accountCode: SYSTEM.OUTPUT_TAX, credit: totals.tax }] : []),
+          { accountCode: SYSTEM.SALES, credit: totals.total - totals.tax },
+        ],
+      });
     }
     const { subtotal, lineDiscount, billDiscount, tax, total } = totals;
     await tx.update(invoices).set({ ...bill, subtotal, lineDiscount, billDiscount, tax, total, ...issued }).where(eq(invoices.id, id));
@@ -173,6 +186,7 @@ export const cancelInvoice = (caller: Caller, id: string) =>
       .from(invoiceLines).innerJoin(items, eq(items.id, invoiceLines.itemId)).where(eq(invoiceLines.invoiceId, id));
     const reversals = lineRows.filter((l) => l.isStockItem).map((l) => ({ branchId: invoice.branchId, itemId: l.itemId, qty: Number(l.qty) }));
     await postMoves(actor, 'sale_cancel', { type: 'invoice', id }, reversals);
+    await cancelJournal(actor, 'invoice', id);
     await actor.audit('invoice.cancel', 'invoice', id);
   });
 

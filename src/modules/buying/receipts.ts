@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { branches, businesses, items, purchaseReceiptCounters, purchaseReceiptLines, purchaseReceipts, suppliers } from '@/db/schema';
 import { AppError } from '@/lib/errors';
 import { newId } from '@/lib/id';
+import { cancelJournal, postJournal, SYSTEM } from '@/modules/accounts';
 import { act, assertCan, type Actor, type Caller } from '@/modules/platform';
 import { postMoves } from '@/modules/stock/moves';
 
@@ -118,6 +119,18 @@ export const saveReceipt = (caller: Caller, input: ReceiptInput, submit: boolean
       // Post stock moves for items that maintain stock (positive qty = goods received).
       const moves = full.filter((l) => l.item.isStockItem).map((l) => ({ branchId: branch.id, itemId: l.item.id, qty: l.qty }));
       await postMoves(actor, 'receive', { type: 'receipt', id }, moves);
+
+      // Dr Purchases + Dr GST Input, Cr Creditors.
+      await postJournal(actor, {
+        postingDate: new Date().toISOString().slice(0, 10),
+        narration: `Purchase ${(issued as { number?: string }).number ?? ''}`.trim(),
+        refType: 'receipt', refId: id,
+        lines: [
+          { accountCode: SYSTEM.PURCHASES, debit: subtotal },
+          ...(taxTotal > 0 ? [{ accountCode: SYSTEM.INPUT_TAX, debit: taxTotal }] : []),
+          { accountCode: SYSTEM.CREDITORS, credit: grandTotal, partyType: 'supplier', partyId: supplier.id },
+        ],
+      });
     }
     await tx.update(purchaseReceipts).set({ branchId: branch.id, supplierId: supplier.id, subtotal, tax: taxTotal, total: grandTotal, ...issued }).where(eq(purchaseReceipts.id, id));
     if (created.length) await audit('receipt.create', 'receipt', id, undefined, { total: grandTotal });
@@ -138,6 +151,7 @@ export const cancelReceipt = (caller: Caller, id: string) =>
       .where(eq(purchaseReceiptLines.receiptId, id));
     const reversals = lineRows.filter((l) => l.isStockItem).map((l) => ({ branchId: receipt.branchId, itemId: l.itemId, qty: -Number(l.qty) }));
     await postMoves(actor, 'receive_cancel', { type: 'receipt', id }, reversals);
+    await cancelJournal(actor, 'receipt', id);
     await actor.audit('receipt.cancel', 'receipt', id);
   });
 

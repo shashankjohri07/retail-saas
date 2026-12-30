@@ -24,7 +24,7 @@ export async function Desk({ needsBusiness, children }: { needsBusiness?: boolea
   const extra: { label: string; href: string }[] = [];
   if (ctx) {
     const { can, modules } = ctx;
-    const link = (key: 'team' | 'roles' | 'permissions' | 'branches' | 'settings' | 'audit' | 'customers' | 'billing' | 'items' | 'suppliers' | 'receipts' | 'sales' | 'purchases' | 'lowStock' | 'payments' | 'outstanding' | 'returns', label: string, show: boolean, path = `/app/${key}`) => (show ? [{ key: key as never, label, href: path }] : []);
+    const link = (key: 'team' | 'roles' | 'permissions' | 'branches' | 'settings' | 'audit' | 'customers' | 'billing' | 'items' | 'suppliers' | 'receipts' | 'sales' | 'purchases' | 'lowStock' | 'payments' | 'outstanding' | 'returns' | 'chartOfAccounts' | 'trialBalance' | 'profitLoss' | 'balanceSheet', label: string, show: boolean, path = `/app/${key}`) => (show ? [{ key: key as never, label, href: path }] : []);
     groups.push(
       { title: t('nav.modules'), items: [{ key: 'home', label: t('nav.home'), href: '/app' }, ...(['accounts'] as const).filter((k) => modules[k]).map((key) => ({ key, label: t(`nav.${key}`) }))] },
       { title: t('nav.selling'), items: [...link('billing', t('nav.billing'), can('invoice.read')), ...link('returns', t('nav.returns'), can('invoice.return')), ...link('payments', t('nav.payments'), can('payment.read')), ...link('customers', t('nav.customers'), can('customer.read'))] },
@@ -36,6 +36,12 @@ export async function Desk({ needsBusiness, children }: { needsBusiness?: boolea
         ...link('lowStock', t('reports.lowStock'), can('item.read'), '/app/reports/low-stock'),
         ...link('outstanding', t('reports.outstanding'), can('payment.read'), '/app/reports/outstanding'),
       ] },
+      ...(can('account.read') ? [{ title: t('nav.accounts'), items: [
+        ...link('chartOfAccounts', t('accounts.chart'), can('account.read'), '/app/accounts'),
+        ...link('trialBalance', t('accounts.trialBalance'), can('account.read'), '/app/accounts/trial-balance'),
+        ...link('profitLoss', t('accounts.profitLoss'), can('account.read'), '/app/accounts/profit-loss'),
+        ...link('balanceSheet', t('accounts.balanceSheet'), can('account.read'), '/app/accounts/balance-sheet'),
+      ] }] : []),
       { title: t('nav.setup'), items: [
         ...link('team', t('nav.team'), can('user.read')), ...link('roles', t('nav.roles'), can('role.read')),
         ...link('permissions', t('nav.permissions'), can('role.read')), ...link('branches', t('nav.branches'), can('branch.read')),

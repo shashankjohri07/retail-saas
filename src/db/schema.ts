@@ -151,6 +151,37 @@ export const salesReturns = pgTable('sales_returns', {
   reason: text('reason'), createdBy: text('created_by').notNull(),
   createdAt: at('created_at').notNull().defaultNow(), cancelledAt: at('cancelled_at'),
 });
+export const accounts = pgTable('accounts', {
+  id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(),
+  code: text('code').notNull(), name: text('name').notNull(),
+  type: text('type').$type<'asset' | 'liability' | 'equity' | 'income' | 'expense'>().notNull(),
+  parentId: uuid('parent_id'),
+  isGroup: boolean('is_group').notNull().default(false),
+  isSystem: boolean('is_system').notNull().default(false),
+  disabled: boolean('disabled').notNull().default(false),
+  createdAt: at('created_at').notNull().defaultNow(),
+});
+export const journalEntryCounters = pgTable('journal_entry_counters', { businessId: uuid('business_id').primaryKey(), last: integer('last').notNull() });
+export const journalEntries = pgTable('journal_entries', {
+  id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(),
+  number: text('number').notNull(),
+  status: text('status').$type<'submitted' | 'cancelled'>().notNull().default('submitted'),
+  postingDate: text('posting_date').notNull(),
+  narration: text('narration'),
+  refType: text('ref_type'), refId: uuid('ref_id'),
+  totalDebit: money('total_debit'), totalCredit: money('total_credit'),
+  createdBy: text('created_by').notNull(),
+  createdAt: at('created_at').notNull().defaultNow(), cancelledAt: at('cancelled_at'),
+});
+export const journalLines = pgTable('journal_lines', {
+  id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(), journalEntryId: uuid('journal_entry_id').notNull(),
+  accountId: uuid('account_id').notNull(),
+  debit: bigint('debit', { mode: 'number' }).notNull().default(0),
+  credit: bigint('credit', { mode: 'number' }).notNull().default(0),
+  partyType: text('party_type').$type<'customer' | 'supplier'>(),
+  partyId: uuid('party_id'),
+  narration: text('narration'),
+});
 export const salesReturnLines = pgTable('sales_return_lines', {
   id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(), returnId: uuid('return_id').notNull(), position: integer('position').notNull(),
   invoiceLineId: uuid('invoice_line_id'), itemId: uuid('item_id').notNull(),

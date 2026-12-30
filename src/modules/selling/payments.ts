@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { branches, customers, invoices, paymentAllocations, paymentCounters, payments, suppliers } from '@/db/schema';
+import { cancelJournal, postJournal, SYSTEM } from '@/modules/accounts';
 import { AppError } from '@/lib/errors';
 import { newId } from '@/lib/id';
 import { act, assertCan, type Actor, type Caller } from '@/modules/platform';
@@ -177,17 +178,31 @@ export const savePayment = (caller: Caller, input: PaymentInput, submit: boolean
         id: newId(), businessId, paymentId: data.id, targetType: a.targetType, targetId: a.targetId, amount: a.amount,
       })));
     }
+    // Dr Cash/Bank, Cr Debtors on submit. Only customer payments post today.
+    if (submit) {
+      const cashSide = data.mode === 'cash' ? SYSTEM.CASH : SYSTEM.BANK;
+      await postJournal(actor, {
+        postingDate: data.receivedAt,
+        narration: `Payment ${number ?? ''} (${data.mode})`.trim(),
+        refType: 'payment', refId: data.id,
+        lines: [
+          { accountCode: cashSide, debit: data.amount },
+          { accountCode: SYSTEM.DEBTORS, credit: data.amount, partyType: 'customer', partyId: data.partyId },
+        ],
+      });
+    }
     await actor.audit(submit ? 'payment.submit' : 'payment.create', 'payment', data.id, undefined, { amount: data.amount, party: data.partyId });
     return { id: data.id, number };
   });
 
 export const cancelPayment = (caller: Caller, id: string) =>
-  act(caller, 'payment.cancel', async ({ tx, audit }) => {
-    const [row] = await tx.select().from(payments).where(eq(payments.id, id));
+  act(caller, 'payment.cancel', async (actor) => {
+    const [row] = await actor.tx.select().from(payments).where(eq(payments.id, id));
     if (!row) throw new AppError('notFound');
     if (row.status !== 'submitted') throw new AppError('invalid');
-    await tx.update(payments).set({ status: 'cancelled', cancelledAt: new Date() }).where(eq(payments.id, id));
-    await audit('payment.cancel', 'payment', id);
+    await actor.tx.update(payments).set({ status: 'cancelled', cancelledAt: new Date() }).where(eq(payments.id, id));
+    await cancelJournal(actor, 'payment', id);
+    await actor.audit('payment.cancel', 'payment', id);
   });
 
 export const deletePayment = (caller: Caller, id: string) =>
