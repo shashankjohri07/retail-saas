@@ -28,7 +28,7 @@ export default async function SalesReport({ searchParams }: { searchParams: Prom
   const totals = byDay.reduce((s, r) => ({ count: s.count + r.count, total: s.total + Number(r.total) }), { count: 0, total: 0 });
   return (
     <Page crumbs={[{ label: t('reports.title'), href: '/app' }, { label: t('reports.sales') }]} title={t('reports.sales')}>
-      <RangeForm from={from} to={to} path="/app/reports/sales" />
+      <RangeForm from={from} to={to} path="/app/reports/sales" labels={{ from: t('reports.from'), to: t('reports.to'), apply: t('ui.apply'), reset: t('ui.reset') }} />
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="panel p-4"><p className="text-xs text-neutral-500">{t('billing.total')}</p><p className="mt-1.5 text-xl font-semibold text-neutral-900">{money(totals.total)}</p></div>
         <div className="panel p-4"><p className="text-xs text-neutral-500">{t('reports.billsN', { n: totals.count })}</p><p className="mt-1.5 text-xl font-semibold text-neutral-900">{totals.count}</p></div>
@@ -50,13 +50,13 @@ export default async function SalesReport({ searchParams }: { searchParams: Prom
   );
 }
 
-function RangeForm({ from, to, path }: { from: string; to: string; path: string }) {
+function RangeForm({ from, to, path, labels }: { from: string; to: string; path: string; labels: { from: string; to: string; apply: string; reset: string } }) {
   return (
     <form className="flex flex-wrap items-end gap-3" method="get" action={path}>
-      <label className="text-xs text-neutral-500">From<input className="input !mt-0.5 !h-8" type="date" name="from" defaultValue={from} /></label>
-      <label className="text-xs text-neutral-500">To<input className="input !mt-0.5 !h-8" type="date" name="to" defaultValue={to} /></label>
-      <button className="btn !h-8">Apply</button>
-      <Link className="text-xs text-neutral-500 hover:text-neutral-900" href={path}>Reset</Link>
+      <label className="text-xs text-neutral-500">{labels.from}<input className="input !mt-0.5 !h-8" type="date" name="from" defaultValue={from} /></label>
+      <label className="text-xs text-neutral-500">{labels.to}<input className="input !mt-0.5 !h-8" type="date" name="to" defaultValue={to} /></label>
+      <button className="btn !h-8">{labels.apply}</button>
+      <Link className="btn-quiet !h-8" href={path}>{labels.reset}</Link>
     </form>
   );
 }

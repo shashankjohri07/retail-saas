@@ -30,10 +30,10 @@ export default async function PurchaseReport({ searchParams }: { searchParams: P
   return (
     <Page crumbs={[{ label: t('reports.title'), href: '/app' }, { label: t('reports.purchases') }]} title={t('reports.purchases')}>
       <form className="flex flex-wrap items-end gap-3" method="get" action="/app/reports/purchases">
-        <label className="text-xs text-neutral-500">From<input className="input !mt-0.5 !h-8" type="date" name="from" defaultValue={from} /></label>
-        <label className="text-xs text-neutral-500">To<input className="input !mt-0.5 !h-8" type="date" name="to" defaultValue={to} /></label>
-        <button className="btn !h-8">Apply</button>
-        <Link className="text-xs text-neutral-500 hover:text-neutral-900" href="/app/reports/purchases">Reset</Link>
+        <label className="text-xs text-neutral-500">{t('reports.from')}<input className="input !mt-0.5 !h-8" type="date" name="from" defaultValue={from} /></label>
+        <label className="text-xs text-neutral-500">{t('reports.to')}<input className="input !mt-0.5 !h-8" type="date" name="to" defaultValue={to} /></label>
+        <button className="btn !h-8">{t('ui.apply')}</button>
+        <Link className="btn-quiet !h-8" href="/app/reports/purchases">{t('ui.reset')}</Link>
       </form>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="panel p-4"><p className="text-xs text-neutral-500">{t('billing.total')}</p><p className="mt-1.5 text-xl font-semibold text-neutral-900">{money(totals.total)}</p></div>

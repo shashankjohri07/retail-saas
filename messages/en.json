@@ -273,6 +273,8 @@
     "newRole": "New role",
     "filterBy": "{column}",
     "clear": "Clear",
+    "apply": "Apply",
+    "reset": "Reset",
     "count": "{shown} of {total}",
     "loadMore": "Load more",
     "notSaved": "Not Saved",
@@ -539,7 +541,9 @@
     "byDay": "By day",
     "topItems": "Top items",
     "bySupplier": "By supplier",
-    "revenue": "Revenue"
+    "revenue": "Revenue",
+    "from": "From",
+    "to": "To"
   },
   "receipts": {
     "new": "New receipt",
