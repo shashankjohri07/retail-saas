@@ -16,7 +16,7 @@ import { STATUS_TONE } from '../billing/status';
 
 const PAYMENT_MODES = ['cash', 'card', 'upi', 'bank', 'cheque'] as const;
 
-type Party = { id: string; name: string };
+type Party = { id: string; name: string; phone?: string | null };
 type OpenBill = { id: string; number: string | null; submittedAt: Date | null; total: number; allocated: number; outstanding: number };
 type Mode = (typeof PAYMENT_MODES)[number];
 
@@ -26,9 +26,11 @@ export type Payment = {
   allocations: { targetType: 'invoice'; targetId: string; amount: number }[];
 };
 
-export function PaymentForm({ payment, isNew, branches, currency, locale, canSubmit, after }: {
+export function PaymentForm({ payment, isNew, branches, currency, locale, canSubmit, customerCatalog, after }: {
   payment: Payment; isNew?: boolean; branches: { id: string; name: string }[]; currency: string; locale: string;
-  canSubmit: boolean; after?: ReactNode;
+  canSubmit: boolean;
+  customerCatalog?: Party[];
+  after?: ReactNode;
 }) {
   const t = useTranslations();
   const router = useRouter();
@@ -126,9 +128,13 @@ export function PaymentForm({ payment, isNew, branches, currency, locale, canSub
                 {!readOnly && <button aria-label={t('billing.clearCustomer')} className="rounded p-1 hover:bg-neutral-100" onClick={() => edit(() => { setParty(null); setAllocations({}); })}><X size={14} /></button>}
               </div>
             ) : (
-              <Suggest<Party> label={t('payments.party')} icon={<UserSearch size={14} />} search={findCustomers}
+              <Suggest<Party> label={t('payments.party')} icon={<UserSearch size={14} />}
+                instant={!!customerCatalog}
+                search={customerCatalog
+                  ? async (q) => { const qs = q.toLowerCase(); return { items: customerCatalog.filter((p) => p.name.toLowerCase().includes(qs) || (p.phone ?? '').toLowerCase().includes(qs)).slice(0, 8) }; }
+                  : findCustomers}
                 onPick={(p) => edit(() => setParty(p))}
-                show={(p) => ({ title: p.name, detail: '' })} />
+                show={(p) => ({ title: p.name, detail: p.phone ?? '' })} />
             )}
             <p className="text-xs text-neutral-500">{t('payments.hints.party')}</p>
           </div>

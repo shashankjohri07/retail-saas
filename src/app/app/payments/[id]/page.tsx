@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { pageContext } from '@/lib/page';
-import { billingBranches, getPayment } from '@/modules/selling';
+import { billingBranches, customerCatalog, getPayment } from '@/modules/selling';
 import { PaymentForm } from '../payment-form';
 
 export default async function PaymentDetail({ params }: { params: Promise<{ id: string }> }) {
@@ -9,7 +9,7 @@ export default async function PaymentDetail({ params }: { params: Promise<{ id: 
   if (!can('payment.read')) return <p className="pt-6">{t('noAccess')}</p>;
   const row = await getPayment(caller, id);
   if (!row) notFound();
-  const branches = await billingBranches(caller);
+  const [branches, customers] = await Promise.all([billingBranches(caller), customerCatalog(caller)]);
   return (
     <PaymentForm
       payment={{
@@ -21,6 +21,7 @@ export default async function PaymentDetail({ params }: { params: Promise<{ id: 
         allocations: row.allocations.filter((a) => a.targetType === 'invoice').map((a) => ({ targetType: 'invoice', targetId: a.targetId, amount: a.amount })),
       }}
       branches={branches} currency={business.currency} locale={business.locale}
-      canSubmit={can('payment.submit') || can('payment.cancel')} />
+      canSubmit={can('payment.submit') || can('payment.cancel')}
+      customerCatalog={customers.map((c) => ({ id: c.id, name: c.name, phone: c.phone ?? null }))} />
   );
 }
