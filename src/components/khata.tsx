@@ -25,7 +25,7 @@ export async function Khata({ customerId }: { customerId: string }) {
       </div>
       <PayProgress done={paid + returned} total={billed} label={t('payments.cleared', { paid: money(paid), billed: money(billed - returned) })} />
       <div className="max-h-80 overflow-auto">
-        <table className="w-full tabular-nums">
+        <table className="cards w-full tabular-nums">
           <thead className="text-xs text-neutral-500"><tr className="[&>th]:py-1 [&>th]:font-normal">
             <th className="text-start">{t('payments.date')}</th><th className="text-start">{t('payments.number')}</th>
             <th className="text-end">{t('payments.gave')}</th><th className="text-end">{t('payments.got')}</th><th className="text-end">{t('payments.balance')}</th>
@@ -33,11 +33,11 @@ export async function Khata({ customerId }: { customerId: string }) {
           <tbody>
             {[...entries].reverse().map((e) => (
               <tr key={`${e.kind}-${e.id}`} className="border-t border-neutral-100 [&>td]:py-1.5">
-                <td>{date.format(e.at)}</td>
-                <td><Link className="link" href={`${PATH[e.kind]}/${e.id}`}>{e.number}</Link></td>
-                <td className="text-end">{e.kind === 'bill' ? money(e.amount) : ''}</td>
-                <td className="text-end">{e.kind === 'bill' ? '' : money(e.amount)}</td>
-                <td className="text-end">{money(e.balance)}</td>
+                <td data-label={t('payments.date')}>{date.format(e.at)}</td>
+                <td data-label={t('payments.number')}><Link className="link" href={`${PATH[e.kind]}/${e.id}`}>{e.number}</Link></td>
+                <td data-label={t('payments.gave')} className="text-end">{e.kind === 'bill' ? money(e.amount) : ''}</td>
+                <td data-label={t('payments.got')} className="text-end">{e.kind === 'bill' ? '' : money(e.amount)}</td>
+                <td data-label={t('payments.balance')} className="text-end">{money(e.balance)}</td>
               </tr>
             ))}
           </tbody>

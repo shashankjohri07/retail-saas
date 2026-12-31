@@ -1,3 +1,4 @@
+import { dayFormat } from '@/lib/day';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
@@ -31,12 +32,12 @@ export default async function SalesReport({ searchParams }: { searchParams: Prom
       <RangeForm from={from} to={to} path="/app/reports/sales" labels={{ from: t('reports.from'), to: t('reports.to'), apply: t('ui.apply'), reset: t('ui.reset') }} />
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="panel p-4"><p className="text-xs text-neutral-500">{t('billing.total')}</p><p className="mt-1.5 text-xl font-semibold text-neutral-900">{money(totals.total)}</p></div>
-        <div className="panel p-4"><p className="text-xs text-neutral-500">{t('reports.billsN', { n: totals.count })}</p><p className="mt-1.5 text-xl font-semibold text-neutral-900">{totals.count}</p></div>
+        <div className="panel p-4"><p className="text-xs text-neutral-500">{t('reports.bills')}</p><p className="mt-1.5 text-xl font-semibold text-neutral-900">{totals.count}</p></div>
       </div>
       <section>
         <h2 className="mb-2 !text-base">{t('reports.byDay')}</h2>
-        <ListView columns={[t('billing.date'), t('reports.billsN', { n: 0 }).replace(/\d+\s?/, '').trim() || t('billing.number'), t('billing.total')]}
-          rows={byDay.map((r) => ({ key: r.day, cells: [{ text: r.day }, { text: String(r.count), sort: String(r.count), align: 'end' as const }, { text: money(Number(r.total)), sort: String(r.total), align: 'end' as const }] }))} />
+        <ListView columns={[t('billing.date'), t('reports.bills'), t('billing.total')]}
+          rows={byDay.map((r) => ({ key: r.day, cells: [{ text: dayFormat(business.locale)(r.day), sort: r.day }, { text: String(r.count), sort: String(r.count), align: 'end' as const }, { text: money(Number(r.total)), sort: String(r.total), align: 'end' as const }] }))} />
       </section>
       <section>
         <h2 className="mb-2 !text-base">{t('reports.topItems')}</h2>

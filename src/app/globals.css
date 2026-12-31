@@ -48,5 +48,22 @@ html.dark {
   .menu-item { @apply flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-[13px] text-neutral-800 hover:bg-neutral-100; }
 }
 
+/* On a phone a table with `cards` shows each row as a block of "label  value" lines, so nothing scrolls sideways. */
+@media (max-width: 39.99rem) {
+  table.cards, table.cards tbody, table.cards tr { display: block; min-width: 0; }
+  table.cards thead, table.cards td:empty { display: none; }
+  table.cards tr { padding: 0.5rem 0; }
+  table.cards td { display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem; width: auto; height: auto; padding: 0.125rem 0.5rem; text-align: end; }
+  table.cards td:not([data-label]) { justify-content: flex-start; text-align: start; }
+  table.cards td[colspan] { justify-content: center; }
+  table.cards td[data-label]::before { content: attr(data-label); font-weight: 400; color: var(--color-neutral-500); text-align: start; }
+}
+
+/* Fingers need bigger targets, and iOS zooms into inputs with type under 16px. */
+@media (pointer: coarse) {
+  .input, .btn, .btn-quiet, .btn-danger { min-height: 2.25rem; }
+  .input { font-size: 16px; }
+}
+
 /* .btn primary inverts to a light pill in dark mode; its bg-neutral-900 → #fafafa and text-white → #0a0a0a via the overrides above.
    That's intentional: primary stays the highest-contrast surface against the page in both themes. */

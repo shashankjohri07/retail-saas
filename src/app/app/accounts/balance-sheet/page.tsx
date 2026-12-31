@@ -20,7 +20,7 @@ export default async function BalanceSheet({ searchParams }: { searchParams: Pro
       <table className="w-full text-sm">
         <tbody>
           {rows.map((r) => (
-            <tr key={r.code}><td className="py-1">{r.code} {r.name}</td><td className="py-1 text-end font-mono">{money(r.balance)}</td></tr>
+            <tr key={r.code || r.name}><td className="py-1">{r.code} {r.name}</td><td className="py-1 text-end font-mono">{money(r.balance)}</td></tr>
           ))}
           <tr className="border-t border-neutral-200 font-medium"><td className="pt-2">Total</td><td className="pt-2 text-end font-mono">{money(total)}</td></tr>
         </tbody>

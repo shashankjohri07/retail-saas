@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { branches, customers, invoiceLines, invoices, items, returnCounters, salesReturnLines, salesReturns } from '@/db/schema';
+import { branches, customers, invoiceLines, invoices, items, returnCounters, salesReturnLines, salesReturns, stockMoves } from '@/db/schema';
 import { cancelJournal, postJournal, SYSTEM } from '@/modules/accounts';
 import { AppError } from '@/lib/errors';
 import { newId } from '@/lib/id';
@@ -147,7 +147,11 @@ export const saveReturn = (caller: Caller, input: ReturnInput) =>
     })));
 
     // Positive stock moves: goods come back onto the branch's shelf.
-    const moves = outLines.filter((o) => o.item.isStockItem).map((o) => ({ branchId: invoice.branchId, itemId: o.item.id, qty: o.qty }));
+    // They come back at what they cost when they left.
+    const sold = await tx.select({ itemId: stockMoves.itemId, cost: stockMoves.costPerUnit }).from(stockMoves)
+      .where(and(eq(stockMoves.refType, 'invoice'), eq(stockMoves.refId, data.invoiceId), eq(stockMoves.reason, 'sale')));
+    const costOf = new Map(sold.map((m) => [m.itemId, m.cost ?? 0]));
+    const moves = outLines.filter((o) => o.item.isStockItem).map((o) => ({ branchId: invoice.branchId, itemId: o.item.id, qty: o.qty, costPerUnit: costOf.get(o.item.id) }));
     if (moves.length) await postMoves(actor, 'sale_return', { type: 'invoice', id: data.id }, moves);
 
     // Dr Sales Returns (reduces income), Dr output tax reverse, Cr Debtors (reduces what customer owes).

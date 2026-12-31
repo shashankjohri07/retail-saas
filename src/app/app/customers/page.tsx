@@ -16,7 +16,7 @@ export default async function Customers() {
         {can('customer.create') && <Link className="btn" href="/app/customers/new">+ {t('ui.newCustomer')}</Link>}
       </>
     }>
-      <ListView
+      <ListView add={can('customer.create') ? { label: t('ui.newCustomer'), href: '/app/customers/new' } : undefined}
         filterBy={1}
         columns={[t('fields.customerName'), t('fields.status'), t('fields.type'), t('fields.phone'), t('auth.email')]}
         rows={rows.map((c) => {

@@ -1,3 +1,4 @@
+import { dayFormat } from '@/lib/day';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
@@ -42,7 +43,7 @@ export default async function PurchaseReport({ searchParams }: { searchParams: P
       <section>
         <h2 className="mb-2 !text-base">{t('reports.byDay')}</h2>
         <ListView columns={[t('billing.date'), t('receipts.number'), t('billing.total')]}
-          rows={byDay.map((r) => ({ key: r.day, cells: [{ text: r.day }, { text: String(r.count), sort: String(r.count), align: 'end' as const }, { text: money(Number(r.total)), sort: String(r.total), align: 'end' as const }] }))} />
+          rows={byDay.map((r) => ({ key: r.day, cells: [{ text: dayFormat(business.locale)(r.day), sort: r.day }, { text: String(r.count), sort: String(r.count), align: 'end' as const }, { text: money(Number(r.total)), sort: String(r.total), align: 'end' as const }] }))} />
       </section>
       <section>
         <h2 className="mb-2 !text-base">{t('reports.bySupplier')}</h2>

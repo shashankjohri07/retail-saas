@@ -46,7 +46,7 @@ export function PermissionManager({ roles, readOnly }: { roles: Role[]; readOnly
 
           {/* The permission grid: one row per role, one column per applicable action. */}
           <div className="mt-3 overflow-x-auto rounded-lg border border-neutral-200">
-            <table className="w-full min-w-[520px]">
+            <table className="cards w-full sm:min-w-[520px]">
               <thead>
                 <tr className="border-b border-neutral-200 bg-neutral-50 text-xs text-neutral-500">
                   <th className="px-3 py-2 text-start font-normal">{t('fields.role')}</th>
@@ -63,7 +63,7 @@ export function PermissionManager({ roles, readOnly }: { roles: Role[]; readOnly
                       const p = `${type}.${a}` as Permission;
                       const label = `${r.name} · ${t(`recordTypes.${type}`)} · ${t(`permissionActions.${a}`)}`;
                       return (
-                        <td key={a} className="px-2 text-center sm:px-3">
+                        <td key={a} data-label={t(`permissionActions.${a}`)} className="px-2 text-center sm:px-3">
                           <input type="checkbox" className="size-4 accent-neutral-900" aria-label={label}
                             disabled={readOnly || pending}
                             checked={r.permissions.includes(p)}

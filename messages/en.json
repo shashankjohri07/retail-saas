@@ -45,7 +45,8 @@
     "leads": "Leads",
     "quotations": "Quotations",
     "salesOrders": "Sales orders",
-    "expenses": "Expenses"
+    "expenses": "Expenses",
+    "khata": "Udhaar khata"
   },
   "gst": {
     "downloadJson": "Download JSON",
@@ -763,6 +764,7 @@
     "thisWeek": "This week",
     "thisMonth": "This month",
     "drafts": "Draft bills",
+    "bills": "Bills",
     "billsN": "{n, plural, =0 {No bills} =1 {# bill} other {# bills}}",
     "receiptsN": "{n, plural, =0 {No receipts} =1 {# receipt} other {# receipts}}",
     "byDay": "By day",
@@ -771,7 +773,7 @@
     "revenue": "Revenue",
     "from": "From",
     "to": "To",
-    "outstanding": "Outstanding",
+    "outstanding": "Udhaar khata",
     "stockValuation": "Stock valuation",
     "stockValuationEmpty": "No stock on hand across any branch.",
     "stockLedger": "Stock ledger",
@@ -782,7 +784,9 @@
     "runningValue": "Running value",
     "when": "When",
     "reason": "Reason",
-    "payables": "Supplier dues"
+    "payables": "Supplier dues",
+    "received": "Received today",
+    "udhaar": "Total udhaar"
   },
   "pos": {
     "title": "Fast billing",

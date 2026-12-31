@@ -14,7 +14,7 @@ export default async function Leads() {
     <Page crumbs={[{ label: t('nav.crm') }, { label: t('nav.leads') }]} title={t('nav.leads')}
       actions={can('lead.create') && <Link className="btn" href="/app/leads/new">+ {t('crm.newLead')}</Link>}>
       {!rows.length ? <p className="py-16 text-center text-neutral-500">{t('crm.emptyLeads')}</p> : (
-        <ListView filterBy={1}
+        <ListView add={can('lead.create') ? { label: t('crm.newLead'), href: '/app/leads/new' } : undefined} filterBy={1}
           columns={[t('crm.leadName'), t('crm.stage'), t('crm.company'), t('fields.phone'), t('crm.source')]}
           rows={rows.map((l) => {
             const status = t(`crm.status.${l.status}`);

@@ -1,3 +1,4 @@
+import { dayFormat } from '@/lib/day';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { ListView } from '@/components/list-view';
@@ -18,7 +19,7 @@ export default async function Expenses() {
     <Page crumbs={[{ label: t('nav.accounts') }, { label: t('nav.expenses') }]} title={t('nav.expenses')}
       actions={can('expense.create') && <Link className="btn" href="/app/expenses/new">+ {t('expenses.new')}</Link>}>
       <div className="panel max-w-xs p-4"><p className="text-xs text-neutral-500">{t('expenses.thisMonth')}</p><p className="mt-1.5 text-xl font-semibold text-neutral-900">{money(thisMonth)}</p></div>
-      <ListView
+      <ListView add={can('expense.create') ? { label: t('expenses.new'), href: '/app/expenses/new' } : undefined}
         filterBy={2}
         columns={[t('payments.number'), t('fields.status'), t('expenses.category'), t('expenses.paidTo'), t('payments.date'), t('payments.amount')]}
         rows={rows.map((r) => {
@@ -30,7 +31,7 @@ export default async function Expenses() {
               { text: status, node: <Indicator tone={statusTone(r.status)}>{status}</Indicator> },
               { text: r.category },
               { text: r.paidTo ?? '' },
-              { text: r.spentOn },
+              { text: dayFormat(business.locale)(r.spentOn), sort: r.spentOn },
               { text: money(r.amount), sort: String(r.amount), align: 'end' as const },
             ],
           };

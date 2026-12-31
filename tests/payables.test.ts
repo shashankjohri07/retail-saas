@@ -120,3 +120,15 @@ describe('expenses', () => {
     expect(await files.listFiles(s.a, 'expense', id)).toHaveLength(1);
   });
 });
+
+describe('unsold stock', () => {
+  it('is not counted as a cost until it is sold, and the balance sheet still agrees', async () => {
+    const s = await shop();
+    await receive(s, 30000);
+    const pl = await accounts.profitAndLoss(s.a, today, today);
+    expect(pl.netProfit).toBe(0);
+    const sheet = await accounts.balanceSheet(s.a, today);
+    expect(sheet.asset.find((r) => r.name === 'Stock in hand')!.balance).toBe(30000);
+    expect(sheet.difference).toBe(0);
+  });
+});

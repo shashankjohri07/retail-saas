@@ -1,3 +1,4 @@
+import { dayFormat } from '@/lib/day';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { PayProgress } from '@/components/pay-progress';
@@ -28,7 +29,7 @@ export async function BillPayments({ invoiceId }: { invoiceId: string }) {
       </div>
       <PayProgress done={found.total - found.due} total={found.total} label={t(found.due ? 'payments.partly' : 'payments.full')} />
       {found.payments.length > 0 && (
-        <table className="w-full tabular-nums">
+        <table className="cards w-full tabular-nums">
           <thead className="text-xs text-neutral-500"><tr className="[&>th]:py-1 [&>th]:font-normal">
             <th className="text-start">{t('payments.date')}</th><th className="text-start">{t('payments.number')}</th><th className="text-start">{t('payments.mode')}</th>
             <th className="text-end">{t('payments.amount')}</th><th className="text-end">{t('payments.due')}</th>
@@ -38,11 +39,11 @@ export async function BillPayments({ invoiceId }: { invoiceId: string }) {
               left -= p.amount;
               return (
                 <tr key={p.id} className="border-t border-neutral-100 [&>td]:py-1.5">
-                  <td>{p.date}</td>
-                  <td><Link className="link" href={`/app/payments/${p.id}`}>{p.number}</Link></td>
-                  <td>{(p.parts ?? [{ mode: p.mode, amount: p.amount }]).map((x) => (p.parts ? `${t(`payments.modes.${x.mode}`)} ${money(x.amount)}` : t(`payments.modes.${x.mode}`))).join(' + ')}</td>
-                  <td className="text-end">{money(p.amount)}</td>
-                  <td className="text-end">{money(Math.max(0, left))}</td>
+                  <td data-label={t('payments.date')}>{dayFormat(business.locale)(p.date)}</td>
+                  <td data-label={t('payments.number')}><Link className="link" href={`/app/payments/${p.id}`}>{p.number}</Link></td>
+                  <td data-label={t('payments.mode')}>{(p.parts ?? [{ mode: p.mode, amount: p.amount }]).map((x) => (p.parts ? `${t(`payments.modes.${x.mode}`)} ${money(x.amount)}` : t(`payments.modes.${x.mode}`))).join(' + ')}</td>
+                  <td data-label={t('payments.amount')} className="text-end">{money(p.amount)}</td>
+                  <td data-label={t('payments.due')} className="text-end">{money(Math.max(0, left))}</td>
                 </tr>
               );
             })}

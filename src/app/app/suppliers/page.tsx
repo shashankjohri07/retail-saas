@@ -18,7 +18,7 @@ export default async function Suppliers() {
         {can('supplier.create') && <Link className="btn" href="/app/suppliers/new">+ {t('ui.newSupplier')}</Link>}
       </>
     }>
-      <ListView
+      <ListView add={can('supplier.create') ? { label: t('ui.newSupplier'), href: '/app/suppliers/new' } : undefined}
         filterBy={1}
         columns={[t('fields.supplierName'), t('fields.status'), t('fields.type'), t('fields.phone'), t('auth.email')]}
         rows={rows.map((s) => {

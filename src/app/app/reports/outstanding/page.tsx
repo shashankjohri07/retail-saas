@@ -1,3 +1,4 @@
+import { dayFormat } from '@/lib/day';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { ListView } from '@/components/list-view';
@@ -15,11 +16,10 @@ export default async function OutstandingReport() {
   return (
     <Page crumbs={[{ label: t('reports.title'), href: '/app' }, { label: t('reports.outstanding') }]} title={t('reports.outstanding')}>
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="panel p-4"><p className="text-xs text-neutral-500">{t('reports.outstanding')}</p><p className="mt-1.5 text-xl font-semibold text-neutral-900">{money(total)}</p></div>
+        <div className="panel p-4"><p className="text-xs text-neutral-500">{t('reports.udhaar')}</p><p className="mt-1.5 text-xl font-semibold text-neutral-900">{money(total)}</p></div>
         <div className="panel p-4"><p className="text-xs text-neutral-500">{t('nav.customers')}</p><p className="mt-1.5 text-xl font-semibold text-neutral-900">{rows.length}</p></div>
       </div>
       <ListView
-        filterBy={0}
         columns={[t('nav.customers'), t('payments.billed'), t('payments.paid'), t('payments.outstanding'), t('payments.lastBill')]}
         rows={rows.map((r) => ({
           key: r.customerId,
@@ -28,7 +28,7 @@ export default async function OutstandingReport() {
             { text: money(Number(r.billed)), sort: String(r.billed), align: 'end' as const },
             { text: money(Number(r.paid)), sort: String(r.paid), align: 'end' as const },
             { text: money(Number(r.outstanding)), sort: String(r.outstanding), align: 'end' as const },
-            { text: r.lastBill ? new Date(r.lastBill).toISOString().slice(0, 10) : '' },
+            { text: r.lastBill ? dayFormat(business.locale)(new Date(r.lastBill).toISOString()) : '', sort: r.lastBill ? new Date(r.lastBill).toISOString() : '' },
           ],
         }))}
       />

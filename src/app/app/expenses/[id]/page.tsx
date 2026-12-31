@@ -1,3 +1,4 @@
+import { dayFormat } from '@/lib/day';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { cancelExpense } from '@/app/actions';
@@ -17,7 +18,7 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
   if (!e) notFound();
   const money = moneyFormat(e.currency, (await pageContext()).business.locale);
   const fields = [
-    [t('expenses.category'), e.category], [t('payments.amount'), money(e.amount)], [t('expenses.spentOn'), e.spentOn],
+    [t('expenses.category'), e.category], [t('payments.amount'), money(e.amount)], [t('expenses.spentOn'), dayFormat((await pageContext()).business.locale)(e.spentOn)],
     [t('payments.mode'), t(`payments.modes.${e.mode}`)], [t('expenses.paidTo'), e.paidTo], [t('payments.reference'), e.reference],
     [t('fields.branch'), e.branch], [t('payments.notes'), e.notes],
   ];

@@ -1,7 +1,7 @@
 'use client';
 
 import {
-  BarChart3, BookOpen, ClipboardList, FileSignature, Target, Boxes, CheckCheck, CircleDollarSign, CornerUpLeft, FileText, Mail, Paperclip, Printer, ReceiptText, Scale, ScanBarcode, ScrollText, Tags, Contact, KeyRound, Briefcase, Building2, Check, HandCoins, History, House, LogOut, Menu, PackageSearch, Search, Settings, ShieldCheck, ShoppingCart, Store, TrendingDown, Truck, User, Users,
+  BarChart3, BookOpen, ClipboardList, FileSignature, Target, Boxes, CheckCheck, CircleDollarSign, CornerUpLeft, FileText, Mail, Paperclip, Printer, ReceiptText, Scale, ScanBarcode, ScrollText, Tags, Contact, KeyRound, Briefcase, Building2, Check, ChevronRight, HandCoins, History, House, LogOut, Menu, PackageSearch, Search, Settings, ShieldCheck, ShoppingCart, Store, TrendingDown, Truck, User, Users,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -15,7 +15,7 @@ import { ThemeToggle } from './theme-toggle';
 
 const ICONS = { home: House, team: Users, roles: ShieldCheck, branches: Building2, settings: Settings, audit: History, stock: Boxes, buying: Truck, selling: ShoppingCart, accounts: BookOpen, account: User, businesses: Briefcase, customers: Contact, suppliers: Contact, receipts: Truck, permissions: KeyRound, billing: ReceiptText, items: Tags, sales: BarChart3, purchases: PackageSearch, lowStock: TrendingDown, reports: BarChart3, emailQueue: Mail, payments: HandCoins, outstanding: CircleDollarSign, returns: CornerUpLeft, chartOfAccounts: BookOpen, trialBalance: BarChart3, profitLoss: BarChart3, balanceSheet: BarChart3, approvals: CheckCheck, gstr1: BarChart3, gstr3b: BarChart3, pos: ScanBarcode, printFormats: Printer, files: Paperclip, stockValuation: Scale, stockLedger: ScrollText, leads: Target, quotations: FileSignature, salesOrders: ClipboardList, approvalRules: CheckCheck, expenses: HandCoins, payables: CircleDollarSign };
 
-export type NavGroup = { title: string; items: { key: keyof typeof ICONS; label: string; href?: string }[] };
+export type NavGroup = { title: string; folded?: boolean; items: { key: keyof typeof ICONS; label: string; href?: string }[] };
 
 export function Shell({ user, businesses, current, groups, extra, bell, children }: {
   user: { name: string; email: string }; businesses: { id: string; name: string }[]; current?: string;
@@ -27,12 +27,19 @@ export function Shell({ user, businesses, current, groups, extra, bell, children
   const [sidebar, setSidebar] = useState(true);
   const [drawer, setDrawer] = useState(false);
   useEffect(() => setDrawer(false), [path]);
-  const active = (href: string) => (href === '/app' ? path === href : path.startsWith(href));
+  // The longest menu link that the path starts with, so /app/accounts is not lit on the pages under it.
+  const here = groups.flatMap((g) => g.items).flatMap((i) => (i.href && (path === i.href || (i.href !== '/app' && path.startsWith(`${i.href}/`))) ? [i.href] : []))
+    .sort((a, b) => b.length - a.length)[0];
+  const active = (href: string) => href === here;
   const pages = [...groups.flatMap((g) => g.items).flatMap((i) => (i.href ? [{ label: i.label, href: i.href }] : [])), ...extra];
 
   const nav = groups.map((group) => (
     <nav key={group.title} aria-label={group.title} className="mb-4">
-      <p className="px-2 py-1 text-[11px] font-medium text-neutral-400">{group.title}</p>
+      {/* Long, less used groups start closed; the one holding this page is always open. */}
+      <details className="group" open={!group.folded || group.items.some((i) => i.href && active(i.href))}>
+      <summary className="flex list-none items-center justify-between rounded-lg px-2 py-1 text-[11px] font-medium text-neutral-400 hover:bg-neutral-50 [&::-webkit-details-marker]:hidden">
+        {group.title}<ChevronRight size={12} className="transition-transform group-open:rotate-90" aria-hidden />
+      </summary>
       {group.items.map((item) => {
         const Icon = ICONS[item.key] ?? FileText;
         return item.href ? (
@@ -46,6 +53,7 @@ export function Shell({ user, businesses, current, groups, extra, bell, children
           </span>
         );
       })}
+      </details>
     </nav>
   ));
 

@@ -1,3 +1,4 @@
+import { dayFormat } from '@/lib/day';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { ListView } from '@/components/list-view';
@@ -18,7 +19,7 @@ export default async function Payments() {
         {modules.buying && can('supplier.read') && <Link className="btn-quiet" href="/app/payments/new?type=supplier">{t('payments.paySupplier')}</Link>}
         <Link className="btn" href="/app/payments/new">+ {t('payments.new')}</Link>
       </>}>
-      <ListView
+      <ListView add={{ label: t('payments.new'), href: '/app/payments/new' }}
         filterBy={2}
         columns={[t('payments.number'), t('fields.status'), t('payments.who'), t('payments.direction'), t('payments.mode'), t('payments.date'), t('payments.amount')]}
         rows={rows.map((r) => {
@@ -32,7 +33,7 @@ export default async function Payments() {
               { text: r.party ?? t('billing.walkIn') },
               { text: t(r.partyType === 'supplier' ? 'payments.out' : 'payments.in') },
               { text: t(`payments.modes.${r.mode}`) },
-              { text: r.receivedAt },
+              { text: dayFormat(business.locale)(r.receivedAt), sort: r.receivedAt },
               { text: money(Number(r.amount)), sort: String(r.amount) },
             ],
           };

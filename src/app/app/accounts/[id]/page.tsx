@@ -1,3 +1,4 @@
+import { dayFormat } from '@/lib/day';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
@@ -47,7 +48,7 @@ export default async function LedgerPage({ params, searchParams }: { params: Pro
           rows={withRunning.map((r) => ({
             key: r.id,
             cells: [
-              { text: r.postingDate },
+              { text: dayFormat(business.locale)(r.postingDate), sort: r.postingDate },
               { text: r.number, node: <Link className="link" href={r.refType === 'invoice' ? `/app/billing/${r.refId}` : r.refType === 'payment' ? `/app/payments/${r.refId}` : r.refType === 'receipt' ? `/app/receipts/${r.refId}` : r.refType === 'return' ? `/app/returns/${r.refId}` : '#'}>{r.number}</Link> },
               { text: Number(r.debit) ? money(Number(r.debit)) : '', sort: String(r.debit) },
               { text: Number(r.credit) ? money(Number(r.credit)) : '', sort: String(r.credit) },

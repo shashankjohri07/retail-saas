@@ -15,7 +15,7 @@ export default async function Receipts() {
   const rows = await listReceipts(caller);
   return (
     <Page crumbs={[{ label: t('nav.buying') }, { label: t('nav.receipts') }]} title={t('nav.receipts')} actions={can('receipt.create') && <Link className="btn" href="/app/receipts/new">+ {t('receipts.new')}</Link>}>
-      <ListView
+      <ListView add={can('receipt.create') ? { label: t('receipts.new'), href: '/app/receipts/new' } : undefined}
         filterBy={1}
         columns={[t('receipts.number'), t('fields.status'), t('receipts.supplier'), t('billing.branch'), t('billing.date'), t('billing.total')]}
         rows={rows.map((r) => {

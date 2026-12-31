@@ -19,7 +19,7 @@ export default async function Items() {
         {can('item.create') && <Link className="btn" href="/app/items/new">+ {t('items.new')}</Link>}
       </>
     }>
-      <ListView
+      <ListView add={can('item.create') ? { label: t('items.new'), href: '/app/items/new' } : undefined}
         filterBy={1}
         columns={[t('items.name'), t('fields.status'), t('items.sku'), t('items.barcode'), t('items.rate'), t('items.taxRate')]}
         rows={rows.map((i) => {

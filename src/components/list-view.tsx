@@ -14,7 +14,11 @@ export type Row = { key: string; href?: string; cells: Cell[]; action?: ReactNod
 
 const PAGE = 20;
 
-export function ListView({ columns, rows, filterBy }: { columns: string[]; rows: Row[]; filterBy?: number }) {
+export function ListView({ columns, rows, filterBy, add }: {
+  columns: string[]; rows: Row[]; filterBy?: number;
+  /** Shown in place of the list while there is nothing in it. */
+  add?: { label: string; href: string };
+}) {
   const t = useTranslations('ui');
   const router = useRouter();
   const [query, setQuery] = useState('');
@@ -32,18 +36,27 @@ export function ListView({ columns, rows, filterBy }: { columns: string[]; rows:
   const shown = found.slice(0, limit);
   const hasActions = rows.some((r) => r.action);
 
+  if (!rows.length) {
+    return (
+      <div className="flex flex-col items-center gap-3 py-16 text-neutral-500">
+        <p>{t('empty')}</p>
+        {add && <Link className="btn" href={add.href}>{add.label}</Link>}
+      </div>
+    );
+  }
+
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2 border-b border-neutral-200 pb-3">
         <input className="input !mt-0 !w-48" placeholder={t('filterBy', { column: columns[0]! })} aria-label={t('filterBy', { column: columns[0]! })} value={query} onChange={(e) => setQuery(e.target.value)} />
         {filterBy !== undefined && (
-          <div className="!w-40"><Select className="input !mt-0 !w-40" value={only} onChange={(v) => setOnly(v)}
+          <div className="!w-52"><Select className="input !mt-0 !w-52" value={only} onChange={(v) => setOnly(v)}
             options={[{ value: '', label: columns[filterBy]! }, ...[...new Set(rows.map((r) => r.cells[filterBy]!.text))].map((v) => ({ value: v, label: v }))]} /></div>
         )}
         {(query || only) && <button className="btn-quiet ms-auto" onClick={() => { setQuery(''); setOnly(''); }}><ListFilter size={13} />{t('clear')}</button>}
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full">
+        <table className="cards w-full">
           <thead>
             <tr className="border-b border-neutral-200">
               {columns.map((c, i) => {
@@ -63,8 +76,8 @@ export function ListView({ columns, rows, filterBy }: { columns: string[]; rows:
             {shown.map((r) => (
               <tr key={r.key} className={`border-b border-neutral-100 hover:bg-neutral-50 ${r.href ? 'cursor-pointer' : ''}`} onClick={() => r.href && router.push(r.href)}>
                 {r.cells.map((c, i) => (
-                  <td key={i} className={`h-10 px-3 ${i ? '' : 'font-medium text-neutral-900'} ${c.align === 'end' ? 'text-end tabular-nums' : ''}`}>
-                    {i === 0 && r.href ? <Link href={r.href} onClick={(e) => e.stopPropagation()}>{c.node ?? c.text}</Link> : c.node ?? c.text}
+                  <td key={i} data-label={columns[i]} className={`h-10 px-3 ${i ? '' : 'font-medium text-neutral-900'} ${c.align === 'end' ? 'text-end tabular-nums' : ''}`}>
+                    {i === 0 && r.href ? <Link href={r.href} onClick={(e) => e.stopPropagation()}>{c.node ?? c.text}</Link> : (c.node ?? c.text) && <span>{c.node ?? c.text}</span>}
                   </td>
                 ))}
                 {hasActions && <td className="px-3 text-end">{r.action}</td>}

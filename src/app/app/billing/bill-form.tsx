@@ -207,7 +207,7 @@ export function BillForm({ bill, isNew, branches, currency, locale, date, canSav
             </div>
           )}
           <div className="overflow-x-auto rounded-lg border border-neutral-200">
-            <table className="w-full min-w-[680px]">
+            <table className="cards w-full min-w-[560px]">
               <thead>
                 <tr className="border-b border-neutral-200 bg-neutral-50 text-xs text-neutral-500 [&>th]:px-3 [&>th]:py-2 [&>th]:font-normal">
                   <th className="w-10 text-start">#</th><th className="text-start">{t('billing.item')}</th><th className="text-end">{t('billing.qty')}</th><th className="text-end">{t('billing.rateLabel')}</th>
@@ -218,17 +218,17 @@ export function BillForm({ bill, isNew, branches, currency, locale, date, canSav
                 {lines.map((l, i) => {
                   const sum = totals.lines[i]!;
                   return (
-                    <tr key={l.item.id} className="border-b border-neutral-100 tabular-nums last:border-b-0 [&>td]:h-11 [&>td]:px-3">
-                      <td className="text-neutral-500">{i + 1}</td>
-                      <td><span className="block font-medium text-neutral-900">{l.item.name}</span><span className="text-xs text-neutral-500">{l.item.sku}</span></td>
-                      <td className="whitespace-nowrap text-end">
-                        {readOnly ? l.qty : <input className="input !mt-0 !w-16 text-end" inputMode="decimal" aria-label={t('billing.qtyOf', { name: l.item.name })} aria-invalid={!parsed[i]!.qty} value={l.qty} onChange={(e) => change(l.item.id, { qty: e.target.value })} />}
-                        <span className="ms-1 text-xs text-neutral-500">{l.item.unit}</span>
+                    <tr key={l.item.id} className="border-b border-neutral-100 tabular-nums last:border-b-0 [&>td]:h-11 [&>td]:px-2">
+                      <td className="text-neutral-500 max-sm:!hidden">{i + 1}</td>
+                      <td><div><span className="block font-medium text-neutral-900">{l.item.name}</span><span className="text-xs text-neutral-500">{l.item.sku}</span></div></td>
+                      <td data-label={t('billing.qty')} className="whitespace-nowrap text-end">
+                        <span>{readOnly ? l.qty : <input className="input !mt-0 !w-16 text-end" inputMode="decimal" aria-label={t('billing.qtyOf', { name: l.item.name })} aria-invalid={!parsed[i]!.qty} value={l.qty} onChange={(e) => change(l.item.id, { qty: e.target.value })} />}
+                        <span className="ms-1 text-xs text-neutral-500">{l.item.unit}</span></span>
                       </td>
-                      <td className="text-end">{money(l.item.price)}</td>
-                      <td className="whitespace-nowrap text-end">{readOnly ? money(sum.discount) : discountBox(l, t('billing.discountOf', { name: l.item.name }), (to) => change(l.item.id, to))}</td>
-                      <td className="text-end">{showPercent(l.item.taxRate)}%</td>
-                      <td className="text-end font-medium text-neutral-900">{money(sum.gross - sum.discount)}</td>
+                      <td data-label={t('billing.rateLabel')} className="text-end">{money(l.item.price)}</td>
+                      <td data-label={t('billing.discount')} className="whitespace-nowrap text-end">{readOnly ? money(sum.discount) : discountBox(l, t('billing.discountOf', { name: l.item.name }), (to) => change(l.item.id, to))}</td>
+                      <td data-label={t('billing.tax')} className="text-end">{showPercent(l.item.taxRate)}%</td>
+                      <td data-label={t('billing.amount')} className="text-end font-medium text-neutral-900">{money(sum.gross - sum.discount)}</td>
                       {!readOnly && <td className="w-10"><button aria-label={t('billing.removeItem', { name: l.item.name })} className="rounded p-1 hover:bg-neutral-100" onClick={() => edit(() => setLines(lines.filter((x) => x !== l)))}><X size={14} /></button></td>}
                     </tr>
                   );

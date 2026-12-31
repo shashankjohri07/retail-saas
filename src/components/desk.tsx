@@ -27,32 +27,31 @@ export async function Desk({ needsBusiness, children }: { needsBusiness?: boolea
     const { can, modules } = ctx;
     const link = (key: 'team' | 'roles' | 'permissions' | 'branches' | 'settings' | 'audit' | 'customers' | 'billing' | 'items' | 'suppliers' | 'receipts' | 'sales' | 'purchases' | 'lowStock' | 'payments' | 'outstanding' | 'returns' | 'chartOfAccounts' | 'trialBalance' | 'profitLoss' | 'balanceSheet' | 'approvals' | 'gstr1' | 'gstr3b' | 'pos' | 'leads' | 'quotations' | 'salesOrders' | 'expenses' | 'payables', label: string, show: boolean, path = `/app/${key}`) => (show ? [{ key: key as never, label, href: path }] : []);
     groups.push(
-      { title: t('nav.modules'), items: [{ key: 'home', label: t('nav.home'), href: '/app' }, ...(['accounts'] as const).filter((k) => modules[k]).map((key) => ({ key, label: t(`nav.${key}`) }))] },
+      { title: t('nav.modules'), items: [{ key: 'home', label: t('nav.home'), href: '/app' }] },
       ...(modules.crm ? [{ title: t('nav.crm'), items: [...link('leads', t('nav.leads'), can('lead.read')), ...link('quotations', t('nav.quotations'), can('quotation.read')), ...link('salesOrders', t('nav.salesOrders'), can('sales_order.read'), '/app/sales-orders')] }] : []),
-      { title: t('nav.selling'), items: [...link('pos', t('nav.pos'), can('invoice.create') && can('invoice.submit')), ...link('billing', t('nav.billing'), can('invoice.read')), ...link('approvals', t('nav.approvals'), can('invoice.read')), ...link('returns', t('nav.returns'), can('invoice.return')), ...link('payments', t('nav.payments'), can('payment.read')), ...link('customers', t('nav.customers'), can('customer.read'))] },
+      { title: t('nav.selling'), items: [...link('pos', t('nav.pos'), can('invoice.create') && can('invoice.submit')), ...link('billing', t('nav.billing'), can('invoice.read')), ...link('approvals', t('nav.approvals'), can('invoice.read')), ...link('returns', t('nav.returns'), can('invoice.return')), ...link('payments', t('nav.payments'), can('payment.read')), ...link('outstanding', t('nav.khata'), can('payment.read'), '/app/reports/outstanding'), ...link('customers', t('nav.customers'), can('customer.read'))] },
       ...(modules.buying ? [{ title: t('nav.buying'), items: [...link('receipts', t('nav.receipts'), can('receipt.read')), ...link('suppliers', t('nav.suppliers'), can('supplier.read'))] }] : []),
       { title: t('nav.stock'), items: link('items', t('nav.items'), can('item.read')) },
-      { title: t('nav.reports'), items: [
+      { title: t('nav.reports'), folded: true, items: [
         ...link('sales', t('reports.sales'), can('invoice.read'), '/app/reports/sales'),
         ...(modules.buying ? link('purchases', t('reports.purchases'), can('receipt.read'), '/app/reports/purchases') : []),
         ...link('lowStock', t('reports.lowStock'), can('item.read'), '/app/reports/low-stock'),
-        ...link('outstanding', t('reports.outstanding'), can('payment.read'), '/app/reports/outstanding'),
         ...link('payables', t('reports.payables'), modules.buying && can('payment.read') && can('supplier.read'), '/app/reports/payables'),
         ...link('stockValuation' as never, t('reports.stockValuation'), can('stock.read'), '/app/reports/stock-valuation'),
         ...link('stockLedger' as never, t('reports.stockLedger'), can('stock.read'), '/app/reports/stock-ledger'),
       ] },
-      ...(can('account.read') || can('expense.read') ? [{ title: t('nav.accounts'), items: [
+      ...(can('account.read') || can('expense.read') ? [{ title: t('nav.accounts'), folded: true, items: [
         ...link('expenses', t('nav.expenses'), can('expense.read')),
         ...link('chartOfAccounts', t('accounts.chart'), can('account.read'), '/app/accounts'),
         ...link('trialBalance', t('accounts.trialBalance'), can('account.read'), '/app/accounts/trial-balance'),
         ...link('profitLoss', t('accounts.profitLoss'), can('account.read'), '/app/accounts/profit-loss'),
         ...link('balanceSheet', t('accounts.balanceSheet'), can('account.read'), '/app/accounts/balance-sheet'),
       ] }] : []),
-      ...(modules.gst && can('gst.read') ? [{ title: t('nav.gst'), items: [
+      ...(modules.gst && can('gst.read') ? [{ title: t('nav.gst'), folded: true, items: [
         ...link('gstr1', 'GSTR-1', true, '/app/gst/gstr-1'),
         ...link('gstr3b', 'GSTR-3B', true, '/app/gst/gstr-3b'),
       ] }] : []),
-      { title: t('nav.setup'), items: [
+      { title: t('nav.setup'), folded: true, items: [
         ...link('team', t('nav.team'), can('user.read')), ...link('roles', t('nav.roles'), can('role.read')),
         ...link('permissions', t('nav.permissions'), can('role.read')), ...link('branches', t('nav.branches'), can('branch.read')),
         ...link('emailQueue' as never, t('nav.emailQueue'), can('email.read'), '/app/email-queue'),

@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { accounts, journalEntries, journalEntryCounters, journalLines } from '@/db/schema';
+import { accounts, businesses, journalEntries, journalEntryCounters, journalLines, stockMoves } from '@/db/schema';
 import { AppError } from '@/lib/errors';
 import { newId } from '@/lib/id';
 import { act, type Actor, type Caller } from '@/modules/platform';
@@ -117,9 +117,23 @@ export const trialBalance = (caller: Caller, from: string, to: string) =>
         sql`${journalEntries.postingDate} >= ${from}`, sql`${journalEntries.postingDate} <= ${to}`))
       .groupBy(accounts.id).orderBy(asc(accounts.code)));
 
+/**
+ * What the stock on the shelf was worth at cost, and how much of it was entered as opening stock.
+ * Purchases are posted as an expense when received, so unsold goods have to be taken back out.
+ */
+async function stockValue({ tx, businessId }: Actor, day: string, before = false) {
+  const on = sql`(${stockMoves.createdAt} at time zone (select ${businesses.timezone} from ${businesses} where ${businesses.id} = ${businessId}))::date`;
+  const [r] = await tx.select({
+    value: sql<string>`coalesce(sum(${stockMoves.qty} * ${stockMoves.costPerUnit}), 0)::bigint`,
+    opening: sql<string>`coalesce(sum(${stockMoves.qty} * ${stockMoves.costPerUnit}) filter (where ${stockMoves.reason} = 'opening'), 0)::bigint`,
+  }).from(stockMoves).where(before ? sql`${on} < ${day}` : sql`${on} <= ${day}`);
+  return { value: Number(r!.value), opening: Number(r!.opening) };
+}
+
 /** P&L: Income - Expense within a date range. */
 export const profitAndLoss = (caller: Caller, from: string, to: string) =>
-  act(caller, 'account.read', async ({ tx }) => {
+  act(caller, 'account.read', async (actor) => {
+    const { tx } = actor;
     const rows = await tx.select({
       type: accounts.type, code: accounts.code, name: accounts.name, isGroup: accounts.isGroup,
       debit: sql<number>`coalesce(sum(${journalLines.debit}) filter (where ${journalEntries.id} is not null), 0)::bigint`,
@@ -133,6 +147,10 @@ export const profitAndLoss = (caller: Caller, from: string, to: string) =>
     // Income accounts: balance = credit - debit. Expense accounts: balance = debit - credit.
     const income = rows.filter((r) => r.type === 'income' && !r.isGroup).map((r) => ({ ...r, balance: Number(r.credit) - Number(r.debit) }));
     const expense = rows.filter((r) => r.type === 'expense' && !r.isGroup).map((r) => ({ ...r, balance: Number(r.debit) - Number(r.credit) }));
+    const [start, end] = [await stockValue(actor, from, true), await stockValue(actor, to)];
+    // Opening stock entered during the period was not bought in it, so it is not a gain.
+    const unsold = end.value - start.value - (end.opening - start.opening);
+    if (unsold !== 0) expense.push({ type: 'expense', code: '', name: unsold > 0 ? 'Less: unsold stock added' : 'Stock used from earlier', isGroup: false, debit: 0, credit: 0, balance: -unsold });
     const totalIncome = income.reduce((s, r) => s + r.balance, 0);
     const totalExpense = expense.reduce((s, r) => s + r.balance, 0);
     return { income, expense, totalIncome, totalExpense, netProfit: totalIncome - totalExpense };
@@ -140,7 +158,8 @@ export const profitAndLoss = (caller: Caller, from: string, to: string) =>
 
 /** Balance Sheet: Assets vs Liabilities + Equity as of a date. */
 export const balanceSheet = (caller: Caller, asOf: string) =>
-  act(caller, 'account.read', async ({ tx }) => {
+  act(caller, 'account.read', async (actor) => {
+    const { tx } = actor;
     const rows = await tx.select({
       type: accounts.type, code: accounts.code, name: accounts.name, isGroup: accounts.isGroup,
       debit: sql<number>`coalesce(sum(${journalLines.debit}) filter (where ${journalEntries.id} is not null), 0)::bigint`,
@@ -154,8 +173,11 @@ export const balanceSheet = (caller: Caller, asOf: string) =>
     const asset = rows.filter((r) => r.type === 'asset' && !r.isGroup).map((r) => ({ ...r, balance: Number(r.debit) - Number(r.credit) }));
     const liability = rows.filter((r) => r.type === 'liability' && !r.isGroup).map((r) => ({ ...r, balance: Number(r.credit) - Number(r.debit) }));
     const equity = rows.filter((r) => r.type === 'equity' && !r.isGroup).map((r) => ({ ...r, balance: Number(r.credit) - Number(r.debit) }));
+    const stock = await stockValue(actor, asOf);
+    if (stock.value !== 0) asset.push({ type: 'asset', code: '', name: 'Stock in hand', isGroup: false, debit: 0, credit: 0, balance: stock.value });
+    if (stock.opening !== 0) equity.push({ type: 'equity', code: '', name: 'Opening stock', isGroup: false, debit: 0, credit: 0, balance: stock.opening });
     // Income and expense are never closed into equity, so carry the result to date there.
-    const profit = rows.filter((r) => r.type === 'income' || r.type === 'expense').reduce((s, r) => s + Number(r.credit) - Number(r.debit), 0);
+    const profit = rows.filter((r) => r.type === 'income' || r.type === 'expense').reduce((s, r) => s + Number(r.credit) - Number(r.debit), 0) + stock.value - stock.opening;
     if (profit !== 0) equity.push({ type: 'equity', code: '', name: 'Profit or loss to date', isGroup: false, debit: 0, credit: 0, balance: profit });
     const totalAsset = asset.reduce((s, r) => s + r.balance, 0);
     const totalLiability = liability.reduce((s, r) => s + r.balance, 0);

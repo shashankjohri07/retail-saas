@@ -13,7 +13,7 @@ export default async function Billing() {
   const rows = await listInvoices(caller);
   return (
     <Page crumbs={[{ label: t('nav.selling') }, { label: t('nav.billing') }]} title={t('nav.billing')} actions={can('invoice.create') && <Link className="btn" href="/app/billing/new">+ {t('billing.new')}</Link>}>
-      <ListView
+      <ListView add={can('invoice.create') ? { label: t('billing.new'), href: '/app/billing/new' } : undefined}
         filterBy={1}
         columns={[t('billing.number'), t('fields.status'), t('billing.customer'), t('billing.branch'), t('billing.date'), t('billing.total')]}
         rows={rows.map((r) => {

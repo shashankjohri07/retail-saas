@@ -113,7 +113,7 @@ export function Select({
       <button ref={btn} type="button" id={id} disabled={disabled} aria-haspopup="listbox" aria-expanded={open}
         className={`${className} text-start !pe-7 ${disabled ? 'cursor-not-allowed opacity-70' : ''}`}
         onClick={() => !disabled && setOpen(!open)} onKeyDown={triggerKey}>
-        <span className={picked ? 'text-neutral-900' : 'text-neutral-400'}>{picked?.label ?? placeholder ?? ''}</span>
+        <span className={`block truncate ${picked ? 'text-neutral-900' : 'text-neutral-400'}`}>{picked?.label ?? placeholder ?? ''}</span>
         <ChevronDown size={14} className="pointer-events-none absolute end-2 top-1/2 -translate-y-1/2 text-neutral-500" aria-hidden />
       </button>
       {open && (
