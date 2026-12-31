@@ -169,7 +169,7 @@ export async function deleteMaster(type: p.MasterType, _: State, f: FormData) {
 }
 export async function saveModules(_: State, f: FormData) {
   const c = await requireCaller();
-  return run(async () => { await p.updateModules(c, { stock: f.get('stock') === 'on', buying: f.get('buying') === 'on', accounts: f.get('accounts') === 'on' }); });
+  return run(async () => { await p.updateModules(c, { stock: f.get('stock') === 'on', buying: f.get('buying') === 'on', accounts: f.get('accounts') === 'on', gst: f.get('gst') === 'on' }); });
 }
 export async function saveOpeningStock(_: State, f: FormData) {
   const c = await requireCaller();

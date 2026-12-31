@@ -44,7 +44,7 @@ export async function Desk({ needsBusiness, children }: { needsBusiness?: boolea
         ...link('profitLoss', t('accounts.profitLoss'), can('account.read'), '/app/accounts/profit-loss'),
         ...link('balanceSheet', t('accounts.balanceSheet'), can('account.read'), '/app/accounts/balance-sheet'),
       ] }] : []),
-      ...(can('gst.read') ? [{ title: t('nav.gst'), items: [
+      ...(modules.gst && can('gst.read') ? [{ title: t('nav.gst'), items: [
         ...link('gstr1', 'GSTR-1', true, '/app/gst/gstr-1'),
         ...link('gstr3b', 'GSTR-3B', true, '/app/gst/gstr-3b'),
       ] }] : []),

@@ -91,6 +91,10 @@ CREATE TABLE IF NOT EXISTS units (
 CREATE TABLE IF NOT EXISTS business_modules (
   business_id uuid PRIMARY KEY REFERENCES businesses, stock boolean NOT NULL DEFAULT true,
   buying boolean NOT NULL DEFAULT false, accounts boolean NOT NULL DEFAULT false);
+-- GST filing is off by default (most small shops file through a CA); businesses that existed before the cut-over keep it on.
+ALTER TABLE business_modules ADD COLUMN IF NOT EXISTS gst boolean NOT NULL DEFAULT false;
+UPDATE business_modules SET gst = true
+  WHERE business_id IN (SELECT id FROM businesses WHERE created_at < timestamptz '2026-12-31 05:30:00+05:30');
 
 CREATE TABLE IF NOT EXISTS items (
   id uuid PRIMARY KEY, business_id uuid NOT NULL REFERENCES businesses, name text NOT NULL, sku text NOT NULL, barcode text,

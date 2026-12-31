@@ -878,6 +878,7 @@
     "stock": "Stock",
     "buying": "Buying",
     "accounts": "Accounts",
+    "gst": "GST returns (GSTR-1 / GSTR-3B)",
     "selling": "Selling",
     "always": "always on"
   },

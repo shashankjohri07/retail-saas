@@ -29,7 +29,7 @@ export const pageContext = cache(async () => {
     return {
       access: { permissions: me.isOwner ? [...PERMISSIONS] : me.permissions, isOwner: me.isOwner },
       business: bus,
-      modules: { stock: mod?.stock ?? true, buying: mod?.buying ?? false, accounts: mod?.accounts ?? false },
+      modules: { stock: mod?.stock ?? true, buying: mod?.buying ?? false, accounts: mod?.accounts ?? false, gst: mod?.gst ?? false },
     };
   });
   const can = (p: Permission) => access.permissions.includes(p);
