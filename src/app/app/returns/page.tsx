@@ -4,6 +4,7 @@ import { ListView } from '@/components/list-view';
 import { Indicator, Page } from '@/components/page';
 import { moneyFormat } from '@/lib/money';
 import { pageContext } from '@/lib/page';
+import { statusTone } from '@/lib/status';
 import { listReturns } from '@/modules/selling';
 
 export default async function Returns() {
@@ -17,7 +18,7 @@ export default async function Returns() {
         filterBy={2}
         columns={[t('returns.number'), t('fields.status'), t('billing.number'), t('nav.customers'), t('returns.total')]}
         rows={rows.map((r) => {
-          const tone: 'green' | 'gray' = r.status === 'submitted' ? 'green' : 'gray';
+          const tone = statusTone(r.status);
           const status = t(`billing.status.${r.status}`);
           return {
             key: r.id, href: `/app/returns/${r.id}`,

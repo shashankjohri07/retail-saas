@@ -7,8 +7,7 @@ import { FormPage, Section } from '@/components/form-page';
 import { Indicator } from '@/components/page';
 import { Select } from '@/components/select';
 import { pageContext } from '@/lib/page';
-
-const TONE = { verified: 'green', failed: 'red', unverified: 'orange' } as const;
+import { statusTone } from '@/lib/status';
 
 export default async function Settings() {
   const [t, { business, can }] = await Promise.all([getTranslations(), pageContext()]);
@@ -19,7 +18,7 @@ export default async function Settings() {
       after={
         <>
           <div className="panel"><div className="section">
-            <div className="flex items-center gap-2.5"><h2>{t('settings.gst')}</h2><Indicator tone={TONE[business.taxStatus]}>{t(`settings.status.${business.taxStatus}`)}</Indicator></div>
+            <div className="flex items-center gap-2.5"><h2>{t('settings.gst')}</h2><Indicator tone={statusTone(business.taxStatus)}>{t(`settings.status.${business.taxStatus}`)}</Indicator></div>
             <p className="text-neutral-500">{t('settings.gstNote')}</p>
             {business.legalName && <p>{t('onboarding.legalName')}: <span className="text-neutral-900">{business.legalName}</span></p>}
             {edit && (

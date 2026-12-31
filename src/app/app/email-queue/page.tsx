@@ -1,14 +1,10 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { ListView } from '@/components/list-view';
-import { Indicator, Page, type Tone } from '@/components/page';
+import { Indicator, Page } from '@/components/page';
 import { pageContext } from '@/lib/page';
+import { statusTone } from '@/lib/status';
 import { listEmails } from '@/modules/email';
-
-const TONE: Record<string, Tone> = {
-  queued: 'orange', sending: 'orange', sent: 'green', delivered: 'green',
-  bounced: 'red', complained: 'red', failed: 'red', cancelled: 'gray',
-};
 
 export default async function EmailQueue() {
   const [t, { caller, can, date }] = await Promise.all([getTranslations(), pageContext()]);
@@ -27,7 +23,7 @@ export default async function EmailQueue() {
             key: r.id, href: `/app/email-queue/${r.id}`,
             cells: [
               { text: r.subject },
-              { text: status, node: <Indicator tone={TONE[r.status] ?? 'gray'}>{status}</Indicator> },
+              { text: status, node: <Indicator tone={statusTone(r.status)}>{status}</Indicator> },
               { text: r.recipient },
               { text: `${r.attempts} / ${r.maxAttempts}`, sort: String(r.attempts) },
               { text: event },

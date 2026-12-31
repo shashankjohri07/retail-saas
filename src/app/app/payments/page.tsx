@@ -4,6 +4,7 @@ import { ListView } from '@/components/list-view';
 import { Indicator, Page } from '@/components/page';
 import { moneyFormat } from '@/lib/money';
 import { pageContext } from '@/lib/page';
+import { statusTone } from '@/lib/status';
 import { listPayments } from '@/modules/selling';
 
 export default async function Payments() {
@@ -18,7 +19,7 @@ export default async function Payments() {
         filterBy={2}
         columns={[t('payments.number'), t('fields.status'), t('payments.party'), t('payments.mode'), t('payments.receivedAt'), t('payments.amount')]}
         rows={rows.map((r) => {
-          const tone: 'green' | 'gray' | 'red' = r.status === 'submitted' ? 'green' : r.status === 'cancelled' ? 'red' : 'gray';
+          const tone = statusTone(r.status);
           const status = t(`billing.status.${r.status}`);
           return {
             key: r.id, href: `/app/payments/${r.id}`,

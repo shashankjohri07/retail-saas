@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useRef, useState, useTransition } from 'react';
 import { useTranslations } from 'next-intl';
 import { deleteFile, uploadFile } from '@/app/actions';
+import { ConfirmButton } from './confirm-button';
 import { toast } from './toaster';
 
 type FileItem = { id: string; filename: string; mimeType: string; sizeBytes: number; isPrivate: boolean; uploadedAt: string };
@@ -47,7 +48,6 @@ export function AttachmentsClient({
   };
 
   const remove = (id: string) => {
-    if (!confirm(confirmDelete)) return;
     start(async () => {
       const fd = new FormData();
       fd.set('id', id);
@@ -89,9 +89,16 @@ export function AttachmentsClient({
                 <div className="text-xs text-neutral-500">{prettyBytes(f.sizeBytes)} · {f.uploadedAt}{f.isPrivate ? ` · ${privateLabel}` : ''}</div>
               </div>
               {canDelete && (
-                <button type="button" aria-label={deleteLabel} className="rounded p-1 text-neutral-400 hover:bg-red-50 hover:text-red-600" disabled={pending} onClick={() => remove(f.id)}>
+                <ConfirmButton
+                  ariaLabel={deleteLabel}
+                  armedLabel={confirmDelete}
+                  disabled={pending}
+                  className="rounded p-1 text-neutral-400 hover:bg-red-50 hover:text-red-600"
+                  armedClassName="rounded px-2 py-1 text-xs font-medium text-red-700 bg-red-50"
+                  onConfirm={() => remove(f.id)}
+                >
                   <Trash2 className="size-4" />
-                </button>
+                </ConfirmButton>
               )}
             </li>
           ))}

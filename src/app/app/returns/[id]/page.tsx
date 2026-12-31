@@ -9,7 +9,7 @@ import { moneyFormat } from '@/lib/money';
 import { pageContext } from '@/lib/page';
 import { getReturn } from '@/modules/selling';
 import { cancelReturn } from '@/app/actions';
-import { STATUS_TONE } from '../../billing/status';
+import { statusTone } from '@/lib/status';
 
 export default async function ReturnDetail({ params }: { params: Promise<{ id: string }> }) {
   const [t, { caller, can, business }, { id }] = await Promise.all([getTranslations(), pageContext(), params]);
@@ -20,7 +20,7 @@ export default async function ReturnDetail({ params }: { params: Promise<{ id: s
   const status = t(`billing.status.${row.ret.status}`);
   return (
     <Page crumbs={[{ label: t('nav.selling') }, { label: t('nav.returns'), href: '/app/returns' }, { label: row.ret.number }]} title={row.ret.number}
-      indicator={<Indicator tone={STATUS_TONE[row.ret.status === 'submitted' ? 'submitted' : 'cancelled']}>{status}</Indicator>}>
+      indicator={<Indicator tone={statusTone(row.ret.status)}>{status}</Indicator>}>
       <div className="panel">
         <div className="section">
           <h2>{t('returns.against')}</h2>

@@ -2,14 +2,10 @@ import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { cancelEmail, retryEmail } from '@/app/actions';
 import { ActionsMenu } from '@/components/actions-menu';
-import { Indicator, Page, type Tone } from '@/components/page';
+import { Indicator, Page } from '@/components/page';
 import { pageContext } from '@/lib/page';
+import { statusTone } from '@/lib/status';
 import { getEmail } from '@/modules/email';
-
-const TONE: Record<string, Tone> = {
-  queued: 'orange', sending: 'orange', sent: 'green', delivered: 'green',
-  bounced: 'red', complained: 'red', failed: 'red', cancelled: 'gray',
-};
 
 export default async function EmailPage({ params }: { params: Promise<{ id: string }> }) {
   const [t, { caller, can, date }, { id }] = await Promise.all([getTranslations(), pageContext(), params]);
@@ -19,7 +15,7 @@ export default async function EmailPage({ params }: { params: Promise<{ id: stri
 
   return (
     <Page crumbs={[{ label: t('nav.setup') }, { label: t('nav.emailQueue'), href: '/app/email-queue' }, { label: row.subject }]} title={row.subject}
-      indicator={<Indicator tone={TONE[row.status] ?? 'gray'}>{t(`email.status.${row.status}`)}</Indicator>}
+      indicator={<Indicator tone={statusTone(row.status)}>{t(`email.status.${row.status}`)}</Indicator>}
       actions={can('email.write') && (
         <ActionsMenu items={[
           ...(['failed', 'cancelled'].includes(row.status) ? [{ label: t('email.retry'), action: retryEmail, fields: { id }, confirm: t('email.confirmRetry') }] : []),
