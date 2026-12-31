@@ -675,7 +675,17 @@
     "revenue": "Revenue",
     "from": "From",
     "to": "To",
-    "outstanding": "Outstanding"
+    "outstanding": "Outstanding",
+    "stockValuation": "Stock valuation",
+    "stockValuationEmpty": "No stock on hand across any branch.",
+    "stockLedger": "Stock ledger",
+    "stockLedgerEmpty": "No moves yet for this item.",
+    "avgCost": "Avg cost",
+    "value": "Value",
+    "runningQty": "Running qty",
+    "runningValue": "Running value",
+    "when": "When",
+    "reason": "Reason"
   },
   "pos": {
     "title": "Fast billing",

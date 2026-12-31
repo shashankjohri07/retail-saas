@@ -111,6 +111,8 @@ CREATE TABLE IF NOT EXISTS stock_moves (
   FOREIGN KEY (business_id, item_id) REFERENCES items (business_id, id));
 CREATE INDEX IF NOT EXISTS stock_moves_on_hand ON stock_moves (business_id, item_id, branch_id);
 CREATE INDEX IF NOT EXISTS stock_moves_by_ref ON stock_moves (business_id, ref_type, ref_id);
+-- Paise per unit. Positive for inbound (receive/opening), moving-avg at the time of outbound (sale/transfer_out).
+ALTER TABLE stock_moves ADD COLUMN IF NOT EXISTS cost_per_unit bigint NOT NULL DEFAULT 0;
 
 CREATE TABLE IF NOT EXISTS invoice_counters (business_id uuid PRIMARY KEY REFERENCES businesses, last integer NOT NULL);
 CREATE TABLE IF NOT EXISTS invoices (

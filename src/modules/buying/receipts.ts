@@ -117,7 +117,7 @@ export const saveReceipt = (caller: Caller, input: ReceiptInput, submit: boolean
       issued = { status: 'submitted' as const, number: `GRN-${String(counter!.last).padStart(5, '0')}`, supplierName: supplier.name, submittedAt: new Date() };
 
       // Post stock moves for items that maintain stock (positive qty = goods received).
-      const moves = full.filter((l) => l.item.isStockItem).map((l) => ({ branchId: branch.id, itemId: l.item.id, qty: l.qty }));
+      const moves = full.filter((l) => l.item.isStockItem).map((l) => ({ branchId: branch.id, itemId: l.item.id, qty: l.qty, costPerUnit: l.rate }));
       await postMoves(actor, 'receive', { type: 'receipt', id }, moves);
 
       // Dr Purchases + Dr GST Input, Cr Creditors.

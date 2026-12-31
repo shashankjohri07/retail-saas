@@ -35,6 +35,8 @@ export async function Desk({ needsBusiness, children }: { needsBusiness?: boolea
         ...(modules.buying ? link('purchases', t('reports.purchases'), can('receipt.read'), '/app/reports/purchases') : []),
         ...link('lowStock', t('reports.lowStock'), can('item.read'), '/app/reports/low-stock'),
         ...link('outstanding', t('reports.outstanding'), can('payment.read'), '/app/reports/outstanding'),
+        ...link('stockValuation' as never, t('reports.stockValuation'), can('stock.read'), '/app/reports/stock-valuation'),
+        ...link('stockLedger' as never, t('reports.stockLedger'), can('stock.read'), '/app/reports/stock-ledger'),
       ] },
       ...(can('account.read') ? [{ title: t('nav.accounts'), items: [
         ...link('chartOfAccounts', t('accounts.chart'), can('account.read'), '/app/accounts'),

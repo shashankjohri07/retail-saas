@@ -102,6 +102,7 @@ export const stockMoves = pgTable('stock_moves', {
   qty: numeric('qty', { precision: 14, scale: 3, mode: 'number' }).notNull(),
   reason: text('reason').$type<'sale' | 'sale_cancel' | 'sale_return' | 'sale_return_cancel' | 'receive' | 'receive_cancel' | 'adjust' | 'opening' | 'transfer_out' | 'transfer_in'>().notNull(),
   refType: text('ref_type'), refId: uuid('ref_id'), createdBy: text('created_by').notNull(), createdAt: at('created_at').notNull().defaultNow(),
+  costPerUnit: money('cost_per_unit'),
 });
 export const items = pgTable('items', {
   id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(), name: text('name').notNull(), sku: text('sku').notNull(),
