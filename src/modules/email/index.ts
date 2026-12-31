@@ -6,7 +6,7 @@ import { AppError } from '@/lib/errors';
 import { newId } from '@/lib/id';
 import { act, type Caller } from '@/modules/platform';
 
-type Enqueue = { to: string; subject: string; link?: string; bodyText?: string; bodyHtml?: string; businessId?: string | null; priority?: number; sendAfter?: Date; idempotencyKey?: string };
+type Enqueue = { to: string; subject: string; link?: string; bodyText?: string; bodyHtml?: string; businessId?: string | null; priority?: number; sendAfter?: Date; idempotencyKey?: string; refType?: string | null; refId?: string | null };
 
 /** Backoff per attempt: 1m, 5m, 15m, 1h, 6h. */
 const BACKOFF_SECONDS = [60, 300, 900, 3600, 21600];
@@ -46,6 +46,8 @@ export async function enqueueEmail(e: Enqueue) {
     priority: e.priority ?? 5,
     sendAfter: e.sendAfter ?? new Date(),
     idempotencyKey: e.idempotencyKey ?? null,
+    refType: e.refType ?? null,
+    refId: e.refId ?? null,
   });
 
   // Best-effort immediate send so password-reset links feel instant.
@@ -168,6 +170,32 @@ export const retryEmail = (caller: Caller, id: string) =>
     if (!row) throw new AppError('notFound');
     await audit('email.retry', 'email', id);
   });
+
+/** Send one email tied to a specific record. Used by the Email button on every doctype. */
+export const sendDocEmail = (caller: Caller, input: { refType: string; refId: string; to: string; subject: string; body: string; link?: string }) =>
+  act(caller, 'email.write', async ({ audit }) => {
+    if (!input.to.includes('@')) throw new AppError('invalid', 'bad email');
+    const id = await enqueueEmail({
+      businessId: caller.businessId,
+      to: input.to, subject: input.subject,
+      link: input.link,
+      bodyText: input.body,
+      bodyHtml: `<!doctype html><html><body style="font-family:system-ui,sans-serif;max-width:560px;margin:40px auto;padding:0 16px;color:#171717;white-space:pre-wrap">${escHtml(input.body)}${input.link ? `<p style="margin-top:24px"><a href="${escHtml(input.link)}" style="display:inline-block;background:#171717;color:#fff;padding:10px 20px;border-radius:6px;text-decoration:none">${escHtml(input.subject)}</a></p>` : ''}</body></html>`,
+      refType: input.refType, refId: input.refId,
+    });
+    await audit('email.sendDoc', input.refType, input.refId, null, { to: input.to, subject: input.subject });
+    return { id };
+  });
+
+const escHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+
+/** The emails sent for one specific record, newest first. Shows the per-doc history. */
+export const listEmailsForRef = (caller: Caller, refType: string, refId: string) =>
+  act(caller, 'email.read', ({ tx }) => tx.select({
+    id: emailQueue.id, recipient: emailQueue.recipient, subject: emailQueue.subject,
+    status: emailQueue.status, lastEvent: emailQueue.lastEvent, sentAt: emailQueue.sentAt,
+    createdAt: emailQueue.createdAt, lastError: emailQueue.lastError,
+  }).from(emailQueue).where(and(eq(emailQueue.refType, refType), eq(emailQueue.refId, refId))).orderBy(desc(emailQueue.createdAt)));
 
 export const cancelEmail = (caller: Caller, id: string) =>
   act(caller, 'email.write', async ({ tx, audit }) => {

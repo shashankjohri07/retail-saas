@@ -248,6 +248,8 @@ export const emailQueue = pgTable('email_queue', {
   sendAfter: at('send_after').notNull().defaultNow(),
   createdAt: at('created_at').notNull().defaultNow(),
   sentAt: at('sent_at'),
+  refType: text('ref_type'),
+  refId: uuid('ref_id'),
 });
 export const files = pgTable('files', {
   id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(),

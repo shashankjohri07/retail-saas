@@ -624,6 +624,18 @@
       "clicked": "Clicked"
     }
   },
+  "docEmail": {
+    "send": "Email",
+    "compose": "Send email",
+    "to": "To",
+    "subject": "Subject",
+    "body": "Message",
+    "includeLink": "Include a link to the public page",
+    "submit": "Send",
+    "cancel": "Cancel",
+    "history": "Emails",
+    "empty": "No emails sent yet."
+  },
   "files": {
     "heading": "Attachments",
     "pageHelp": "Every file attached to any record is listed here. Click a filename to download.",

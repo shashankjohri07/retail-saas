@@ -4,6 +4,7 @@ import { cancelInvoice, deleteDraft } from '@/app/actions';
 import { ActionsMenu } from '@/components/actions-menu';
 import { Activity } from '@/components/activity';
 import { Attachments } from '@/components/attachments';
+import { DocEmail } from '@/components/doc-email';
 import { pageContext } from '@/lib/page';
 import { billingBranches, customerCatalog, getInvoice } from '@/modules/selling';
 import { posCatalog } from '@/modules/stock';
@@ -28,6 +29,14 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
         ...(invoice.status === 'submitted' && can('invoice.cancel') ? [{ label: t('billing.cancel'), danger: true, confirm: t('confirm.cancelBill', { number }), action: cancelInvoice, fields: { id } }] : []),
         ...(invoice.status === 'draft' && can('invoice.delete') ? [{ label: t('actions.delete'), danger: true, confirm: t('confirm.deleteDraft'), action: deleteDraft, fields: { id } }] : []),
       ]} />}
-      after={<><Attachments entityType="invoice" entityId={id} /><Activity entityType="invoice" entityId={id} /></>} />
+      after={<>
+        <DocEmail entityType="invoice" entityId={id}
+          defaultTo={customer?.email ?? null}
+          defaultSubject={`${t('billing.title')} ${number} — ${business.name}`}
+          defaultBody={`Hello${customer ? ` ${customer.name}` : ''},\n\nPlease find your invoice ${number} attached. Total: ${invoice.currency} ${(invoice.total / 100).toFixed(2)}.\n\nThank you.\n${business.name}`}
+          link={invoice.status === 'submitted' ? `/print/invoice/${id}` : undefined} />
+        <Attachments entityType="invoice" entityId={id} />
+        <Activity entityType="invoice" entityId={id} />
+      </>} />
   );
 }

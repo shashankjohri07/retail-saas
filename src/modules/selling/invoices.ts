@@ -41,7 +41,7 @@ export const listInvoices = (caller: Caller) =>
 export const getInvoice = (caller: Caller, id: string) =>
   act(caller, 'invoice.read', async (actor) => {
     if (!z.uuid().safeParse(id).success) return null;
-    const [row] = await actor.tx.select({ invoice: invoices, customer: customers.name }).from(invoices)
+    const [row] = await actor.tx.select({ invoice: invoices, customer: customers.name, customerEmail: customers.email }).from(invoices)
       .leftJoin(customers, eq(customers.id, invoices.customerId)).where(and(eq(invoices.id, id), inMyBranches(actor)));
     if (!row) return null;
     const { invoice } = row;
@@ -49,7 +49,7 @@ export const getInvoice = (caller: Caller, id: string) =>
       .where(eq(invoiceLines.invoiceId, id)).orderBy(asc(invoiceLines.position));
     return {
       invoice,
-      customer: invoice.customerId ? { id: invoice.customerId, name: invoice.customerName ?? row.customer ?? '' } : null,
+      customer: invoice.customerId ? { id: invoice.customerId, name: invoice.customerName ?? row.customer ?? '', email: row.customerEmail ?? null } : null,
       lines: rows.map(({ line, item }) => {
         const from = invoice.status === 'draft' ? item : line;
         return {

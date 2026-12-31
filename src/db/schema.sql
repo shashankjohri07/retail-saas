@@ -334,6 +334,10 @@ CREATE TABLE IF NOT EXISTS email_queue (
   sent_at timestamptz);
 CREATE INDEX IF NOT EXISTS email_queue_ready ON email_queue (send_after) WHERE status IN ('queued','failed');
 CREATE INDEX IF NOT EXISTS email_queue_by_business ON email_queue (business_id, created_at DESC);
+-- Link an email to the record it was sent for (so the record page shows its email history).
+ALTER TABLE email_queue ADD COLUMN IF NOT EXISTS ref_type text;
+ALTER TABLE email_queue ADD COLUMN IF NOT EXISTS ref_id uuid;
+CREATE INDEX IF NOT EXISTS email_queue_by_ref ON email_queue (business_id, ref_type, ref_id) WHERE ref_id IS NOT NULL;
 DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'email_queue' AND policyname = 'tenant') THEN
     ALTER TABLE email_queue ENABLE ROW LEVEL SECURITY;

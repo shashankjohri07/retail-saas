@@ -438,6 +438,16 @@ export async function deleteFile(_: State, f: FormData) {
   const c = await requireCaller();
   return run(async () => { await filesMod.deleteFile(c, text(f, 'id')); });
 }
+export async function sendDocEmail(_: State, f: FormData) {
+  const c = await requireCaller();
+  return run(async () => {
+    await email.sendDocEmail(c, {
+      refType: text(f, 'refType'), refId: text(f, 'refId'),
+      to: text(f, 'to'), subject: text(f, 'subject'), body: text(f, 'body'),
+      link: text(f, 'link') || undefined,
+    });
+  });
+}
 
 export async function switchBusiness(f: FormData) {
   const user = await requireUser();
