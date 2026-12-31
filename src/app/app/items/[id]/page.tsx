@@ -2,7 +2,8 @@ import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { deleteItem, saveItem, setItemDisabled } from '@/app/actions';
 import { ActionsMenu } from '@/components/actions-menu';
-import { Activity } from '@/components/activity';
+import { Attachments } from '@/components/attachments';
+import { Timeline } from '@/components/timeline';
 import { FormPage } from '@/components/form-page';
 import { pageContext } from '@/lib/page';
 import { getItem, stockOf } from '@/modules/stock';
@@ -22,7 +23,7 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
         ...(can('item.write') ? [{ label: t(disabled ? 'actions.enable' : 'actions.disable'), confirm: t(disabled ? 'confirm.enableCustomer' : 'confirm.disableItem', { name }), action: setItemDisabled, fields: { id, disabled: String(!disabled) } }] : []),
         ...(can('item.delete') ? [{ label: t('actions.delete'), danger: true, confirm: t('confirm.deleteItem', { name }), action: deleteItem, fields: { id } }] : []),
       ]} />}
-      after={<Activity entityType="item" entityId={id} />}>
+      after={<><Attachments entityType="item" entityId={id} /><Timeline entityType="item" entityId={id} /></>}>
       <ItemFields item={item} currency={business.currency} brands={m.brands} categories={m.categories} units={m.units} />
       {onHand.length > 0 && (
         <div className="section !border-t !border-neutral-200">

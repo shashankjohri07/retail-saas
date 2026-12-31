@@ -2,7 +2,8 @@ import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { deleteCustomer, saveCustomer, setCustomerDisabled } from '@/app/actions';
 import { ActionsMenu } from '@/components/actions-menu';
-import { Activity } from '@/components/activity';
+import { Attachments } from '@/components/attachments';
+import { Timeline } from '@/components/timeline';
 import { FormPage } from '@/components/form-page';
 import { pageContext } from '@/lib/page';
 import { getCustomer } from '@/modules/selling';
@@ -21,7 +22,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
         ...(can('customer.write') ? [{ label: t(disabled ? 'actions.enable' : 'actions.disable'), confirm: t(disabled ? 'confirm.enableCustomer' : 'confirm.disableCustomer', { name }), action: setCustomerDisabled, fields: { id, disabled: String(!disabled) } }] : []),
         ...(can('customer.delete') ? [{ label: t('actions.delete'), danger: true, confirm: t('confirm.deleteCustomer', { name }), action: deleteCustomer, fields: { id } }] : []),
       ]} />}
-      after={<Activity entityType="customer" entityId={id} />}>
+      after={<><Attachments entityType="customer" entityId={id} /><Timeline entityType="customer" entityId={id} /></>}>
       <CustomerFields customer={customer} />
     </FormPage>
   );

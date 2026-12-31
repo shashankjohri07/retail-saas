@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server';
 import { ActionForm, Submit } from '@/components/action-form';
 import { Attachments } from '@/components/attachments';
 import { Indicator, Page } from '@/components/page';
+import { Timeline } from '@/components/timeline';
 import { moneyFormat } from '@/lib/money';
 import { pageContext } from '@/lib/page';
 import { getReturn } from '@/modules/selling';
@@ -57,6 +58,7 @@ export default async function ReturnDetail({ params }: { params: Promise<{ id: s
         </ActionForm>
       )}
       <Attachments entityType="return" entityId={id} />
+      <Timeline entityType="return" entityId={id} />
     </Page>
   );
 }
