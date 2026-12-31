@@ -19,7 +19,7 @@ type Fmt = {
 
 /** Sample data for the live preview panel. Matches what buildInvoiceData() sends. */
 const SAMPLE = {
-  business: { tradeName: 'Popat Mobile', legalName: 'Popat Mobile Pvt Ltd', address: 'Ashiyana Phase 2', taxId: '29ABCDE1234F1Z5', logoUrl: '', printHeader: '', printFooter: 'Goods once sold will not be taken back.\nSubject to Lucknow jurisdiction.', declaration: 'We declare that this invoice shows the actual price of the goods described.' },
+  business: { tradeName: 'Demo Store', legalName: 'Demo Store Pvt Ltd', address: 'Ashiyana Phase 2', taxId: '29ABCDE1234F1Z5', logoUrl: '', printHeader: '', printFooter: 'Goods once sold will not be taken back.\nSubject to Lucknow jurisdiction.', declaration: 'We declare that this invoice shows the actual price of the goods described.' },
   invoice: { number: 'INV-00001', date: 'Dec 30, 2026', datetime: 'Dec 30, 2026 11:22 PM',
     subtotal: 15254237, discount: 0, hasDiscount: false, tax: 27457, hasTax: true,
     cgst: 1372881, sgst: 1372881, igst: 0, total: 18000000,

@@ -43,6 +43,7 @@ beforeAll(async () => {
   branchId = (await selling.billingBranches(a))[0]!.id;
   milk = await stock.saveItem(a, item({ sku: 'MILK', barcode: '8901234567890' }));
   soap = await stock.saveItem(a, item({ name: 'Soap 100%', sku: 'SOAP', price: '33.33', taxRate: '18' }));
+  await stock.postOpeningStock(a, { branchId, lines: [{ itemId: milk, qty: 1000 }, { itemId: soap, qty: 1000 }] });
 });
 
 describe('numbers', () => {
@@ -122,6 +123,7 @@ describe('bills', () => {
   });
   it('keeps what was charged when the item changes later', async () => {
     const id = await stock.saveItem(a, item({ sku: 'EGG', price: '10' }));
+    await stock.postOpeningStock(a, { branchId, lines: [{ itemId: id, qty: 10 }] });
     const [issued, draft] = [bill(1000, { lines: [{ itemId: id, qty: 1, ...none }] }), bill(1000, { lines: [{ itemId: id, qty: 1, ...none }] })];
     await selling.saveInvoice(a, issued, true);
     await selling.saveInvoice(a, draft, false);

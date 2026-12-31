@@ -1,0 +1,29 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['5433:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: createdb -h 127.0.0.1 -p 5433 -U postgres retail_test
+      # The schema creates these roles without login; the tests sign in as them.
+      - run: psql -h 127.0.0.1 -p 5433 -U postgres -v ON_ERROR_STOP=1 -c "create role app_user login nobypassrls" -c "create role app_platform login nobypassrls"
+      - run: npm test
+      - run: npm run build
+      - run: npm run typecheck

@@ -17,7 +17,7 @@ export type Helpers = Record<string, (v: unknown, ctx?: unknown) => string>;
 
 function lookup(path: string, scopes: unknown[]): unknown {
   if (path === 'this' || path === '.') return scopes[scopes.length - 1];
-  const parts = path.split('.');
+  const parts = path.replace(/^this\./, '').split('.');
   for (let s = scopes.length - 1; s >= 0; s--) {
     let cur: unknown = scopes[s];
     let ok = true;

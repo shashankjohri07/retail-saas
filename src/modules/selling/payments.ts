@@ -149,7 +149,7 @@ export const savePayment = (caller: Caller, input: PaymentInput, submit: boolean
       if (invIds.length) {
         const caps = await tx.select({
           id: invoices.id, total: invoices.total,
-          paid: sql<number>`coalesce((select sum(pa.amount)::bigint from payment_allocations pa join payments p on p.id = pa.payment_id where pa.target_id = ${invoices.id} and pa.target_type = 'invoice' and p.status <> 'cancelled' and p.id <> ${data.id}), 0)`,
+          paid: sql<number>`coalesce((select sum(pa.amount)::bigint from payment_allocations pa join payments p on p.id = pa.payment_id where pa.target_id = "invoices"."id" and pa.target_type = 'invoice' and p.status <> 'cancelled' and p.id <> ${data.id}), 0)`,
         }).from(invoices).where(inArray(invoices.id, invIds));
         const capById = new Map(caps.map((c) => [c.id, Number(c.total) - Number(c.paid)]));
         for (const a of allocs) {
@@ -168,8 +168,10 @@ export const savePayment = (caller: Caller, input: PaymentInput, submit: boolean
       amount: data.amount, currency, notes: data.notes,
       createdBy: caller.userId, submittedAt: submit ? new Date() : null, cancelledAt: null,
     };
-    if (existing) await tx.update(payments).set(row).where(eq(payments.id, data.id));
-    else await tx.insert(payments).values(row);
+    // Saved as a draft first: a trigger refuses allocation changes once the payment is submitted.
+    const draft = { ...row, status: 'draft' as const, submittedAt: null };
+    if (existing) await tx.update(payments).set(draft).where(eq(payments.id, data.id));
+    else await tx.insert(payments).values(draft);
 
     // Rebuild allocations (draft only; submitted protected by trigger).
     await tx.delete(paymentAllocations).where(eq(paymentAllocations.paymentId, data.id));
@@ -180,6 +182,7 @@ export const savePayment = (caller: Caller, input: PaymentInput, submit: boolean
     }
     // Dr Cash/Bank, Cr Debtors on submit. Only customer payments post today.
     if (submit) {
+      await tx.update(payments).set({ status: row.status, submittedAt: row.submittedAt }).where(eq(payments.id, data.id));
       const cashSide = data.mode === 'cash' ? SYSTEM.CASH : SYSTEM.BANK;
       await postJournal(actor, {
         postingDate: data.receivedAt,

@@ -156,7 +156,7 @@ export const saveReturn = (caller: Caller, input: ReturnInput) =>
       narration: `Return ${number}`,
       refType: 'return', refId: data.id,
       lines: [
-        { accountCode: SYSTEM.SALES_RETURNS, debit: subtotal },
+        { accountCode: SYSTEM.SALES_RETURNS, debit: total - tax }, // net of discounts, like the sale itself
         ...(tax > 0 ? [{ accountCode: SYSTEM.OUTPUT_TAX, debit: tax }] : []),
         { accountCode: SYSTEM.DEBTORS, credit: total, partyType: invoice.customerId ? 'customer' : undefined, partyId: invoice.customerId ?? undefined },
       ],

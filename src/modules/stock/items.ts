@@ -39,7 +39,7 @@ export const itemInput = (currency: string) => z.object({
   price: decimal(decimals(currency)),
   purchaseRate: z.string().optional().transform((v) => (v ?? '').trim() || '0').pipe(decimal(decimals(currency))),
   taxRate: z.string().transform((v) => v.trim() || '0').pipe(decimal(2, 10_000)),
-  reorderLevel: optDecimal(3),
+  reorderLevel: optDecimal(3).transform((v) => (v === null ? null : v / 1000)),
 });
 export type ItemInput = z.input<ReturnType<typeof itemInput>>;
 

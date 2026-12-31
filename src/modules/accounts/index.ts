@@ -139,17 +139,20 @@ export const balanceSheet = (caller: Caller, asOf: string) =>
   act(caller, 'account.read', async ({ tx }) => {
     const rows = await tx.select({
       type: accounts.type, code: accounts.code, name: accounts.name, isGroup: accounts.isGroup,
-      debit: sql<number>`coalesce(sum(${journalLines.debit}), 0)::bigint`,
-      credit: sql<number>`coalesce(sum(${journalLines.credit}), 0)::bigint`,
+      debit: sql<number>`coalesce(sum(${journalLines.debit}) filter (where ${journalEntries.id} is not null), 0)::bigint`,
+      credit: sql<number>`coalesce(sum(${journalLines.credit}) filter (where ${journalEntries.id} is not null), 0)::bigint`,
     }).from(accounts)
       .leftJoin(journalLines, eq(journalLines.accountId, accounts.id))
       .leftJoin(journalEntries, and(eq(journalEntries.id, journalLines.journalEntryId), eq(journalEntries.status, 'submitted'),
         sql`${journalEntries.postingDate} <= ${asOf}`))
-      .where(inArray(accounts.type, ['asset', 'liability', 'equity']))
+      .where(inArray(accounts.type, ['asset', 'liability', 'equity', 'income', 'expense']))
       .groupBy(accounts.id).orderBy(asc(accounts.code));
     const asset = rows.filter((r) => r.type === 'asset' && !r.isGroup).map((r) => ({ ...r, balance: Number(r.debit) - Number(r.credit) }));
     const liability = rows.filter((r) => r.type === 'liability' && !r.isGroup).map((r) => ({ ...r, balance: Number(r.credit) - Number(r.debit) }));
     const equity = rows.filter((r) => r.type === 'equity' && !r.isGroup).map((r) => ({ ...r, balance: Number(r.credit) - Number(r.debit) }));
+    // Income and expense are never closed into equity, so carry the result to date there.
+    const profit = rows.filter((r) => r.type === 'income' || r.type === 'expense').reduce((s, r) => s + Number(r.credit) - Number(r.debit), 0);
+    if (profit !== 0) equity.push({ type: 'equity', code: '', name: 'Profit or loss to date', isGroup: false, debit: 0, credit: 0, balance: profit });
     const totalAsset = asset.reduce((s, r) => s + r.balance, 0);
     const totalLiability = liability.reduce((s, r) => s + r.balance, 0);
     const totalEquity = equity.reduce((s, r) => s + r.balance, 0);

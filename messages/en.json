@@ -174,6 +174,7 @@
     "branchType": "Store serves customers; Warehouse only holds stock."
   },
   "fields": {
+    "branch": "Branch",
     "businessName": "Business name",
     "country": "Country",
     "currency": "Currency",
@@ -260,7 +261,7 @@
     "logoUrlHelp": "Shown on the top of the A4 and thermal receipts. Upload the image to any host and paste the link here.",
     "printHeader": "Header line",
     "printHeaderHelp": "Short line printed below the business address. E.g. a tagline, licence number or branch phone.",
-    "printFooter": "Terms &amp; conditions / footer",
+    "printFooter": "Terms & conditions / footer",
     "printFooterHelp": "Printed at the bottom of the A4 invoice. Thermal uses the first line only.",
     "printDeclaration": "Declaration",
     "printDeclarationHelp": "Legal declaration printed above the signature (GST invoices). Leave empty to use the default.",
@@ -441,6 +442,19 @@
     "deleteFile": "Delete this file? This cannot be undone."
   },
   "audit": {
+    "email_cancel": "cancelled an email",
+    "email_retry": "retried an email",
+    "print_format_create": "created a print format",
+    "print_format_update": "changed a print format",
+    "print_format_delete": "deleted a print format",
+    "receipt_create": "created a purchase receipt",
+    "receipt_update": "changed a draft receipt",
+    "receipt_submit": "received the goods",
+    "receipt_cancel": "cancelled a receipt",
+    "receipt_delete": "deleted a draft receipt",
+    "supplier_create": "created a supplier",
+    "supplier_update": "changed a supplier",
+    "supplier_delete": "deleted a supplier",
     "assignment_add": "assigned this",
     "assignment_complete": "completed an assignment",
     "assignment_remove": "unassigned this",
@@ -586,6 +600,9 @@
     "reorderLevelPlaceholder": "Alert when stock falls below this"
   },
   "billing": {
+    "title": "Invoice",
+    "price": "Price",
+    "summary": "Summary",
     "new": "New bill",
     "draft": "Draft bill",
     "number": "Bill number",
