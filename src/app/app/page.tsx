@@ -1,6 +1,7 @@
 import { ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
+import { DashboardCharts } from '@/components/charts';
 import { Page } from '@/components/page';
 import { pageContext } from '@/lib/page';
 import { moneyFormat } from '@/lib/money';
@@ -68,6 +69,7 @@ export default async function Home() {
           <div className="flex flex-wrap gap-x-8 gap-y-2">{shortcuts.map((s) => <Link key={s.href} href={s.href} className="inline-flex items-center gap-1 py-1 text-neutral-900 hover:underline">{s.label}<ArrowUpRight size={14} /></Link>)}</div>
         </section>
       )}
+      <DashboardCharts />
       <section className="pt-2">
         <h2 className="mb-2 !text-base">{t('ui.reports')}</h2>
         <div className="grid gap-4 sm:grid-cols-3">

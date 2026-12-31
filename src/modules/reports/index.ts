@@ -1,6 +1,6 @@
 import { and, desc, eq, gte, inArray, isNotNull, lte, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { invoiceLines, invoices, items, purchaseReceipts, stockMoves, suppliers } from '@/db/schema';
+import { invoiceLines, invoices, items, payments, purchaseReceipts, stockMoves, suppliers } from '@/db/schema';
 import { act, type Actor, type Caller } from '@/modules/platform';
 
 const inMyBranches = (actor: Actor, col: typeof invoices.branchId) =>
@@ -65,6 +65,23 @@ export const salesByDay = (caller: Caller, timezone: string, range: DateRange) =
         branchFilter))
       .groupBy(sql`day`)
       .orderBy(desc(sql`day`));
+  });
+
+/** Submitted payments received by mode in a range (customer payments only). */
+export const paymentModeSplit = (caller: Caller, range: DateRange) =>
+  act(caller, 'payment.read', async (actor) => {
+    const { from, to } = rangeInput.parse(range);
+    const branchFilter = actor.branchIds.length ? inArray(payments.branchId, actor.branchIds) : undefined;
+    return actor.tx.select({
+      mode: payments.mode,
+      count: sql<number>`count(*)::int`,
+      total: sql<number>`coalesce(sum(${payments.amount}), 0)::bigint`,
+    }).from(payments)
+      .where(and(eq(payments.status, 'submitted'), eq(payments.partyType, 'customer'),
+        gte(sql`${payments.receivedAt}::date`, from),
+        lte(sql`${payments.receivedAt}::date`, to),
+        branchFilter))
+      .groupBy(payments.mode).orderBy(desc(sql`sum(${payments.amount})`));
   });
 
 /** Top items by sold quantity and revenue in a range. */
