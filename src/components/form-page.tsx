@@ -7,9 +7,9 @@ import type { Crumb } from './crumbs';
 import { Indicator, Page, type Tone } from './page';
 
 /** A record form: Save at the top right (or Cmd/Ctrl+S) and a "Not Saved" mark while there are changes. */
-export function FormPage({ crumbs, title, status, action, saveLabel, menu, readOnly, isNew, children, after, sidebar }: {
+export function FormPage({ crumbs, title, status, action, saveLabel, menu, readOnly, isNew, children, before, after, sidebar }: {
   crumbs: Crumb[]; title: string; status?: { tone: Tone; label: string }; action: Action; saveLabel?: string;
-  menu?: ReactNode; readOnly?: boolean; isNew?: boolean; children: ReactNode; after?: ReactNode; sidebar?: ReactNode;
+  menu?: ReactNode; readOnly?: boolean; isNew?: boolean; children: ReactNode; before?: ReactNode; after?: ReactNode; sidebar?: ReactNode;
 }) {
   const t = useTranslations();
   const id = useId();
@@ -35,6 +35,7 @@ export function FormPage({ crumbs, title, status, action, saveLabel, menu, readO
       actions={<>{menu}{!readOnly && <button form={id} className="btn" disabled={pending}>{saveLabel ?? t('actions.save')}</button>}</>}>
       {error && <p role="alert" className="rounded-lg bg-red-50 px-4 py-2.5 text-red-700">{error}</p>}
       {state.link && <p role="status" className="rounded-lg bg-green-50 px-4 py-2.5 text-green-800">{t('team.link')} <code className="break-all">{state.link}</code></p>}
+      {before}
       <form id={id} onSubmit={onSubmit} onChange={() => setDirty(true)}
         onKeyDown={(e) => { if (e.key === 'Enter' && (e.target as HTMLElement).dataset.scan !== undefined) e.preventDefault(); }}>
         <fieldset disabled={readOnly} className="panel min-w-0">{children}</fieldset>

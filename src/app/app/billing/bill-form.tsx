@@ -9,6 +9,7 @@ import { currentItems, findCustomers, findItems, quickCreateCustomer, quickCreat
 import { Indicator, Page } from '@/components/page';
 import { Select } from '@/components/select';
 import { Suggest } from '@/components/suggest';
+import { readTender, Tender, type TenderRow } from '@/components/tender';
 import { toast } from '@/components/toaster';
 import { decimals, moneyFormat, parseDecimal, showDecimal, showPercent } from '@/lib/money';
 import { billTotals, type Discount } from '@/modules/selling/totals';
@@ -26,9 +27,9 @@ export type Bill = {
 
 const COMMON_CURRENCIES = ['USD', 'EUR', 'GBP', 'AED', 'SGD', 'JPY', 'CAD', 'AUD', 'CHF', 'CNY', 'HKD'];
 
-export function BillForm({ bill, isNew, branches, currency, locale, date, canSave, canSubmit, canCreate, canReturn, allowMultiCurrency, baseCurrency, customerCatalog, itemCatalog, menu, after, sidebar }: {
+export function BillForm({ bill, isNew, branches, currency, locale, date, canSave, canSubmit, canCreate, canReturn, canReceive, before, allowMultiCurrency, baseCurrency, customerCatalog, itemCatalog, menu, after, sidebar }: {
   bill: Bill; isNew?: boolean; branches: { id: string; name: string }[]; currency: string; locale: string; date?: string;
-  canSave: boolean; canSubmit: boolean; canCreate: boolean; canReturn?: boolean; allowMultiCurrency?: boolean; baseCurrency?: string;
+  canSave: boolean; canSubmit: boolean; canCreate: boolean; canReturn?: boolean; canReceive?: boolean; before?: ReactNode; allowMultiCurrency?: boolean; baseCurrency?: string;
   /** Preloaded on page load for instant local search. When present, Suggest skips the network. */
   customerCatalog?: Customer[];
   itemCatalog?: (SellableItem & { barcode?: string | null })[];
@@ -47,6 +48,7 @@ export function BillForm({ bill, isNew, branches, currency, locale, date, canSav
   const [rate, setRate] = useState(String(bill.exchangeRate ?? 1));
   const [lines, setLines] = useState<Line[]>(() => bill.lines.map((l) => ({ item: l.item, qty: String(l.qty), ...typed(l) })));
   const [whole, setWhole] = useState<Typed>(() => typed(bill));
+  const [tender, setTender] = useState<TenderRow[]>([{ mode: 'cash', amount: null }]);
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState('');
   const [pending, start] = useTransition();
@@ -69,16 +71,27 @@ export function BillForm({ bill, isNew, branches, currency, locale, date, canSav
   }));
   const change = (id: string, to: Partial<Line>) => edit(() => setLines((all) => all.map((l) => (l.item.id === id ? { ...l, ...to } : l))));
 
+  // Money can be taken as the bill is issued, in the shop's own currency.
+  const receiving = !!canReceive && !readOnly && !isNew && canSubmit && billCurrency === (baseCurrency ?? currency);
+  const received = readTender(tender, totals.total, places);
+  const credit = totals.total - received.sum;
+
   const save = (submit: boolean) => {
     if (pending) return;
     if (!lines.length) return setError(t('billing.addItem'));
     if (unreadable) return setError(t('errors.invalid'));
     if (totals.tooMuch) return setError(t('errors.discount'));
+    if (submit && receiving) {
+      if (received.bad) return setError(t('errors.invalid'));
+      if (credit < 0) return setError(t('errors.overReceived'));
+      if (credit > 0 && !customer) return setError(t('errors.walkInCredit'));
+    }
     start(async () => {
       const state = await saveInvoice({
         id: bill.id, branchId, customerId: customer?.id ?? null, ...wholeDiscount, expectedTotal: totals.total,
         currency: billCurrency, exchangeRate: parseFloat(rate) || 1,
         lines: lines.map((l, i) => ({ itemId: l.item.id, qty: parsed[i]!.qty! / 1000, ...parsed[i]!.discount! })),
+        received: submit && receiving ? received.parts : undefined,
       }, submit);
       if (state.error) {
         const base = t(`errors.${state.error}`);
@@ -134,6 +147,7 @@ export function BillForm({ bill, isNew, branches, currency, locale, date, canSav
         </>
       }>
       {error && <p role="alert" className="rounded-lg bg-red-50 px-4 py-2.5 text-red-700">{error}</p>}
+      {before}
       <div className="panel">
         <div className="section">
           <div className="grid gap-3 sm:grid-cols-2">
@@ -234,6 +248,17 @@ export function BillForm({ bill, isNew, branches, currency, locale, date, canSav
             <dt className="border-t border-neutral-200 pt-2 text-base font-semibold text-neutral-900">{t('billing.total')}</dt><dd className="border-t border-neutral-200 pt-2 text-base font-semibold" aria-live="polite">{money(totals.total)}</dd>
           </dl>
         </div>
+        {receiving && (
+          <div className="section">
+            <div className="ms-auto max-w-sm space-y-2">
+              <h2>{t('payments.receivedNow')}</h2>
+              <Tender rows={tender} onChange={setTender} total={totals.total} places={places} />
+              <p className={`flex justify-between tabular-nums ${credit ? 'font-medium text-red-700' : 'text-neutral-500'}`} aria-live="polite">
+                <span>{t(credit < 0 ? 'payments.extra' : 'payments.udhaar')}</span><span>{money(Math.abs(credit))}</span>
+              </p>
+            </div>
+          </div>
+        )}
       </div>
       {after}
     </Page>

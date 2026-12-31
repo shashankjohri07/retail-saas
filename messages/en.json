@@ -44,7 +44,8 @@
     "crm": "CRM",
     "leads": "Leads",
     "quotations": "Quotations",
-    "salesOrders": "Sales orders"
+    "salesOrders": "Sales orders",
+    "expenses": "Expenses"
   },
   "gst": {
     "downloadJson": "Download JSON",
@@ -324,7 +325,9 @@
     "uploadEmpty": "The file has no rows.",
     "alreadySubmitted": "This record is already submitted and cannot be edited.",
     "overAllocated": "You are trying to allocate more than the payment amount.",
-    "overApplied": "An invoice would receive more than its outstanding balance."
+    "overApplied": "A bill would receive more than it still owes.",
+    "overReceived": "The money received is more than the bill total. Enter only what you keep.",
+    "walkInCredit": "A walk-in bill must be paid in full. Choose a customer to keep a balance."
   },
   "ui": {
     "search": "Search or jump to a page",
@@ -546,7 +549,10 @@
     "sales_order_approve": "approved a sales order",
     "sales_order_reject": "rejected a sales order",
     "approvalRule_create": "added an approval rule",
-    "approvalRule_delete": "removed an approval rule"
+    "approvalRule_delete": "removed an approval rule",
+    "expense_create": "recorded an expense",
+    "expense_cancel": "cancelled an expense",
+    "account_create": "added an account"
   },
   "permissionHelp": {
     "read": "See the list and open individual records.",
@@ -585,7 +591,8 @@
     "payment": "Payment",
     "gst": "GST",
     "comment": "Comment",
-    "assignment": "Assignment"
+    "assignment": "Assignment",
+    "expense": "Expense"
   },
   "permissionActions": {
     "read": "Read",
@@ -774,7 +781,8 @@
     "runningQty": "Running qty",
     "runningValue": "Running value",
     "when": "When",
-    "reason": "Reason"
+    "reason": "Reason",
+    "payables": "Supplier dues"
   },
   "pos": {
     "title": "Fast billing",
@@ -898,13 +906,46 @@
     "allocate": "Apply",
     "number": "Number",
     "hints": {
-      "party": "Who paid you. Only customers for now; supplier payments arrive in a later update.",
+      "party": "Who paid you.",
       "mode": "How the money came in. Shown on receipts so staff can match deposits.",
       "reference": "Txn ID, cheque number, UTR, or whatever your bank calls it. Optional but helps reconciliation.",
       "amount": "Total amount received in one entry. Split into multiple bills below, or let us auto-apply.",
       "receivedAt": "When the money actually came in, not when you entered it.",
-      "notes": "Short note for your records. Not printed."
-    }
+      "notes": "Short note for your records. Not printed.",
+      "supplier": "Who you are paying.",
+      "modeOut": "How the money went out.",
+      "paidOn": "When the money actually went out, not when you entered it.",
+      "amountOut": "Total amount paid in one entry. Split it across receipts, or leave blank to apply oldest first."
+    },
+    "paySupplier": "Pay supplier",
+    "pay": "Pay",
+    "supplier": "Supplier",
+    "who": "Customer or supplier",
+    "direction": "Direction",
+    "in": "Received",
+    "out": "Paid out",
+    "date": "Date",
+    "paidOn": "Paid on",
+    "received": "Goods received",
+    "lastReceipt": "Last receipt",
+    "pickSupplier": "Pick a supplier to see unpaid purchase receipts.",
+    "noOpenReceipts": "No unpaid purchase receipts for this supplier. Money paid now counts as an advance.",
+    "addMode": "Add another mode",
+    "amountBy": "Amount by {mode}",
+    "receivedNow": "Received now",
+    "udhaar": "Balance (udhaar)",
+    "advance": "Advance with you",
+    "extra": "More than the bill",
+    "due": "Balance",
+    "returned": "Returned",
+    "take": "Take payment",
+    "partly": "Part paid",
+    "full": "Fully paid",
+    "khata": "Customer account",
+    "cleared": "{paid} received of {billed}",
+    "gave": "Billed",
+    "got": "Received",
+    "balance": "Balance"
   },
   "receipts": {
     "new": "New receipt",
@@ -1053,5 +1094,20 @@
       "invoices": "Sales invoices",
       "payments": "Payments"
     }
+  },
+  "expenses": {
+    "new": "New expense",
+    "category": "Category",
+    "paidTo": "Paid to",
+    "spentOn": "Date",
+    "thisMonth": "Spent this month",
+    "cancel": "Cancel expense",
+    "confirmCancel": "Cancel {number}? Its accounting entry is reversed.",
+    "hints": {
+      "category": "Shows under this name in profit and loss.",
+      "amount": "The full amount paid, including tax.",
+      "attach": "After saving, attach a photo of the bill from the sidebar."
+    },
+    "pick": "Choose a category"
   }
 }

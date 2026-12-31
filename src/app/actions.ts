@@ -10,6 +10,7 @@ import { decimals, parseDecimal } from '@/lib/money';
 import { sendMail } from '@/lib/mail';
 import { BUSINESS_COOKIE, requireCaller, requireUser } from '@/lib/session';
 import * as buying from '@/modules/buying';
+import * as expensesMod from '@/modules/accounts/expenses';
 import * as crm from '@/modules/crm';
 import * as email from '@/modules/email';
 import * as filesMod from '@/modules/files';
@@ -281,9 +282,33 @@ export async function deletePayment(_: State, f: FormData) {
   if (state.ok) redirect('/app/payments');
   return state;
 }
-export async function findOpenInvoices(customerId: string) {
+export async function findOpenBills(partyType: 'customer' | 'supplier', partyId: string) {
   const c = await requireCaller();
-  return search(async () => ({ items: await selling.openInvoices(c, customerId) }));
+  return search(async () => ({ items: await (partyType === 'supplier' ? selling.openReceipts(c, partyId) : selling.openInvoices(c, partyId)) }));
+}
+
+export async function saveExpense(_: State, f: FormData) {
+  const c = await requireCaller();
+  const id = text(f, 'id');
+  const state = await run(async () => {
+    const { currency } = await p.getBusiness(c);
+    await expensesMod.saveExpense(c, {
+      id, branchId: text(f, 'branchId'), accountId: text(f, 'accountId'), amount: parseDecimal(text(f, 'amount'), decimals(currency)) ?? 0,
+      mode: text(f, 'mode') as 'cash', spentOn: text(f, 'spentOn'), paidTo: text(f, 'paidTo'), reference: text(f, 'reference'), notes: text(f, 'notes'),
+    });
+  });
+  if (state.ok) redirect(`/app/expenses/${id}`);
+  return state;
+}
+export async function cancelExpense(_: State, f: FormData) {
+  const c = await requireCaller();
+  return run(async () => { await expensesMod.cancelExpense(c, text(f, 'id')); });
+}
+export async function addExpenseCategory(name: string) {
+  const c = await requireCaller();
+  let made: { id: string; name: string } | undefined;
+  const state = await run(async () => { made = await expensesMod.addExpenseCategory(c, name); });
+  return made ?? { error: state.error ?? 'invalid' };
 }
 
 async function decide(f: FormData, approve: boolean) {

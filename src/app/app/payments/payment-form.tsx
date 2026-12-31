@@ -5,11 +5,12 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState, useTransition, type ReactNode } from 'react';
-import { cancelPayment, deletePayment, findCustomers, findOpenInvoices, savePayment } from '@/app/actions';
+import { cancelPayment, deletePayment, findCustomers, findOpenBills, findSuppliers, savePayment } from '@/app/actions';
 import { ActionForm, Submit } from '@/components/action-form';
 import { Indicator, Page } from '@/components/page';
 import { Select } from '@/components/select';
 import { Suggest } from '@/components/suggest';
+import { readTender, Tender, type TenderRow } from '@/components/tender';
 import { toast } from '@/components/toaster';
 import { decimals, moneyFormat, parseDecimal, showDecimal } from '@/lib/money';
 import { STATUS_TONE } from '../billing/status';
@@ -22,29 +23,35 @@ type Mode = (typeof PAYMENT_MODES)[number];
 
 export type Payment = {
   id: string; number: string | null; status: 'draft' | 'submitted' | 'cancelled'; branchId: string;
-  party: Party | null; mode: Mode; reference: string; receivedAt: string; amount: number; notes: string;
-  allocations: { targetType: 'invoice'; targetId: string; amount: number }[];
+  partyType: 'customer' | 'supplier'; party: Party | null; mode: Mode; parts?: { mode: Mode; amount: number }[] | null; reference: string; receivedAt: string; amount: number; notes: string;
+  allocations: { targetId: string; amount: number }[];
 };
 
-export function PaymentForm({ payment, isNew, branches, currency, locale, canSubmit, customerCatalog, after, sidebar }: {
+export function PaymentForm({ payment, isNew, branches, currency, locale, canSubmit, partyCatalog, target, after, sidebar }: {
   payment: Payment; isNew?: boolean; branches: { id: string; name: string }[]; currency: string; locale: string;
   canSubmit: boolean;
-  customerCatalog?: Party[];
+  partyCatalog?: Party[];
+  /** The bill "Take payment" was pressed on: what is typed goes to it, up to what it still owes. */
+  target?: { id: string; due: number };
   after?: ReactNode; sidebar?: ReactNode;
 }) {
   const t = useTranslations();
   const router = useRouter();
+  const outgoing = payment.partyType === 'supplier';
+  const targetType = outgoing ? ('receipt' as const) : ('invoice' as const);
+  const billPath = outgoing ? '/app/receipts' : '/app/billing';
   const places = decimals(currency);
   const money = moneyFormat(currency, locale);
   const readOnly = payment.status !== 'draft';
 
   const [branchId, setBranchId] = useState(payment.branchId);
   const [party, setParty] = useState(payment.party);
-  const [mode, setMode] = useState<Mode>(payment.mode);
   const [reference, setReference] = useState(payment.reference);
   const [receivedAt, setReceivedAt] = useState(payment.receivedAt);
-  const [amount, setAmount] = useState(payment.amount ? showDecimal(payment.amount, places) : '');
+  const [tender, setTender] = useState<TenderRow[]>(() => (payment.parts?.length ? payment.parts : [{ mode: payment.mode, amount: payment.amount }])
+    .map((p) => ({ mode: p.mode, amount: p.amount ? showDecimal(p.amount, places) : '' })));
   const [notes, setNotes] = useState(payment.notes);
+  const [picked, setPicked] = useState(false);
   const [openBills, setOpenBills] = useState<OpenBill[]>([]);
   const [allocations, setAllocations] = useState<Record<string, string>>(
     Object.fromEntries(payment.allocations.map((a) => [a.targetId, showDecimal(a.amount, places)])),
@@ -58,7 +65,7 @@ export function PaymentForm({ payment, isNew, branches, currency, locale, canSub
   useEffect(() => {
     if (!party) { setOpenBills([]); return; }
     let live = true;
-    findOpenInvoices(party.id).then((r) => {
+    findOpenBills(payment.partyType, party.id).then((r) => {
       if (!live) return;
       if (r.error) return;
       setOpenBills((r.items as OpenBill[]).sort((a, b) => (a.submittedAt && b.submittedAt ? a.submittedAt.getTime() - b.submittedAt.getTime() : 0)));
@@ -66,7 +73,9 @@ export function PaymentForm({ payment, isNew, branches, currency, locale, canSub
     return () => { live = false; };
   }, [party?.id]);
 
-  const amountNum = parseDecimal(amount, places) ?? 0;
+  const taken = readTender(tender, 0, places);
+  const amountNum = taken.sum;
+  const mode = taken.parts[0]?.mode ?? tender[0]!.mode;
   const allocSum = Object.values(allocations).reduce((s, v) => s + (parseDecimal(v, places) ?? 0), 0);
   const unallocated = amountNum - allocSum;
   const overAllocated = unallocated < 0;
@@ -87,27 +96,28 @@ export function PaymentForm({ payment, isNew, branches, currency, locale, canSub
   const save = (submit: boolean) => start(async () => {
     if (!party) { setError(t('errors.invalid')); return; }
     const state = await savePayment({
-      id: payment.id, branchId, partyType: 'customer', partyId: party.id,
-      mode, reference: reference || null, receivedAt, amount: amountNum,
+      id: payment.id, branchId, partyType: payment.partyType, partyId: party.id,
+      mode, parts: taken.parts, reference: reference || null, receivedAt, amount: amountNum,
       notes: notes || null,
       allocations: Object.entries(allocations)
-        .map(([id, v]) => ({ targetType: 'invoice' as const, targetId: id, amount: parseDecimal(v, places) ?? 0 }))
+        .map(([id, v]) => ({ targetType, targetId: id, amount: parseDecimal(v, places) ?? 0 }))
         .filter((a) => a.amount > 0),
     }, submit);
     if (state.error) setError(t(`errors.${state.error}`));
     else {
       toast(t('saved')); setDirty(false);
-      if (submit && isNew) router.push('/app/payments');
+      // A new payment opens as its saved draft, ready to submit.
+      if (isNew) router.push(submit ? '/app/payments' : `/app/payments/${payment.id}`);
       else router.refresh();
     }
   });
 
   const status = t(`billing.status.${payment.status}`);
-  const title = payment.number ?? (isNew ? t('payments.new') : t('payments.draft'));
-  const canSave = !readOnly && !!party && amountNum > 0 && !overAllocated && receivedAt && (mode !== 'cheque' || reference);
+  const title = payment.number ?? (isNew ? t(outgoing ? 'payments.paySupplier' : 'payments.new') : t('payments.draft'));
+  const canSave = !readOnly && !!party && !taken.bad && amountNum > 0 && !overAllocated && receivedAt && (!taken.parts.some((p) => p.mode === 'cheque') || reference);
 
   return (
-    <Page crumbs={[{ label: t('nav.selling') }, { label: t('nav.payments'), href: '/app/payments' }, { label: title }]} title={title}
+    <Page crumbs={[{ label: t(outgoing ? 'nav.buying' : 'nav.selling') }, { label: t('nav.payments'), href: '/app/payments' }, { label: title }]} title={title}
       sidebar={sidebar}
       indicator={<Indicator tone={STATUS_TONE[payment.status]}>{status}</Indicator>}
       actions={
@@ -122,36 +132,37 @@ export function PaymentForm({ payment, isNew, branches, currency, locale, canSub
       <div className="grid gap-4 md:grid-cols-[2fr_3fr]">
         <div className="panel">
           <div className="section">
-            <h2>{t('payments.party')}</h2>
+            <h2>{t(outgoing ? 'payments.supplier' : 'payments.party')}</h2>
             {party ? (
               <div className="flex items-center justify-between">
                 <span className="font-medium text-neutral-900">{party.name}</span>
                 {!readOnly && <button aria-label={t('billing.clearCustomer')} className="rounded p-1 hover:bg-neutral-100" onClick={() => edit(() => { setParty(null); setAllocations({}); })}><X size={14} /></button>}
               </div>
             ) : (
-              <Suggest<Party> label={t('payments.party')} icon={<UserSearch size={14} />}
-                instant={!!customerCatalog}
-                search={customerCatalog
-                  ? async (q) => { const qs = q.toLowerCase(); return { items: customerCatalog.filter((p) => p.name.toLowerCase().includes(qs) || (p.phone ?? '').toLowerCase().includes(qs)).slice(0, 8) }; }
-                  : findCustomers}
+              <Suggest<Party> label={t(outgoing ? 'payments.supplier' : 'payments.party')} icon={<UserSearch size={14} />}
+                instant={!!partyCatalog}
+                search={partyCatalog
+                  ? async (q) => { const qs = q.toLowerCase(); return { items: partyCatalog.filter((p) => p.name.toLowerCase().includes(qs) || (p.phone ?? '').toLowerCase().includes(qs)).slice(0, 8) }; }
+                  : outgoing ? findSuppliers : findCustomers}
                 onPick={(p) => edit(() => setParty(p))}
                 show={(p) => ({ title: p.name, detail: p.phone ?? '' })} />
             )}
-            <p className="text-xs text-neutral-500">{t('payments.hints.party')}</p>
+            <p className="text-xs text-neutral-500">{t(outgoing ? 'payments.hints.supplier' : 'payments.hints.party')}</p>
           </div>
           <div className="section">
-            <h2>{t('payments.mode')}</h2>
-            <Select value={mode} disabled={readOnly} onChange={(v) => edit(() => setMode(v as Mode))}
-              options={PAYMENT_MODES.map((m) => ({ value: m, label: t(`payments.modes.${m}`) }))} />
-            <p className="text-xs text-neutral-500">{t('payments.hints.mode')}</p>
+            <h2>{t('payments.amount')}</h2>
+            <Tender rows={tender} places={places} disabled={readOnly} onChange={(rows) => edit(() => {
+              setTender(rows);
+              if (target && !picked) setAllocations({ [target.id]: showDecimal(Math.min(readTender(rows, 0, places).sum, target.due), places) });
+            })} />
+            <p className="text-xs text-neutral-500">{t(outgoing ? 'payments.hints.amountOut' : 'payments.hints.amount')}</p>
+            {tender.length > 1 && <p className="flex justify-between font-medium text-neutral-900 tabular-nums"><span>{t('billing.total')}</span><span>{money(amountNum)}</span></p>}
             <label>{t('payments.reference')}<input className="input" value={reference} readOnly={readOnly} onChange={(e) => edit(() => setReference(e.target.value))} placeholder="e.g. UTR12345" /></label>
             <p className="text-xs text-neutral-500">{t('payments.hints.reference')}</p>
           </div>
           <div className="section">
-            <label>{t('payments.receivedAt')}<input type="date" className="input" value={receivedAt} readOnly={readOnly} onChange={(e) => edit(() => setReceivedAt(e.target.value))} /></label>
-            <p className="text-xs text-neutral-500">{t('payments.hints.receivedAt')}</p>
-            <label>{t('payments.amount')}<input inputMode="decimal" className="input" value={amount} readOnly={readOnly} onChange={(e) => edit(() => setAmount(e.target.value))} /></label>
-            <p className="text-xs text-neutral-500">{t('payments.hints.amount')}</p>
+            <label>{t(outgoing ? 'payments.paidOn' : 'payments.receivedAt')}<input type="date" className="input" value={receivedAt} readOnly={readOnly} onChange={(e) => edit(() => setReceivedAt(e.target.value))} /></label>
+            <p className="text-xs text-neutral-500">{t(outgoing ? 'payments.hints.paidOn' : 'payments.hints.receivedAt')}</p>
             <label>{t('fields.branch')}<Select value={branchId} disabled={readOnly} onChange={(v) => edit(() => setBranchId(v))} options={branches.map((b) => ({ value: b.id, label: b.name }))} /></label>
             <label>{t('payments.notes')}<textarea className="input !h-16" value={notes} readOnly={readOnly} onChange={(e) => edit(() => setNotes(e.target.value))} /></label>
           </div>
@@ -160,8 +171,8 @@ export function PaymentForm({ payment, isNew, branches, currency, locale, canSub
           <div className="section">
             <h2>{t('payments.allocations')}</h2>
             {!readOnly && <p>{t('payments.allocationsHelp')}</p>}
-            {!party && <p className="text-neutral-500">{t('payments.pickCustomer')}</p>}
-            {party && !openBills.length && <p className="text-neutral-500">{t('payments.noOpenBills')}</p>}
+            {!party && <p className="text-neutral-500">{t(outgoing ? 'payments.pickSupplier' : 'payments.pickCustomer')}</p>}
+            {party && !openBills.length && <p className="text-neutral-500">{t(outgoing ? 'payments.noOpenReceipts' : 'payments.noOpenBills')}</p>}
             {party && openBills.length > 0 && (
               <>
                 <table className="w-full text-start">
@@ -173,12 +184,12 @@ export function PaymentForm({ payment, isNew, branches, currency, locale, canSub
                   <tbody>
                     {openBills.map((b) => (
                       <tr key={b.id} className="border-t border-neutral-100">
-                        <td className="py-1.5"><Link href={`/app/billing/${b.id}`} className="link">{b.number ?? '—'}</Link></td>
+                        <td className="py-1.5"><Link href={`${billPath}/${b.id}`} className="link">{b.number ?? '—'}</Link></td>
                         <td className="py-1.5 text-end font-mono">{money(Number(b.outstanding))}</td>
                         <td className="py-1.5 text-end">
                           <input inputMode="decimal" className="input !mt-0 !h-7 !w-28 text-end" value={allocations[b.id] ?? ''}
                             readOnly={readOnly}
-                            onChange={(e) => edit(() => setAllocations({ ...allocations, [b.id]: e.target.value }))} />
+                            onChange={(e) => edit(() => { setPicked(true); setAllocations({ ...allocations, [b.id]: e.target.value }); })} />
                         </td>
                       </tr>
                     ))}

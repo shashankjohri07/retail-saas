@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { deleteSupplier, saveSupplier, setSupplierDisabled } from '@/app/actions';
@@ -19,10 +20,10 @@ export default async function SupplierPage({ params }: { params: Promise<{ id: s
   return (
     <FormPage crumbs={[{ label: t('nav.buying') }, { label: t('nav.suppliers'), href: '/app/suppliers' }, { label: name }]} title={name} action={saveSupplier} readOnly={!can('supplier.write')}
       status={disabled ? { tone: 'gray', label: t('ui.disabled') } : { tone: 'green', label: t('ui.enabled') }}
-      menu={<ActionsMenu items={[
+      menu={<>{can('payment.create') && <Link className="btn-quiet" href={`/app/payments/new?type=supplier&party=${id}`}>{t('payments.paySupplier')}</Link>}<ActionsMenu items={[
         ...(can('supplier.write') ? [{ label: t(disabled ? 'actions.enable' : 'actions.disable'), confirm: t(disabled ? 'confirm.enableCustomer' : 'confirm.disableSupplier', { name }), action: setSupplierDisabled, fields: { id, disabled: String(!disabled) } }] : []),
         ...(can('supplier.delete') ? [{ label: t('actions.delete'), danger: true, confirm: t('confirm.deleteSupplier', { name }), action: deleteSupplier, fields: { id } }] : []),
-      ]} />}
+      ]} /></>}
       sidebar={<RecordSidebar entityType="supplier" entityId={id} />}
       after={<Timeline entityType="supplier" entityId={id} />}>
       <SupplierFields supplier={supplier} />

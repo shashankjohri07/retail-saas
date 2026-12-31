@@ -11,5 +11,5 @@ export default async function PosPage() {
   const [catalog, branches] = await Promise.all([posCatalogFn(caller), billingBranches(caller)]);
   if (!branches.length) return <p className="pt-6">{t('billing.noBranch')}</p>;
   void searchCustomers; // keep lint happy if we add customer search later
-  return <PosScreen catalog={catalog} branches={branches} currency={business.currency} locale={business.locale} />;
+  return <PosScreen catalog={catalog} branches={branches} currency={business.currency} locale={business.locale} canReceive={can('payment.create') && can('payment.submit')} />;
 }

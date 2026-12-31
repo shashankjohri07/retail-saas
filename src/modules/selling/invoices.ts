@@ -6,6 +6,7 @@ import { newId } from '@/lib/id';
 import { cancelJournal, postJournal, SYSTEM } from '@/modules/accounts';
 import { act, assertCan, decideApproval, passApprovals, type Actor, type Caller } from '@/modules/platform';
 import { postMoves } from '@/modules/stock/moves';
+import { tender, writePayment } from './payments';
 import { billTotals } from './totals';
 
 const discount = { discountType: z.enum(['percent', 'amount']), discountValue: z.number().int().min(0).max(1e10) };
@@ -25,6 +26,8 @@ const invoiceInput = z.object({
   exchangeRate: z.number().positive().max(1e6).optional(),
   /** The submitted quotation or sales order this bill is made from; only read when the bill is created. */
   sourceId: z.uuid().optional(),
+  /** Money taken with the bill, by mode. Leave out to take none now; an empty list keeps it all as credit. */
+  received: tender.optional(),
 });
 export type InvoiceInput = z.input<typeof invoiceInput>;
 
@@ -113,7 +116,7 @@ async function lockDraft(actor: Actor, id: string) {
 export const saveInvoice = (caller: Caller, input: InvoiceInput, submit: boolean) =>
   act(caller, null, async (actor) => {
     const { tx, businessId, audit } = actor;
-    const { id, lines, expectedTotal, sourceId, ...bill } = invoiceInput.parse(input);
+    const { id, lines, expectedTotal, sourceId, received, ...bill } = invoiceInput.parse(input);
 
     const [branch] = await tx.select().from(branches).where(and(eq(branches.id, bill.branchId), isNull(branches.archivedAt)));
     if (!branch) throw new AppError('invalid');
@@ -163,6 +166,12 @@ export const saveInvoice = (caller: Caller, input: InvoiceInput, submit: boolean
       price: l.price, taxRate: l.taxRate, qty: l.qty, discountType: l.discountType, discountValue: l.discountValue, ...totals.lines[i]!,
     })));
 
+    // Money taken at the counter is recorded in the same transaction as the bill.
+    const taken = submit && received && chosenCurrency === baseCurrency ? received : undefined;
+    const takenTotal = taken?.reduce((s, r) => s + r.amount, 0) ?? 0;
+    if (takenTotal > totals.total) throw new AppError('overReceived');
+    if (taken && !bill.customerId && takenTotal !== totals.total) throw new AppError('walkInCredit');
+
     let issued = {};
     if (submit) {
       // Stock check: for items that maintain stock and don't allow negatives,
@@ -205,7 +214,7 @@ export const saveInvoice = (caller: Caller, input: InvoiceInput, submit: boolean
         narration: `Sale ${(issued as { number?: string }).number ?? ''}${chosenCurrency !== baseCurrency ? ` @ ${chosenRate} ${chosenCurrency}/${baseCurrency}` : ''}`.trim(),
         refType: 'invoice', refId: id,
         lines: [
-          { accountCode: bill.customerId ? SYSTEM.DEBTORS : SYSTEM.CASH, debit: toBase(totals.total), partyType: bill.customerId ? 'customer' : undefined, partyId: bill.customerId ?? undefined },
+          { accountCode: bill.customerId || taken ? SYSTEM.DEBTORS : SYSTEM.CASH, debit: toBase(totals.total), partyType: bill.customerId ? 'customer' : undefined, partyId: bill.customerId ?? undefined },
           ...(totals.tax > 0 ? [{ accountCode: SYSTEM.OUTPUT_TAX, credit: toBase(totals.tax) }] : []),
           { accountCode: SYSTEM.SALES, credit: toBase(totals.total - totals.tax) },
         ],
@@ -214,6 +223,13 @@ export const saveInvoice = (caller: Caller, input: InvoiceInput, submit: boolean
     const { subtotal, lineDiscount, billDiscount, tax, total } = totals;
     // Save the chosen currency + rate (ignore the request if multi-currency isn't allowed).
     await tx.update(invoices).set({ ...bill, currency: chosenCurrency, exchangeRate: chosenRate, subtotal, lineDiscount, billDiscount, tax, total, awaitingApproval: needsApproval, approvalFingerprint: fingerprint, ...issued }).where(eq(invoices.id, id));
+    if (taken && takenTotal > 0) {
+      await writePayment(actor, {
+        id: newId(), branchId: branch.id, partyType: 'customer', partyId: bill.customerId, mode: taken[0]!.mode, parts: taken,
+        receivedAt: new Date().toISOString().slice(0, 10), amount: takenTotal, reference: null, notes: null,
+        allocations: [{ targetType: 'invoice', targetId: id, amount: takenTotal }],
+      }, true);
+    }
     if (created.length) await audit('invoice.create', 'invoice', id, undefined, { total });
     else if (!submit) await audit('invoice.update', 'invoice', id, undefined, { total });
     if (submit) await audit('invoice.submit', 'invoice', id, undefined, { total, ...issued, customerName: undefined });
@@ -258,6 +274,11 @@ export const cancelInvoice = (caller: Caller, id: string) =>
     const reversals = lineRows.filter((l) => l.isStockItem).map((l) => ({ branchId: invoice.branchId, itemId: l.itemId, qty: Number(l.qty) }));
     await postMoves(actor, 'sale_cancel', { type: 'invoice', id }, reversals);
     await cancelJournal(actor, 'invoice', id);
+    // A walk-in's money has no account to sit in, so it is handed back with the bill. A customer's stays as their credit.
+    const counter = await actor.tx.execute<{ id: string }>(sql`
+      update payments set status = 'cancelled', cancelled_at = now() where status = 'submitted' and party_id is null
+      and id in (select payment_id from payment_allocations where target_type = 'invoice' and target_id = ${id}) returning id`);
+    for (const row of counter) await cancelJournal(actor, 'payment', row.id);
     await actor.audit('invoice.cancel', 'invoice', id);
   });
 

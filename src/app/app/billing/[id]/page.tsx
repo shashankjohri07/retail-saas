@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { cancelInvoice, deleteDraft } from '@/app/actions';
 import { ActionsMenu } from '@/components/actions-menu';
+import { BillPayments } from '@/components/bill-payments';
 import { DocEmail } from '@/components/doc-email';
 import { RecordSidebar } from '@/components/record-sidebar';
 import { Timeline } from '@/components/timeline';
@@ -21,7 +22,8 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
     <BillForm key={`${id}-${invoice.status}`}
       bill={{ id, number: invoice.number, status: invoice.status, awaitingApproval: invoice.awaitingApproval, branchId: invoice.branchId, customer, discountType: invoice.discountType, discountValue: invoice.discountValue, currency: invoice.currency, exchangeRate: Number(invoice.exchangeRate), lines }}
       branches={branches} currency={invoice.currency} locale={business.locale} date={date.format(invoice.submittedAt ?? invoice.createdAt)}
-      canSave={can('invoice.write')} canSubmit={can('invoice.submit')} canCreate={can('invoice.create')} canReturn={can('invoice.return')}
+      canSave={can('invoice.write')} canSubmit={can('invoice.submit')} canCreate={can('invoice.create')} canReturn={can('invoice.return')} canReceive={can('payment.create') && can('payment.submit')}
+      before={invoice.status === 'submitted' ? <BillPayments invoiceId={id} /> : null}
       allowMultiCurrency={business.allowMultiCurrency} baseCurrency={business.currency}
       customerCatalog={customers.map((c) => ({ id: c.id, name: c.name, phone: c.phone ?? null })) as never}
       itemCatalog={items}

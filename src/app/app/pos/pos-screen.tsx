@@ -8,6 +8,7 @@ import { findCustomers, quickCreateItem, saveInvoice } from '@/app/actions';
 import { Page } from '@/components/page';
 import { Select } from '@/components/select';
 import { Suggest } from '@/components/suggest';
+import { readTender, Tender, type TenderRow } from '@/components/tender';
 import { toast } from '@/components/toaster';
 import { decimals, moneyFormat } from '@/lib/money';
 import { newId } from '@/lib/id';
@@ -19,8 +20,8 @@ type Line = { item: CatalogItem; qty: number };
 
 /** Walk-in-till style single-screen POS. Entire sellable catalog is preloaded
  *  server-side so every barcode scan resolves locally — zero network per add. */
-export function PosScreen({ catalog, branches, currency, locale }: {
-  catalog: CatalogItem[]; branches: { id: string; name: string }[]; currency: string; locale: string;
+export function PosScreen({ catalog, branches, currency, locale, canReceive }: {
+  catalog: CatalogItem[]; branches: { id: string; name: string }[]; currency: string; locale: string; canReceive: boolean;
 }) {
   const t = useTranslations();
   const router = useRouter();
@@ -31,6 +32,7 @@ export function PosScreen({ catalog, branches, currency, locale }: {
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [lines, setLines] = useState<Line[]>([]);
   const [query, setQuery] = useState('');
+  const [tender, setTender] = useState<TenderRow[]>([{ mode: 'cash', amount: null }]);
   const [pending, start] = useTransition();
   const [error, setError] = useState('');
   const scanner = useRef<HTMLInputElement>(null);
@@ -101,20 +103,28 @@ export function PosScreen({ catalog, branches, currency, locale }: {
   };
 
   const totals = billTotals(lines.map((l) => ({ price: l.item.price, taxRate: l.item.taxRate, qty: l.qty, discountType: 'percent' as const, discountValue: 0 })), { discountType: 'percent', discountValue: 0 });
+  const received = readTender(tender, totals.total, places);
+  const credit = totals.total - received.sum;
   const canFinish = lines.length > 0 && !pending;
 
   const finish = () => start(async () => {
+    if (canReceive) {
+      if (received.bad) return setError(t('errors.invalid'));
+      if (credit < 0) return setError(t('errors.overReceived'));
+      if (credit > 0 && !customer) return setError(t('errors.walkInCredit'));
+    }
     const id = newId();
     const state = await saveInvoice({
       id, branchId, customerId: customer?.id ?? null,
       discountType: 'percent', discountValue: 0,
       lines: lines.map((l) => ({ itemId: l.item.id, qty: l.qty, discountType: 'percent', discountValue: 0 })),
       expectedTotal: totals.total,
+      received: canReceive ? received.parts : undefined,
     }, true);
     if (state.error) setError(t(`errors.${state.error}`));
     else {
       toast(t(state.message === 'pendingApproval' ? 'approvals.sent' : 'billing.issued'));
-      setLines([]); setCustomer(null); setError('');
+      setLines([]); setCustomer(null); setTender([{ mode: 'cash', amount: null }]); setError('');
       // Offer print in a new tab via toast action? For now, redirect to the new bill.
       router.refresh();
       scanner.current?.focus();
@@ -217,13 +227,21 @@ export function PosScreen({ catalog, branches, currency, locale }: {
                 <tr className="border-t border-neutral-200 text-lg font-semibold"><td className="pt-2">{t('billing.total')}</td><td className="pt-2 text-end font-mono">{money(totals.total)}</td></tr>
               </tbody>
             </table>
+            {lines.length > 0 && canReceive && (
+              <div className="space-y-2">
+                <p className="text-xs text-neutral-500">{t('payments.receivedNow')}</p>
+                <Tender rows={tender} onChange={setTender} total={totals.total} places={places} />
+                <p className={`flex justify-between tabular-nums ${credit ? 'font-medium text-red-700' : 'text-neutral-500'}`} aria-live="polite">
+                  <span>{t(credit < 0 ? 'payments.extra' : 'payments.udhaar')}</span><span>{money(Math.abs(credit))}</span>
+                </p>
+              </div>
+            )}
             {lines.length > 0 && (
               <button className="btn w-full !h-10 !text-[15px]" disabled={!canFinish} onClick={finish}>
                 {pending ? '...' : `${t('pos.finish')} · ${money(totals.total)}`}
               </button>
             )}
             <p className="text-xs text-neutral-500">{t('pos.shortcuts')}</p>
-            {void places}
           </div>
         </section>
       </div>

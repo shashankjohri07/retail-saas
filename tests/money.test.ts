@@ -63,6 +63,19 @@ beforeAll(async () => {
 });
 
 describe('payments', () => {
+  it('ignores drafts and subtracts returns when working out what a bill still owes', async () => {
+    const s = await shop();
+    await receive(s, 5);
+    const bill = await sell(s, 2);
+    await selling.savePayment(s.a, { ...pay(s, 10000), allocations: [{ targetType: 'invoice', targetId: bill.id, amount: 10000 }] }, false);
+    expect(await owed(s)).toBe(bill.total);
+    await returnOne(s, bill.id);
+    const [open] = await selling.openInvoices(s.a, s.customerId);
+    expect(open!.outstanding).toBe(await owed(s));
+    await expect(selling.savePayment(s.a, pay(s, bill.total), true)).resolves.toBeTruthy();
+    expect(await selling.openInvoices(s.a, s.customerId)).toEqual([]);
+  });
+
   it('submits a payment against a bill and lowers what is owed', async () => {
     const s = await shop();
     await receive(s, 5);

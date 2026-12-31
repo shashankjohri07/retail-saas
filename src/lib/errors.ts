@@ -3,7 +3,7 @@ export type ErrorCode =
   | 'escalation' | 'roleInUse' | 'inviteInvalid' | 'inviteEmail' | 'alreadyMember' | 'gstin' | 'tooMany'
   | 'itemDuplicate' | 'inUse' | 'currencyLocked' | 'unavailable' | 'discount' | 'priceChanged' | 'notDraft'
   | 'uploadSize' | 'uploadColumns' | 'uploadEmpty' | 'insufficientStock'
-  | 'alreadySubmitted' | 'overAllocated' | 'overApplied';
+  | 'alreadySubmitted' | 'overAllocated' | 'overApplied' | 'overReceived' | 'walkInCredit';
 
 /** An expected failure. The code is translated for the user (messages: errors.<code>). */
 export class AppError extends Error {

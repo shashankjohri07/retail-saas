@@ -25,7 +25,7 @@ export async function Desk({ needsBusiness, children }: { needsBusiness?: boolea
   const extra: { label: string; href: string }[] = [];
   if (ctx) {
     const { can, modules } = ctx;
-    const link = (key: 'team' | 'roles' | 'permissions' | 'branches' | 'settings' | 'audit' | 'customers' | 'billing' | 'items' | 'suppliers' | 'receipts' | 'sales' | 'purchases' | 'lowStock' | 'payments' | 'outstanding' | 'returns' | 'chartOfAccounts' | 'trialBalance' | 'profitLoss' | 'balanceSheet' | 'approvals' | 'gstr1' | 'gstr3b' | 'pos' | 'leads' | 'quotations' | 'salesOrders', label: string, show: boolean, path = `/app/${key}`) => (show ? [{ key: key as never, label, href: path }] : []);
+    const link = (key: 'team' | 'roles' | 'permissions' | 'branches' | 'settings' | 'audit' | 'customers' | 'billing' | 'items' | 'suppliers' | 'receipts' | 'sales' | 'purchases' | 'lowStock' | 'payments' | 'outstanding' | 'returns' | 'chartOfAccounts' | 'trialBalance' | 'profitLoss' | 'balanceSheet' | 'approvals' | 'gstr1' | 'gstr3b' | 'pos' | 'leads' | 'quotations' | 'salesOrders' | 'expenses' | 'payables', label: string, show: boolean, path = `/app/${key}`) => (show ? [{ key: key as never, label, href: path }] : []);
     groups.push(
       { title: t('nav.modules'), items: [{ key: 'home', label: t('nav.home'), href: '/app' }, ...(['accounts'] as const).filter((k) => modules[k]).map((key) => ({ key, label: t(`nav.${key}`) }))] },
       ...(modules.crm ? [{ title: t('nav.crm'), items: [...link('leads', t('nav.leads'), can('lead.read')), ...link('quotations', t('nav.quotations'), can('quotation.read')), ...link('salesOrders', t('nav.salesOrders'), can('sales_order.read'), '/app/sales-orders')] }] : []),
@@ -37,10 +37,12 @@ export async function Desk({ needsBusiness, children }: { needsBusiness?: boolea
         ...(modules.buying ? link('purchases', t('reports.purchases'), can('receipt.read'), '/app/reports/purchases') : []),
         ...link('lowStock', t('reports.lowStock'), can('item.read'), '/app/reports/low-stock'),
         ...link('outstanding', t('reports.outstanding'), can('payment.read'), '/app/reports/outstanding'),
+        ...link('payables', t('reports.payables'), modules.buying && can('payment.read') && can('supplier.read'), '/app/reports/payables'),
         ...link('stockValuation' as never, t('reports.stockValuation'), can('stock.read'), '/app/reports/stock-valuation'),
         ...link('stockLedger' as never, t('reports.stockLedger'), can('stock.read'), '/app/reports/stock-ledger'),
       ] },
-      ...(can('account.read') ? [{ title: t('nav.accounts'), items: [
+      ...(can('account.read') || can('expense.read') ? [{ title: t('nav.accounts'), items: [
+        ...link('expenses', t('nav.expenses'), can('expense.read')),
         ...link('chartOfAccounts', t('accounts.chart'), can('account.read'), '/app/accounts'),
         ...link('trialBalance', t('accounts.trialBalance'), can('account.read'), '/app/accounts/trial-balance'),
         ...link('profitLoss', t('accounts.profitLoss'), can('account.read'), '/app/accounts/profit-loss'),
@@ -67,6 +69,8 @@ export async function Desk({ needsBusiness, children }: { needsBusiness?: boolea
     if (can('payment.create')) extra.push({ label: t('payments.new'), href: '/app/payments/new' });
     if (modules.buying && can('supplier.create')) extra.push({ label: t('ui.newSupplier'), href: '/app/suppliers/new' });
     if (modules.buying && can('receipt.create')) extra.push({ label: t('receipts.new'), href: '/app/receipts/new' });
+    if (modules.buying && can('payment.create') && can('supplier.read')) extra.push({ label: t('payments.paySupplier'), href: '/app/payments/new?type=supplier' });
+    if (can('expense.create')) extra.push({ label: t('expenses.new'), href: '/app/expenses/new' });
     if (can('user.read') && can('user.create')) extra.push({ label: t('ui.inviteTitle'), href: '/app/team/new' });
     if (can('role.create')) extra.push({ label: t('ui.newRole'), href: '/app/roles/new' });
     if (can('branch.create')) extra.push({ label: t('ui.newBranch'), href: '/app/branches/new' });

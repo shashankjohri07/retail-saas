@@ -8,7 +8,7 @@ import { act, type Caller } from '@/modules/platform';
 
 export const MAX_FILE_BYTES = 2 * 1024 * 1024; // 2 MB
 
-export type RefType = 'invoice' | 'receipt' | 'return' | 'payment' | 'customer' | 'supplier' | 'item' | 'lead' | 'quotation' | 'sales_order';
+export type RefType = 'invoice' | 'receipt' | 'return' | 'payment' | 'customer' | 'supplier' | 'item' | 'lead' | 'quotation' | 'sales_order' | 'expense';
 export type FileRow = {
   id: string; refType: RefType; refId: string; filename: string; mimeType: string;
   sizeBytes: number; sha256: string; isPrivate: boolean; uploadedBy: string; uploadedAt: Date;

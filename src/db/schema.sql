@@ -859,3 +859,67 @@ DO $$ BEGIN
     INSERT INTO schema_backfills (name) VALUES ('print_default_follows_paper_size');
   END IF;
 END $$;
+
+-- Expenses: money spent on running the shop. Posted when saved; only cancelling is allowed afterwards.
+CREATE TABLE IF NOT EXISTS expense_counters (business_id uuid PRIMARY KEY REFERENCES businesses, last integer NOT NULL);
+CREATE TABLE IF NOT EXISTS expenses (
+  id uuid PRIMARY KEY, business_id uuid NOT NULL REFERENCES businesses, branch_id uuid NOT NULL, account_id uuid NOT NULL,
+  number text NOT NULL, status text NOT NULL DEFAULT 'submitted' CHECK (status IN ('submitted','cancelled')),
+  amount bigint NOT NULL CHECK (amount > 0), currency text NOT NULL,
+  mode text NOT NULL CHECK (mode IN ('cash','card','upi','bank','cheque')),
+  spent_on date NOT NULL, paid_to text, reference text, notes text,
+  created_by text NOT NULL REFERENCES auth_user, created_at timestamptz NOT NULL DEFAULT now(), cancelled_at timestamptz,
+  UNIQUE (business_id, id), UNIQUE (business_id, number),
+  FOREIGN KEY (business_id, branch_id) REFERENCES branches (business_id, id),
+  FOREIGN KEY (business_id, account_id) REFERENCES accounts (business_id, id));
+CREATE INDEX IF NOT EXISTS expenses_by_date ON expenses (business_id, spent_on DESC);
+CREATE OR REPLACE FUNCTION keep_expense() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+  IF TG_OP = 'UPDATE' AND OLD.status = 'submitted' AND NEW.status = 'cancelled'
+     AND to_jsonb(NEW) - 'status' - 'cancelled_at' = to_jsonb(OLD) - 'status' - 'cancelled_at' THEN RETURN NEW; END IF;
+  RAISE EXCEPTION 'a saved expense cannot be changed';
+END $$;
+CREATE OR REPLACE TRIGGER keep_submitted BEFORE UPDATE OR DELETE ON expenses FOR EACH ROW EXECUTE FUNCTION keep_expense();
+DO $$ DECLARE t text; BEGIN
+  FOREACH t IN ARRAY ARRAY['expenses','expense_counters'] LOOP
+    EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
+    EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', t);
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = t AND policyname = 'tenant') THEN
+      EXECUTE format('CREATE POLICY tenant ON %I TO app_user USING (business_id = current_business()) WITH CHECK (business_id = current_business())', t);
+    END IF;
+  END LOOP;
+END $$;
+GRANT SELECT, INSERT, UPDATE ON expenses, expense_counters TO app_user;
+
+-- Attachments were refused on leads, quotations and sales orders; allow those and expenses.
+ALTER TABLE files DROP CONSTRAINT IF EXISTS files_ref_type_check;
+ALTER TABLE files ADD CONSTRAINT files_ref_type_check CHECK (ref_type IN ('invoice','receipt','return','payment','customer','supplier','item','lead','quotation','sales_order','expense'));
+
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM schema_backfills WHERE name = 'expense_role_permissions') THEN
+    -- Whoever could keep the accounts can record and cancel expenses.
+    UPDATE roles SET permissions = ARRAY(SELECT DISTINCT unnest(permissions || ARRAY['expense.read','expense.create','expense.cancel']))
+      WHERE NOT is_owner AND 'account.write' = ANY(permissions);
+    INSERT INTO schema_backfills (name) VALUES ('expense_role_permissions');
+  END IF;
+END $$;
+
+-- Money taken at the counter for a walk-in bill has no customer.
+ALTER TABLE payments ALTER COLUMN party_id DROP NOT NULL;
+ALTER TABLE payments DROP CONSTRAINT IF EXISTS payments_party_check;
+ALTER TABLE payments ADD CONSTRAINT payments_party_check CHECK (party_type = 'customer' OR party_id IS NOT NULL);
+
+-- One payment taken in more than one mode, e.g. part cash and part UPI. No rows means payments.mode for the whole amount.
+CREATE TABLE IF NOT EXISTS payment_parts (
+  id uuid PRIMARY KEY, business_id uuid NOT NULL, payment_id uuid NOT NULL, position integer NOT NULL,
+  mode text NOT NULL CHECK (mode IN ('cash','card','upi','bank','cheque')), amount bigint NOT NULL CHECK (amount > 0),
+  FOREIGN KEY (business_id, payment_id) REFERENCES payments (business_id, id) ON DELETE CASCADE);
+CREATE INDEX IF NOT EXISTS payment_parts_payment ON payment_parts (business_id, payment_id);
+CREATE OR REPLACE TRIGGER keep_submitted BEFORE INSERT OR UPDATE OR DELETE ON payment_parts FOR EACH ROW EXECUTE FUNCTION keep_submitted_allocations();
+ALTER TABLE payment_parts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE payment_parts FORCE ROW LEVEL SECURITY;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'payment_parts' AND policyname = 'tenant') THEN
+    CREATE POLICY tenant ON payment_parts TO app_user USING (business_id = current_business()) WITH CHECK (business_id = current_business());
+  END IF;
+END $$;
+GRANT SELECT, INSERT, UPDATE, DELETE ON payment_parts TO app_user;

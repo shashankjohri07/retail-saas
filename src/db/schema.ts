@@ -164,12 +164,26 @@ export const payments = pgTable('payments', {
   id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(), branchId: uuid('branch_id').notNull(),
   number: text('number'), status: text('status').$type<'draft' | 'submitted' | 'cancelled'>().notNull().default('draft'),
   partyType: text('party_type').$type<'customer' | 'supplier'>().notNull().default('customer'),
-  partyId: uuid('party_id').notNull(), partyName: text('party_name'),
+  partyId: uuid('party_id'), partyName: text('party_name'),
   mode: text('mode').$type<'cash' | 'card' | 'upi' | 'bank' | 'cheque'>().notNull(),
   reference: text('reference'), receivedAt: text('received_at').notNull(),
   amount: bigint('amount', { mode: 'number' }).notNull(), currency: text('currency').notNull(), notes: text('notes'),
   createdBy: text('created_by').notNull(), createdAt: at('created_at').notNull().defaultNow(),
   submittedAt: at('submitted_at'), cancelledAt: at('cancelled_at'),
+});
+export const expenseCounters = pgTable('expense_counters', { businessId: uuid('business_id').primaryKey(), last: integer('last').notNull() });
+export const expenses = pgTable('expenses', {
+  id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(), branchId: uuid('branch_id').notNull(), accountId: uuid('account_id').notNull(),
+  number: text('number').notNull(), status: text('status').$type<'submitted' | 'cancelled'>().notNull().default('submitted'),
+  amount: bigint('amount', { mode: 'number' }).notNull(), currency: text('currency').notNull(),
+  mode: text('mode').$type<'cash' | 'card' | 'upi' | 'bank' | 'cheque'>().notNull(),
+  spentOn: text('spent_on').notNull(), paidTo: text('paid_to'), reference: text('reference'), notes: text('notes'),
+  createdBy: text('created_by').notNull(), createdAt: at('created_at').notNull().defaultNow(), cancelledAt: at('cancelled_at'),
+});
+export const paymentParts = pgTable('payment_parts', {
+  id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(), paymentId: uuid('payment_id').notNull(), position: integer('position').notNull(),
+  mode: text('mode').$type<'cash' | 'card' | 'upi' | 'bank' | 'cheque'>().notNull(),
+  amount: bigint('amount', { mode: 'number' }).notNull(),
 });
 export const paymentAllocations = pgTable('payment_allocations', {
   id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(), paymentId: uuid('payment_id').notNull(),
@@ -278,7 +292,7 @@ export const emailQueue = pgTable('email_queue', {
 });
 export const files = pgTable('files', {
   id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(),
-  refType: text('ref_type').$type<'invoice' | 'receipt' | 'return' | 'payment' | 'customer' | 'supplier' | 'item' | 'lead' | 'quotation' | 'sales_order'>().notNull(),
+  refType: text('ref_type').$type<'invoice' | 'receipt' | 'return' | 'payment' | 'customer' | 'supplier' | 'item' | 'lead' | 'quotation' | 'sales_order' | 'expense'>().notNull(),
   refId: uuid('ref_id').notNull(),
   filename: text('filename').notNull(),
   mimeType: text('mime_type').notNull(),

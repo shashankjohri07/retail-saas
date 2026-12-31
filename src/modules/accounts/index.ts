@@ -48,14 +48,21 @@ const DEFAULT_COA: Seed[] = [
   { code: SYSTEM.SALES, name: 'Sales', type: 'income', parent: '4000' },
   { code: SYSTEM.SALES_RETURNS, name: 'Sales returns', type: 'income', parent: '4000' },
   { code: SYSTEM.PURCHASES, name: 'Purchases', type: 'expense', parent: '5000' },
+  { code: '5100', name: 'Rent', type: 'expense', parent: '5000' },
+  { code: '5110', name: 'Salaries', type: 'expense', parent: '5000' },
+  { code: '5120', name: 'Electricity', type: 'expense', parent: '5000' },
+  { code: '5130', name: 'Transport', type: 'expense', parent: '5000' },
+  { code: '5140', name: 'Repairs', type: 'expense', parent: '5000' },
+  { code: '5190', name: 'Other expenses', type: 'expense', parent: '5000' },
 ];
 
 /** Ensure the standard Chart of Accounts exists for this business. Idempotent. */
 export async function ensureChart(actor: Actor) {
   const { tx, businessId } = actor;
   const existing = await tx.select({ code: accounts.code, id: accounts.id }).from(accounts).where(eq(accounts.businessId, businessId));
-  if (existing.length >= DEFAULT_COA.length) return;
   const byCode = new Map(existing.map((r) => [r.code, r.id]));
+  // Checked by code: shops add their own accounts, and later releases add default ones.
+  if (DEFAULT_COA.every((s) => byCode.has(s.code))) return;
   // Insert in two passes: groups first, then leaves pointing at them.
   for (const seed of DEFAULT_COA) {
     if (byCode.has(seed.code)) continue;
@@ -102,15 +109,12 @@ export const trialBalance = (caller: Caller, from: string, to: string) =>
   act(caller, 'account.read', async ({ tx }) =>
     tx.select({
       accountId: accounts.id, code: accounts.code, name: accounts.name, type: accounts.type, isGroup: accounts.isGroup,
-      debit: sql<number>`coalesce(sum(${journalLines.debit}), 0)::bigint`,
-      credit: sql<number>`coalesce(sum(${journalLines.credit}), 0)::bigint`,
+      debit: sql<number>`coalesce(sum(${journalLines.debit}) filter (where ${journalEntries.id} is not null), 0)::bigint`,
+      credit: sql<number>`coalesce(sum(${journalLines.credit}) filter (where ${journalEntries.id} is not null), 0)::bigint`,
     }).from(accounts)
       .leftJoin(journalLines, eq(journalLines.accountId, accounts.id))
-      .leftJoin(journalEntries, and(eq(journalEntries.id, journalLines.journalEntryId), eq(journalEntries.status, 'submitted')))
-      .where(and(
-        sql`${journalEntries.postingDate} IS NULL OR ${journalEntries.postingDate} >= ${from}`,
-        sql`${journalEntries.postingDate} IS NULL OR ${journalEntries.postingDate} <= ${to}`,
-      ))
+      .leftJoin(journalEntries, and(eq(journalEntries.id, journalLines.journalEntryId), eq(journalEntries.status, 'submitted'),
+        sql`${journalEntries.postingDate} >= ${from}`, sql`${journalEntries.postingDate} <= ${to}`))
       .groupBy(accounts.id).orderBy(asc(accounts.code)));
 
 /** P&L: Income - Expense within a date range. */
@@ -118,8 +122,8 @@ export const profitAndLoss = (caller: Caller, from: string, to: string) =>
   act(caller, 'account.read', async ({ tx }) => {
     const rows = await tx.select({
       type: accounts.type, code: accounts.code, name: accounts.name, isGroup: accounts.isGroup,
-      debit: sql<number>`coalesce(sum(${journalLines.debit}), 0)::bigint`,
-      credit: sql<number>`coalesce(sum(${journalLines.credit}), 0)::bigint`,
+      debit: sql<number>`coalesce(sum(${journalLines.debit}) filter (where ${journalEntries.id} is not null), 0)::bigint`,
+      credit: sql<number>`coalesce(sum(${journalLines.credit}) filter (where ${journalEntries.id} is not null), 0)::bigint`,
     }).from(accounts)
       .leftJoin(journalLines, eq(journalLines.accountId, accounts.id))
       .leftJoin(journalEntries, and(eq(journalEntries.id, journalLines.journalEntryId), eq(journalEntries.status, 'submitted'),
@@ -163,7 +167,7 @@ export const balanceSheet = (caller: Caller, asOf: string) =>
 export async function postJournal(actor: Actor, params: {
   postingDate: string;
   narration: string;
-  refType: 'invoice' | 'payment' | 'receipt' | 'return';
+  refType: 'invoice' | 'payment' | 'receipt' | 'return' | 'expense';
   refId: string;
   lines: { accountCode: string; debit?: number; credit?: number; partyType?: 'customer' | 'supplier'; partyId?: string; narration?: string }[];
 }) {
