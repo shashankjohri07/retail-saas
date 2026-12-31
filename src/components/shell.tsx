@@ -1,7 +1,7 @@
 'use client';
 
 import {
-  BarChart3, BookOpen, Boxes, CheckCheck, CircleDollarSign, CornerUpLeft, Mail, Printer, ReceiptText, ScanBarcode, Tags, Contact, KeyRound, Briefcase, Building2, Check, HandCoins, History, House, LogOut, Menu, PackageSearch, Search, Settings, ShieldCheck, ShoppingCart, Store, TrendingDown, Truck, User, Users,
+  BarChart3, BookOpen, Boxes, CheckCheck, CircleDollarSign, CornerUpLeft, FileText, Mail, Paperclip, Printer, ReceiptText, Scale, ScanBarcode, ScrollText, Tags, Contact, KeyRound, Briefcase, Building2, Check, HandCoins, History, House, LogOut, Menu, PackageSearch, Search, Settings, ShieldCheck, ShoppingCart, Store, TrendingDown, Truck, User, Users,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -13,7 +13,7 @@ import { KeyboardShortcuts } from './keyboard-shortcuts';
 import { Avatar } from './page';
 import { ThemeToggle } from './theme-toggle';
 
-const ICONS = { home: House, team: Users, roles: ShieldCheck, branches: Building2, settings: Settings, audit: History, stock: Boxes, buying: Truck, selling: ShoppingCart, accounts: BookOpen, account: User, businesses: Briefcase, customers: Contact, suppliers: Contact, receipts: Truck, permissions: KeyRound, billing: ReceiptText, items: Tags, sales: BarChart3, purchases: PackageSearch, lowStock: TrendingDown, reports: BarChart3, emailQueue: Mail, payments: HandCoins, outstanding: CircleDollarSign, returns: CornerUpLeft, chartOfAccounts: BookOpen, trialBalance: BarChart3, profitLoss: BarChart3, balanceSheet: BarChart3, approvals: CheckCheck, gstr1: BarChart3, gstr3b: BarChart3, pos: ScanBarcode, printFormats: Printer };
+const ICONS = { home: House, team: Users, roles: ShieldCheck, branches: Building2, settings: Settings, audit: History, stock: Boxes, buying: Truck, selling: ShoppingCart, accounts: BookOpen, account: User, businesses: Briefcase, customers: Contact, suppliers: Contact, receipts: Truck, permissions: KeyRound, billing: ReceiptText, items: Tags, sales: BarChart3, purchases: PackageSearch, lowStock: TrendingDown, reports: BarChart3, emailQueue: Mail, payments: HandCoins, outstanding: CircleDollarSign, returns: CornerUpLeft, chartOfAccounts: BookOpen, trialBalance: BarChart3, profitLoss: BarChart3, balanceSheet: BarChart3, approvals: CheckCheck, gstr1: BarChart3, gstr3b: BarChart3, pos: ScanBarcode, printFormats: Printer, files: Paperclip, stockValuation: Scale, stockLedger: ScrollText };
 
 export type NavGroup = { title: string; items: { key: keyof typeof ICONS; label: string; href?: string }[] };
 
@@ -34,7 +34,7 @@ export function Shell({ user, businesses, current, groups, extra, children }: {
     <nav key={group.title} aria-label={group.title} className="mb-4">
       <p className="px-2 py-1 text-[11px] font-medium text-neutral-400">{group.title}</p>
       {group.items.map((item) => {
-        const Icon = ICONS[item.key];
+        const Icon = ICONS[item.key] ?? FileText;
         return item.href ? (
           <Link key={item.key} href={item.href} aria-current={active(item.href) ? 'page' : undefined}
             className={`flex h-[30px] items-center gap-2 rounded-lg px-2 text-neutral-800 ${active(item.href) ? 'bg-neutral-100 font-medium' : 'hover:bg-neutral-50'}`}>
