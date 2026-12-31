@@ -18,7 +18,7 @@ export type Found<T> = { items: T[]; exact?: string; error?: string };
 export function Suggest<T extends { id: string }>({ label, icon, search, onPick, show, autoFocus, footer, createNew, instant }: {
   label: string; icon?: ReactNode; search: (text: string) => Promise<Found<T>>; onPick: (item: T) => void;
   show: (item: T) => { title: string; detail: string }; autoFocus?: boolean; footer?: ReactNode;
-  createNew?: { label: string; create: (name: string) => Promise<{ id: string; name: string } | { error: string }> };
+  createNew?: { label: string; create: (name: string) => Promise<NoInfer<T> | { error: string }> };
   /** Skip the 180ms debounce — set when `search` is a local filter with no network cost. */
   instant?: boolean;
 }) {
@@ -56,7 +56,7 @@ export function Suggest<T extends { id: string }>({ label, icon, search, onPick,
     const res = await createNew.create(nm);
     if ('error' in res) return toast(res.error === 'duplicate' ? 'That name already exists.' : 'Could not create.', true);
     change('');
-    onPick({ id: res.id, name: res.name } as unknown as T);
+    onPick(res);
   }
 
   async function enter() {

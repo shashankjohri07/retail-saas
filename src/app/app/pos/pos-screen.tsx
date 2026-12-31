@@ -4,7 +4,7 @@ import { Minus, Plus, ScanBarcode, Trash2, UserSearch, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
-import { findCustomers, saveInvoice } from '@/app/actions';
+import { findCustomers, quickCreateItem, saveInvoice } from '@/app/actions';
 import { Page } from '@/components/page';
 import { Select } from '@/components/select';
 import { Suggest } from '@/components/suggest';
@@ -77,6 +77,16 @@ export function PosScreen({ catalog, branches, currency, locale }: {
     scanner.current?.focus();
   };
 
+  const createItem = async () => {
+    const nm = query.trim();
+    if (!nm) return;
+    const res = await quickCreateItem(nm, 'sales');
+    if ('error' in res) { toast(res.error === 'duplicate' ? t('errors.itemDuplicate') : t('errors.invalid'), true); return; }
+    add(res);
+  };
+  const exactMatch = index.byCode.get(query.trim().toLowerCase());
+  const showCreate = query.trim().length > 0 && !exactMatch;
+
   const onScan = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key !== 'Enter') return;
     e.preventDefault();
@@ -132,7 +142,7 @@ export function PosScreen({ catalog, branches, currency, locale }: {
               <input ref={scanner} className="input !h-11 !text-[16px]" autoFocus placeholder={t('pos.scanPlaceholder')}
                 value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={onScan}
                 onBlur={() => setTimeout(() => setQuery(''), 150)} />
-              {matches.length > 0 && (
+              {(matches.length > 0 || showCreate) && (
                 <div className="menu inset-x-0 !top-12">
                   {matches.map((m) => (
                     <button key={m.id} className="menu-item flex-wrap"
@@ -142,6 +152,13 @@ export function PosScreen({ catalog, branches, currency, locale }: {
                       <span className="ms-auto font-mono text-neutral-700">{money(m.price)}</span>
                     </button>
                   ))}
+                  {showCreate && (
+                    <button type="button" className="menu-item w-full border-t border-neutral-100 text-neutral-700 font-medium"
+                      onMouseDown={(e) => { e.preventDefault(); void createItem(); }}>
+                      <Plus size={13} className="text-neutral-500" aria-hidden />
+                      {t('ui.createNewFor', { what: t('nav.items') })}: &ldquo;{query.trim()}&rdquo;
+                    </button>
+                  )}
                 </div>
               )}
             </div>

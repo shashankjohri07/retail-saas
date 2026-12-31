@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, useTransition, type ReactNode } from 'react';
-import { currentItems, findCustomers, findItems, quickCreateCustomer, saveInvoice } from '@/app/actions';
+import { currentItems, findCustomers, findItems, quickCreateCustomer, quickCreateItem, saveInvoice } from '@/app/actions';
 import { Indicator, Page } from '@/components/page';
 import { Select } from '@/components/select';
 import { Suggest } from '@/components/suggest';
@@ -26,13 +26,13 @@ export type Bill = {
 
 const COMMON_CURRENCIES = ['USD', 'EUR', 'GBP', 'AED', 'SGD', 'JPY', 'CAD', 'AUD', 'CHF', 'CNY', 'HKD'];
 
-export function BillForm({ bill, isNew, branches, currency, locale, date, canSave, canSubmit, canCreate, canReturn, allowMultiCurrency, baseCurrency, customerCatalog, itemCatalog, menu, after }: {
+export function BillForm({ bill, isNew, branches, currency, locale, date, canSave, canSubmit, canCreate, canReturn, allowMultiCurrency, baseCurrency, customerCatalog, itemCatalog, menu, after, sidebar }: {
   bill: Bill; isNew?: boolean; branches: { id: string; name: string }[]; currency: string; locale: string; date?: string;
   canSave: boolean; canSubmit: boolean; canCreate: boolean; canReturn?: boolean; allowMultiCurrency?: boolean; baseCurrency?: string;
   /** Preloaded on page load for instant local search. When present, Suggest skips the network. */
   customerCatalog?: Customer[];
   itemCatalog?: (SellableItem & { barcode?: string | null })[];
-  menu?: ReactNode; after?: ReactNode;
+  menu?: ReactNode; after?: ReactNode; sidebar?: ReactNode;
 }) {
   const t = useTranslations();
   const router = useRouter();
@@ -118,6 +118,7 @@ export function BillForm({ bill, isNew, branches, currency, locale, date, canSav
   const tone = !readOnly && (isNew || dirty) ? 'orange' : STATUS_TONE[bill.status];
   return (
     <Page crumbs={[{ label: t('nav.selling') }, { label: t('nav.billing'), href: '/app/billing' }, { label: title }]} title={title}
+      sidebar={sidebar}
       indicator={<Indicator tone={tone}>{!readOnly && (isNew || dirty) ? t('ui.notSaved') : t(`billing.status.${bill.status}`)}</Indicator>}
       actions={
         <>
@@ -187,7 +188,8 @@ export function BillForm({ bill, isNew, branches, currency, locale, date, canSav
                       return { items: matches, exact: code?.id };
                     }
                   : findItems}
-                onPick={add} show={(i) => ({ title: i.name, detail: `${i.sku} · ${money(i.price)}` })} />
+                onPick={add} show={(i) => ({ title: i.name, detail: `${i.sku} · ${money(i.price)}` })}
+                createNew={{ label: t('ui.createNewFor', { what: t('nav.items') }), create: (nm) => quickCreateItem(nm, 'sales') }} />
             </div>
           )}
           <div className="overflow-x-auto rounded-lg border border-neutral-200">

@@ -97,19 +97,26 @@ export const deleteItem = async (caller: Caller, id: string) => {
 const sellable = { id: items.id, name: items.name, sku: items.sku, unit: items.unit, price: items.price, taxRate: items.taxRate };
 export type SellableItem = { id: string; name: string; sku: string; unit: string; price: number; taxRate: number };
 
+export type ItemContext = 'sales' | 'purchase';
+const contextFilter = (context?: ItemContext) =>
+  context === 'purchase' ? eq(items.isPurchaseItem, true)
+  : context === 'sales' ? eq(items.isSalesItem, true)
+  : eq(items.isSalesItem, true);
+
 /** Suggestions while typing. `exact` is the item whose barcode or SKU is the whole text, as a scanner sends it. */
-export const searchItems = (caller: Caller, text: string) =>
+export const searchItems = (caller: Caller, text: string, context?: ItemContext) =>
   act(caller, 'item.read', async ({ tx }): Promise<{ items: SellableItem[]; exact?: string }> => {
     const q = z.string().trim().max(150).parse(text);
+    const ctx = contextFilter(context);
     if (!q) {
       const rows = await tx.select(sellable).from(items)
-        .where(and(eq(items.disabled, false), eq(items.isSalesItem, true))).orderBy(asc(items.name)).limit(8);
+        .where(and(eq(items.disabled, false), ctx)).orderBy(asc(items.name)).limit(8);
       return { items: rows, exact: undefined };
     }
     const like = q.replace(/[\\%_]/g, '\\$&');
     const isCode = or(eq(items.barcode, q), sql`lower(${items.sku}) = lower(${q})`)!;
     const rows = await tx.select({ ...sellable, isCode: sql<boolean>`coalesce(${isCode}, false)` }).from(items)
-      .where(and(eq(items.disabled, false), eq(items.isSalesItem, true), or(isCode, ilike(items.sku, `${like}%`), ilike(items.name, `%${like}%`))))
+      .where(and(eq(items.disabled, false), ctx, or(isCode, ilike(items.sku, `${like}%`), ilike(items.name, `%${like}%`))))
       // A barcode wins over another item's identical SKU.
       .orderBy(desc(sql`coalesce(${items.barcode} = ${q}, false)`), desc(sql`coalesce(${isCode}, false)`), asc(items.name)).limit(8);
     return { items: rows.map(({ isCode: _, ...item }): SellableItem => item), exact: rows[0]?.isCode ? rows[0].id : undefined };
@@ -117,11 +124,31 @@ export const searchItems = (caller: Caller, text: string) =>
 
 /** Full sellable catalog for POS: id/name/sku/barcode/unit/price/taxRate.
  *  Capped at 5000 rows — POS is for retail counters, not warehouse-scale catalogs. */
-export const posCatalog = (caller: Caller) =>
+export const posCatalog = (caller: Caller, context?: ItemContext) =>
   act(caller, 'item.read', ({ tx }) =>
     tx.select({ ...sellable, barcode: items.barcode }).from(items)
-      .where(and(eq(items.disabled, false), eq(items.isSalesItem, true)))
+      .where(and(eq(items.disabled, false), contextFilter(context)))
       .orderBy(asc(items.name)).limit(5000));
+
+/** Create an item inline from a picker — just a name, with sensible defaults. The context picks which flag is on. */
+export const quickCreateItem = (caller: Caller, input: { name: string; context: ItemContext }) =>
+  act(caller, 'item.create', async ({ tx, audit }) => {
+    const name = z.string().trim().min(1).max(150).parse(input.name);
+    const sku = newId().slice(0, 8).toUpperCase();
+    const id = newId();
+    const values = {
+      id, businessId: caller.businessId, name, sku,
+      unit: 'Nos', isStockItem: true,
+      isSalesItem: input.context === 'sales',
+      isPurchaseItem: input.context === 'purchase',
+      price: 0, purchaseRate: 0, taxRate: 0,
+    };
+    try {
+      await tx.insert(items).values(values);
+      await audit('item.create', 'item', id, undefined, values);
+      return { id, name, sku, unit: 'Nos', price: 0, taxRate: 0, barcode: null as string | null };
+    } catch (e) { throw explain(e); }
+  });
 
 /** Purchase-side catalog for client-side pickers (uses purchase_rate as price). */
 export const purchaseCatalog = (caller: Caller) =>

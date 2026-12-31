@@ -157,6 +157,19 @@ export async function quickCreateSupplier(name: string): Promise<{ id: string; n
     throw e;
   }
 }
+
+/** Create an item inline from any picker: sales picker sets isSalesItem, purchase picker sets isPurchaseItem. */
+export async function quickCreateItem(
+  name: string, context: 'sales' | 'purchase',
+): Promise<{ id: string; name: string; sku: string; unit: string; price: number; taxRate: number; barcode: string | null } | { error: string }> {
+  try {
+    const c = await requireCaller();
+    return await stock.quickCreateItem(c, { name, context });
+  } catch (e) {
+    if (e instanceof AppError) return { error: e.code };
+    throw e;
+  }
+}
 export async function setMasterDisabled(type: p.MasterType, _: State, f: FormData) {
   const c = await requireCaller();
   return run(async () => { await p.setMasterDisabled(c, type, text(f, 'id'), text(f, 'disabled') === 'true'); });
