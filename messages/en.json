@@ -392,7 +392,27 @@
     "contact": "Contact",
     "more_info": "More information",
     "openManager": "Open permission manager",
-    "sellingCard": "Selling and items"
+    "sellingCard": "Selling and items",
+    "assignTo": "Assign to",
+    "assignees": "Assigned to",
+    "assign": "Assign",
+    "complete": "Complete",
+    "unassign": "Unassign",
+    "assignedBy": "Assigned by",
+    "noAssignees": "No one is assigned yet.",
+    "assignPlaceholder": "Note (optional) — please review, approve, etc."
+  },
+  "notifications": {
+    "title": "Notifications",
+    "empty": "You're all caught up.",
+    "markAllRead": "Mark all read",
+    "unread": "Unread",
+    "all": "All",
+    "kind": {
+      "assign": "assigned you to",
+      "comment": "commented on",
+      "assign.done": "completed"
+    }
   },
   "confirm": {
     "endSessions": "Log out everywhere except this device?",

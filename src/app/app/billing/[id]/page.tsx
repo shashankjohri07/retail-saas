@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { cancelInvoice, deleteDraft } from '@/app/actions';
 import { ActionsMenu } from '@/components/actions-menu';
+import { Assignments } from '@/components/assignments';
 import { Attachments } from '@/components/attachments';
 import { DocEmail } from '@/components/doc-email';
 import { Timeline } from '@/components/timeline';
@@ -37,6 +38,7 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
           link={invoice.status === 'submitted' ? `/print/invoice/${id}` : undefined} />
         <Attachments entityType="invoice" entityId={id} />
         <Timeline entityType="invoice" entityId={id} />
+        <Assignments entityType="invoice" entityId={id} />
       </>} />
   );
 }

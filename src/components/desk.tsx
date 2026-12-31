@@ -1,4 +1,5 @@
 import { getTranslations } from 'next-intl/server';
+import { NotificationsBell } from '@/components/notifications-bell';
 import { Shell, type NavGroup } from '@/components/shell';
 import { AppError } from '@/lib/errors';
 import { pageContext } from '@/lib/page';
@@ -70,7 +71,7 @@ export async function Desk({ needsBusiness, children }: { needsBusiness?: boolea
   extra.push({ label: t('nav.myProfile'), href: '/account' });
 
   return (
-    <Shell user={{ name: user.name, email: user.email }} businesses={mine} current={ctx?.business.id} groups={groups.filter((g) => g.items.length)} extra={extra}>
+    <Shell user={{ name: user.name, email: user.email }} businesses={mine} current={ctx?.business.id} groups={groups.filter((g) => g.items.length)} extra={extra} bell={ctx ? <NotificationsBell /> : null}>
       {needsBusiness && refused ? <p className="py-24 text-center">{refused}</p> : children}
     </Shell>
   );

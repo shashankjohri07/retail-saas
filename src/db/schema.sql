@@ -687,3 +687,47 @@ DO $$ BEGIN
 END $$;
 GRANT SELECT, INSERT, UPDATE, DELETE ON files TO app_user;
 
+
+-- Assignments: Frappe-style "assign this doc to a teammate" on any record.
+CREATE TABLE IF NOT EXISTS assignments (
+  id uuid PRIMARY KEY,
+  business_id uuid NOT NULL REFERENCES businesses,
+  ref_type text NOT NULL, ref_id uuid NOT NULL,
+  assigner text NOT NULL REFERENCES auth_user,
+  assignee text NOT NULL REFERENCES auth_user,
+  description text,
+  status text NOT NULL DEFAULT 'open' CHECK (status IN ('open','done')),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  done_at timestamptz);
+CREATE INDEX IF NOT EXISTS assignments_by_ref ON assignments (business_id, ref_type, ref_id);
+CREATE INDEX IF NOT EXISTS assignments_my_open ON assignments (business_id, assignee, status) WHERE status = 'open';
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'assignments' AND policyname = 'tenant') THEN
+    ALTER TABLE assignments ENABLE ROW LEVEL SECURITY;
+    ALTER TABLE assignments FORCE ROW LEVEL SECURITY;
+    EXECUTE 'CREATE POLICY tenant ON assignments TO app_user USING (business_id = current_business()) WITH CHECK (business_id = current_business())';
+  END IF;
+END $$;
+GRANT SELECT, INSERT, UPDATE, DELETE ON assignments TO app_user;
+
+-- Notifications: per-user inbox (bell). Tenant-scoped; the module filters by user_id.
+CREATE TABLE IF NOT EXISTS notifications (
+  id uuid PRIMARY KEY,
+  business_id uuid NOT NULL REFERENCES businesses,
+  user_id text NOT NULL REFERENCES auth_user,
+  kind text NOT NULL,
+  ref_type text, ref_id uuid,
+  message text NOT NULL,
+  link text,
+  read_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS notifications_inbox ON notifications (user_id, business_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS notifications_unread ON notifications (user_id, business_id) WHERE read_at IS NULL;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'notifications' AND policyname = 'tenant') THEN
+    ALTER TABLE notifications ENABLE ROW LEVEL SECURITY;
+    ALTER TABLE notifications FORCE ROW LEVEL SECURITY;
+    EXECUTE 'CREATE POLICY tenant ON notifications TO app_user USING (business_id = current_business()) WITH CHECK (business_id = current_business())';
+  END IF;
+END $$;
+GRANT SELECT, INSERT, UPDATE, DELETE ON notifications TO app_user;

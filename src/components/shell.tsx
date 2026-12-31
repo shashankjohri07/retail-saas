@@ -17,10 +17,10 @@ const ICONS = { home: House, team: Users, roles: ShieldCheck, branches: Building
 
 export type NavGroup = { title: string; items: { key: keyof typeof ICONS; label: string; href?: string }[] };
 
-export function Shell({ user, businesses, current, groups, extra, children }: {
+export function Shell({ user, businesses, current, groups, extra, bell, children }: {
   user: { name: string; email: string }; businesses: { id: string; name: string }[]; current?: string;
   /** `extra` pages can be searched but are not in the sidebar. */
-  groups: NavGroup[]; extra: { label: string; href: string }[]; children: ReactNode;
+  groups: NavGroup[]; extra: { label: string; href: string }[]; bell?: ReactNode; children: ReactNode;
 }) {
   const t = useTranslations();
   const path = usePathname();
@@ -55,6 +55,7 @@ export function Shell({ user, businesses, current, groups, extra, children }: {
         <Link href="/app" aria-label={t('nav.home')} className="grid size-7 shrink-0 place-items-center rounded-lg bg-neutral-900 text-white"><Store size={15} /></Link>
         <div id="navbar-crumbs" className="hidden min-w-0 sm:block" />
         <AwesomeBar pages={pages} />
+        {bell}
         <ThemeToggle />
         <UserMenu user={user} businesses={businesses} current={current} />
       </header>

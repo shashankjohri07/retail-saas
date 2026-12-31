@@ -448,6 +448,31 @@ export async function deleteComment(_: State, f: FormData) {
   const c = await requireCaller();
   return run(async () => { await p.deleteComment(c, text(f, 'id')); });
 }
+export async function assignRecord(_: State, f: FormData) {
+  const c = await requireCaller();
+  return run(async () => {
+    await p.assign(c, {
+      refType: text(f, 'refType'), refId: text(f, 'refId'),
+      assignee: text(f, 'assignee'), description: text(f, 'description') || null,
+    });
+  });
+}
+export async function completeAssignment(_: State, f: FormData) {
+  const c = await requireCaller();
+  return run(async () => { await p.completeAssignment(c, text(f, 'id')); });
+}
+export async function deleteAssignment(_: State, f: FormData) {
+  const c = await requireCaller();
+  return run(async () => { await p.deleteAssignment(c, text(f, 'id')); });
+}
+export async function markNotificationsRead(_: State, f: FormData) {
+  const c = await requireCaller();
+  return run(async () => {
+    const raw = text(f, 'ids');
+    if (raw === 'all') await p.markAllRead(c.userId, c.businessId);
+    else await p.markRead(c.userId, c.businessId, raw.split(',').filter(Boolean));
+  });
+}
 export async function sendDocEmail(_: State, f: FormData) {
   const c = await requireCaller();
   return run(async () => {

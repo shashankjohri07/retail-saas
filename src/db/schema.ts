@@ -74,6 +74,21 @@ export const comments = pgTable('comments', {
   author: text('author').notNull(), body: text('body').notNull(),
   createdAt: at('created_at').notNull().defaultNow(),
 });
+export const assignments = pgTable('assignments', {
+  id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(),
+  refType: text('ref_type').notNull(), refId: uuid('ref_id').notNull(),
+  assigner: text('assigner').notNull(), assignee: text('assignee').notNull(),
+  description: text('description'),
+  status: text('status').$type<'open' | 'done'>().notNull().default('open'),
+  createdAt: at('created_at').notNull().defaultNow(), doneAt: at('done_at'),
+});
+export const notifications = pgTable('notifications', {
+  id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(),
+  userId: text('user_id').notNull(), kind: text('kind').notNull(),
+  refType: text('ref_type'), refId: uuid('ref_id'),
+  message: text('message').notNull(), link: text('link'),
+  readAt: at('read_at'), createdAt: at('created_at').notNull().defaultNow(),
+});
 export const customers = pgTable('customers', {
   id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(), name: text('name').notNull(),
   type: text('type').$type<'individual' | 'company'>().notNull(), phone: text('phone'), email: text('email'),
