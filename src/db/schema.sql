@@ -846,3 +846,16 @@ DO $$ BEGIN
     INSERT INTO schema_backfills (name) VALUES ('approval_rules_from_threshold');
   END IF;
 END $$;
+
+-- The paper size chosen in Settings had no effect; make the default bill layout match it, once.
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM schema_backfills WHERE name = 'print_default_follows_paper_size') THEN
+    UPDATE print_formats f SET is_default = false FROM businesses b
+      WHERE f.business_id = b.id AND f.applies_to = 'invoice' AND f.is_default AND f.is_system AND f.page_size <> b.print_format
+        AND EXISTS (SELECT 1 FROM print_formats x WHERE x.business_id = b.id AND x.applies_to = 'invoice' AND x.page_size = b.print_format);
+    UPDATE print_formats f SET is_default = true FROM businesses b
+      WHERE f.business_id = b.id AND f.applies_to = 'invoice' AND f.is_system AND f.page_size = b.print_format
+        AND NOT EXISTS (SELECT 1 FROM print_formats d WHERE d.business_id = b.id AND d.applies_to = 'invoice' AND d.is_default);
+    INSERT INTO schema_backfills (name) VALUES ('print_default_follows_paper_size');
+  END IF;
+END $$;

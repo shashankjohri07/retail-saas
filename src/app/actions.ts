@@ -66,7 +66,11 @@ export async function createBusiness(_: State, f: FormData) {
 }
 export async function updateBusiness(_: State, f: FormData) {
   const c = await requireCaller();
-  return run(() => p.updateBusiness(c, businessFields(f)));
+  return run(async () => {
+    const fields = businessFields(f);
+    await p.updateBusiness(c, fields);
+    if (fields.printFormat) await printing.applyPaperSize(c, fields.printFormat);
+  });
 }
 export async function verifyTaxId(_: State, f: FormData) {
   const c = await requireCaller();

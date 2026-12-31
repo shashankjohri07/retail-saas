@@ -105,6 +105,7 @@ export function ReceiptForm({ receipt, isNew, branches, currency, locale, date, 
       actions={
         <>
           {menu}
+          {receipt.status === 'submitted' && <Link className="btn-quiet" href={`/print/receipt/${receipt.id}`} target="_blank">{t('print.print')}</Link>}
           {receipt.status !== 'draft' && canCreate && <Link className="btn" href="/app/receipts/new">+ {t('receipts.new')}</Link>}
           {/* not-saved -> draft -> received. One button; label matches the next transition. */}
           {!readOnly && isNew && <button className="btn" disabled={pending} onClick={() => save(false)}>{t('billing.save')}</button>}

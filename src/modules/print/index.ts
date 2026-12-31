@@ -1,6 +1,6 @@
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, desc, eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { printFormats } from '@/db/schema';
+import { businesses, printFormats } from '@/db/schema';
 import { AppError } from '@/lib/errors';
 import { newId } from '@/lib/id';
 import { act, type Actor, type Caller } from '@/modules/platform';
@@ -22,20 +22,52 @@ export const printFormatInput = z.object({
 });
 export type PrintFormatInput = z.input<typeof printFormatInput>;
 
-/** Seed the three starter formats on first access; idempotent. */
+/** Receipt and credit note layouts are the bill layouts with their own titles; the data keys are the same. */
+const titled = (html: string, title: string, party: string, noun: string) => html
+  .replace('>Tax Invoice<', `>${title}<`).replace('>Bill To<', `>${party}<`)
+  .replace('This is a computer-generated invoice.', `This is a computer-generated ${noun}.`);
+
+const KINDS: Record<AppliesTo, { a4Name: string; prefix: string; html: (h: string) => string }> = {
+  invoice: { a4Name: 'Standard Tax Invoice (A4)', prefix: 'Thermal', html: (h) => h },
+  receipt: { a4Name: 'Purchase Receipt (A4)', prefix: 'Receipt thermal', html: (h) => titled(h, 'Purchase Receipt', 'Supplier', 'receipt') },
+  return: { a4Name: 'Credit Note (A4)', prefix: 'Credit note thermal', html: (h) => titled(h, 'Credit Note', 'Customer', 'credit note') },
+};
+
+/** Seed the starter layouts a business does not have yet; the default follows the paper size in Settings. */
 export async function ensureFormats(actor: Actor): Promise<void> {
   const { tx, businessId } = actor;
-  const existing = await tx.select({ id: printFormats.id }).from(printFormats).where(eq(printFormats.businessId, businessId)).limit(1);
-  if (existing.length) return;
-  const seeds: (PrintFormatInput & { isSystem: true })[] = [
-    { name: 'Standard Tax Invoice (A4)', appliesTo: 'invoice', isDefault: true, isSystem: true, bodyHtml: INVOICE_A4_HTML, customCss: INVOICE_A4_CSS, pageSize: 'a4', marginMm: 15 },
-    { name: 'Thermal 80mm', appliesTo: 'invoice', isDefault: false, isSystem: true, bodyHtml: THERMAL_HTML, customCss: THERMAL_CSS, pageSize: 'thermal_80', marginMm: 2 },
-    { name: 'Thermal 58mm', appliesTo: 'invoice', isDefault: false, isSystem: true, bodyHtml: THERMAL_HTML, customCss: THERMAL_CSS, pageSize: 'thermal_58', marginMm: 2 },
-  ];
-  for (const s of seeds) {
-    await tx.insert(printFormats).values({ id: newId(), businessId, ...s });
+  const existing = await tx.select({ appliesTo: printFormats.appliesTo }).from(printFormats).where(eq(printFormats.isSystem, true));
+  const have = new Set(existing.map((r) => r.appliesTo));
+  if (have.size === APPLIES_TO.length) return;
+  const [business] = await tx.select({ size: businesses.printFormat }).from(businesses).where(eq(businesses.id, businessId));
+  const size = business?.size ?? 'a4';
+  for (const appliesTo of APPLIES_TO.filter((k) => !have.has(k))) {
+    const kind = KINDS[appliesTo];
+    const layouts = [
+      { name: kind.a4Name, bodyHtml: kind.html(INVOICE_A4_HTML), customCss: INVOICE_A4_CSS, pageSize: 'a4' as const, marginMm: 15 },
+      { name: `${kind.prefix} 80mm`, bodyHtml: kind.html(THERMAL_HTML), customCss: THERMAL_CSS, pageSize: 'thermal_80' as const, marginMm: 2 },
+      { name: `${kind.prefix} 58mm`, bodyHtml: kind.html(THERMAL_HTML), customCss: THERMAL_CSS, pageSize: 'thermal_58' as const, marginMm: 2 },
+    ];
+    for (const l of layouts) {
+      await tx.insert(printFormats).values({ id: newId(), businessId, appliesTo, isSystem: true, isDefault: l.pageSize === size, ...l })
+        .onConflictDoNothing();
+    }
   }
 }
+
+/** Makes the default layout of every document use this paper size. A default already on that size is kept. */
+export const applyPaperSize = (caller: Caller, size: PageSize) =>
+  act(caller, 'settings.write', async (actor) => {
+    await ensureFormats(actor);
+    for (const appliesTo of APPLIES_TO) {
+      const rows = await actor.tx.select().from(printFormats).where(eq(printFormats.appliesTo, appliesTo)).orderBy(desc(printFormats.isSystem), asc(printFormats.createdAt));
+      if (rows.find((r) => r.isDefault)?.pageSize === size) continue;
+      const next = rows.find((r) => r.pageSize === size);
+      if (!next) continue;
+      await actor.tx.update(printFormats).set({ isDefault: false }).where(and(eq(printFormats.appliesTo, appliesTo), eq(printFormats.isDefault, true)));
+      await actor.tx.update(printFormats).set({ isDefault: true }).where(eq(printFormats.id, next.id));
+    }
+  });
 
 export const listPrintFormats = (caller: Caller) =>
   act(caller, 'print_format.read', async (actor) => {
@@ -52,7 +84,7 @@ export const getPrintFormat = (caller: Caller, id: string) =>
 
 /** For a doctype, return the default format if any, else the first; seeds if empty. */
 export const activeFormat = (caller: Caller, appliesTo: AppliesTo, explicitId?: string) =>
-  act(caller, 'invoice.read', async (actor) => {
+  act(caller, appliesTo === 'receipt' ? 'receipt.read' : 'invoice.read', async (actor) => {
     await ensureFormats(actor);
     if (explicitId && z.uuid().safeParse(explicitId).success) {
       const [row] = await actor.tx.select().from(printFormats).where(eq(printFormats.id, explicitId));
@@ -72,6 +104,8 @@ export const savePrintFormat = (caller: Caller, input: PrintFormatInput, id?: st
     if (data.isDefault) {
       await tx.update(printFormats).set({ isDefault: false })
         .where(and(eq(printFormats.businessId, businessId), eq(printFormats.appliesTo, data.appliesTo), eq(printFormats.isDefault, true)));
+      // Settings shows the paper size of the bill layout.
+      if (data.appliesTo === 'invoice') await tx.update(businesses).set({ printFormat: data.pageSize }).where(eq(businesses.id, businessId));
     }
     if (!id) {
       const created = newId();

@@ -180,3 +180,18 @@ export const cancelReturn = (caller: Caller, id: string) =>
     await cancelJournal(actor, 'return', id);
     await actor.audit('invoice.return_cancel', 'invoice', id, undefined, { invoice: row.invoiceId });
   });
+
+/** A credit note with the customer's details and each item's HSN code. */
+export const getReturnForPrint = (caller: Caller, id: string) =>
+  act(caller, 'invoice.return', async (actor) => {
+    if (!z.uuid().safeParse(id).success) return null;
+    const [row] = await actor.tx.select({ ret: salesReturns, bill: invoices.number, customer: customers, branch: branches.name }).from(salesReturns)
+      .innerJoin(invoices, eq(invoices.id, salesReturns.invoiceId))
+      .innerJoin(branches, eq(branches.id, salesReturns.branchId))
+      .leftJoin(customers, eq(customers.id, salesReturns.customerId))
+      .where(and(eq(salesReturns.id, id), inMyBranches(actor)));
+    if (!row) return null;
+    const lines = await actor.tx.select({ line: salesReturnLines, hsn: items.hsnCode }).from(salesReturnLines)
+      .innerJoin(items, eq(items.id, salesReturnLines.itemId)).where(eq(salesReturnLines.returnId, id)).orderBy(asc(salesReturnLines.position));
+    return { ...row, lines };
+  });

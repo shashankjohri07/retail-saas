@@ -161,3 +161,17 @@ export const deleteReceiptDraft = (caller: Caller, id: string) =>
     await actor.tx.delete(purchaseReceipts).where(eq(purchaseReceipts.id, id));
     await actor.audit('receipt.delete', 'receipt', id);
   });
+
+/** A receipt with the supplier's details and each item's HSN code. */
+export const getReceiptForPrint = (caller: Caller, id: string) =>
+  act(caller, 'receipt.read', async (actor) => {
+    if (!z.uuid().safeParse(id).success) return null;
+    const [row] = await actor.tx.select({ receipt: purchaseReceipts, supplier: suppliers, branch: branches.name }).from(purchaseReceipts)
+      .innerJoin(branches, eq(branches.id, purchaseReceipts.branchId))
+      .leftJoin(suppliers, eq(suppliers.id, purchaseReceipts.supplierId))
+      .where(and(eq(purchaseReceipts.id, id), inMyBranches(actor)));
+    if (!row) return null;
+    const lines = await actor.tx.select({ line: purchaseReceiptLines, hsn: items.hsnCode }).from(purchaseReceiptLines)
+      .innerJoin(items, eq(items.id, purchaseReceiptLines.itemId)).where(eq(purchaseReceiptLines.receiptId, id)).orderBy(asc(purchaseReceiptLines.position));
+    return { ...row, lines };
+  });

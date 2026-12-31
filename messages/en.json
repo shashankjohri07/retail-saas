@@ -816,7 +816,14 @@
   "print": {
     "print": "Print",
     "helping": "Opening the print dialog...",
-    "thanks": "Thank you for your business."
+    "thanks": "Thank you for your business.",
+    "submitFirst": "Submit the document before printing.",
+    "noFormat": "No print format configured.",
+    "returnCancelled": "This return was cancelled, so there is nothing to print.",
+    "against": "Against bill {number}",
+    "receiptFooter": "Goods received.",
+    "receiptDeclaration": "Goods received in the quantities listed above.",
+    "returnDeclaration": "The amount above is credited to the customer for the goods returned."
   },
   "approvals": {
     "title": "Approvals",
