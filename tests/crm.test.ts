@@ -114,3 +114,19 @@ describe('crm tenant isolation', () => {
     expect(await crm.connectionsOf(theirs.a, 'lead', leadId)).toMatchObject({ quotations: [], orders: [], invoices: [] });
   });
 });
+
+describe('roles made before CRM', () => {
+  it('get the permissions once, and an Owner can take them away for good', async () => {
+    const s = await shop();
+    const cashier = async () => (await p.listRoles(s.a)).find((r) => r.name === 'Cashier')!.permissions;
+    const strip = () => admin`update roles set permissions = array['invoice.read','invoice.create'] where business_id = ${s.a.businessId} and name = 'Cashier'`;
+    await strip();
+    await admin`delete from schema_backfills where name = 'crm_role_permissions'`;
+    await migrate(process.env.DATABASE_ADMIN_URL!);
+    expect(await cashier()).toEqual(expect.arrayContaining(['invoice.create', 'lead.create', 'quotation.submit', 'sales_order.submit']));
+    expect(await cashier()).not.toContain('quotation.cancel');
+    await strip();
+    await migrate(process.env.DATABASE_ADMIN_URL!);
+    expect(await cashier()).toEqual(['invoice.read', 'invoice.create']);
+  });
+});

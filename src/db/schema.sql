@@ -789,3 +789,19 @@ DO $$ DECLARE t text; BEGIN
 END $$;
 GRANT SELECT, INSERT, UPDATE, DELETE ON leads, sales_docs, sales_doc_lines TO app_user;
 GRANT SELECT, INSERT, UPDATE ON sales_doc_counters TO app_user;
+
+-- One-time data fixes, so a later run never undoes what an Owner changed afterwards.
+CREATE TABLE IF NOT EXISTS schema_backfills (name text PRIMARY KEY, done_at timestamptz NOT NULL DEFAULT now());
+DO $$
+DECLARE
+  sell text[] := ARRAY['lead.read','lead.write','lead.create','quotation.read','quotation.write','quotation.create','quotation.submit',
+                      'sales_order.read','sales_order.write','sales_order.create','sales_order.submit'];
+  manage text[] := ARRAY['lead.delete','quotation.delete','quotation.cancel','sales_order.delete','sales_order.cancel'];
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM schema_backfills WHERE name = 'crm_role_permissions') THEN
+    -- Roles made before CRM existed: whoever could make a bill can work leads; whoever could cancel one can also delete and cancel.
+    UPDATE roles SET permissions = ARRAY(SELECT DISTINCT unnest(permissions || sell || CASE WHEN 'invoice.cancel' = ANY(permissions) THEN manage ELSE ARRAY[]::text[] END))
+      WHERE NOT is_owner AND 'invoice.create' = ANY(permissions);
+    INSERT INTO schema_backfills (name) VALUES ('crm_role_permissions');
+  END IF;
+END $$;
