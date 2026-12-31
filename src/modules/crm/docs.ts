@@ -1,9 +1,9 @@
 import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { branches, businesses, customers, items, leads, salesDocCounters, salesDocLines, salesDocs } from '@/db/schema';
+import { branches, businesses, customers, invoices, items, leads, salesDocCounters, salesDocLines, salesDocs } from '@/db/schema';
 import { AppError } from '@/lib/errors';
 import { newId } from '@/lib/id';
-import { act, assertCan, type Actor, type Caller } from '@/modules/platform';
+import { act, assertCan, decideApproval, myRoleId, passApprovals, pendingRules, type Actor, type ApprovalDoc, type Caller } from '@/modules/platform';
 import { saveInvoice } from '@/modules/selling/invoices';
 import { billTotals } from '@/modules/selling/totals';
 import { customerForLead } from './leads';
@@ -107,10 +107,14 @@ export const saveDoc = (caller: Caller, input: DocInput, submit: boolean) =>
       price: l.price, taxRate: l.taxRate, qty: l.qty, discountType: l.discountType, discountValue: l.discountValue, ...totals.lines[i]!,
     })));
     const { subtotal, lineDiscount, billDiscount, tax, total } = totals;
+    const fingerprint = JSON.stringify([customerId ?? leadId, total, head.discountType, head.discountValue,
+      full.map((l) => [l.item.id, l.qty, l.price, l.discountType, l.discountValue])]);
+    const waiting = submit && !(await passApprovals(actor, type, id, total, fingerprint));
+    if (waiting) submit = false;
     const issued = submit ? { status: 'submitted' as const, number: await nextNumber(actor, kind), submittedAt: new Date() } : {};
     await tx.update(salesDocs).set({
       branchId: branch.id, customerId, partyName, validTill: head.validTill, discountType: head.discountType, discountValue: head.discountValue,
-      subtotal, lineDiscount, billDiscount, tax, total, ...issued,
+      subtotal, lineDiscount, billDiscount, tax, total, awaitingApproval: waiting, approvalFingerprint: fingerprint, ...issued,
     }).where(eq(salesDocs.id, id));
     await actor.audit(`${type}.${submit ? 'submit' : created.length ? 'create' : 'update'}`, type, id, undefined, { total });
     return id;
@@ -167,3 +171,51 @@ export async function invoiceFromDoc(caller: Caller, kind: DocKind, docId: strin
   });
   return saveInvoice(caller, input, false);
 }
+
+export const isDocAwaiting = (caller: Caller, kind: DocKind, id: string) =>
+  act(caller, `${DOC[kind].type}.read`, async ({ tx }) => (await tx.select({ w: salesDocs.awaitingApproval }).from(salesDocs).where(eq(salesDocs.id, id)))[0]?.w ?? false);
+
+/** Approve or reject a waiting quotation or order; submitted after the last step when the approver may submit it. */
+export async function decideDoc(caller: Caller, kind: DocKind, id: string, approve: boolean) {
+  const type = DOC[kind].type;
+  const found = await act(caller, `${type}.read`, async (actor) => {
+    const [doc] = await actor.tx.select().from(salesDocs)
+      .where(and(eq(salesDocs.id, id), eq(salesDocs.kind, kind), eq(salesDocs.status, 'draft'), eq(salesDocs.awaitingApproval, true), mine(actor))).for('update');
+    if (!doc) throw new AppError('notFound');
+    const { more } = await decideApproval(actor, type, { id, total: doc.total, fingerprint: doc.approvalFingerprint ?? '', createdBy: doc.createdBy }, approve);
+    if (!more) await actor.tx.update(salesDocs).set({ awaitingApproval: false }).where(eq(salesDocs.id, id));
+    const lines = await actor.tx.select().from(salesDocLines).where(eq(salesDocLines.docId, id)).orderBy(asc(salesDocLines.position));
+    return { doc, lines, submit: approve && !more && actor.permissions.has(`${type}.submit`) && actor.permissions.has(`${type}.write`) };
+  });
+  if (!found.submit) return;
+  const { doc, lines } = found;
+  await saveDoc(caller, {
+    id, kind, branchId: doc.branchId, leadId: doc.leadId, customerId: doc.customerId, validTill: doc.validTill ?? '',
+    discountType: doc.discountType, discountValue: doc.discountValue, expectedTotal: doc.total,
+    lines: lines.map((l) => ({ itemId: l.itemId, qty: Number(l.qty), discountType: l.discountType, discountValue: l.discountValue })),
+  }, true);
+}
+
+/** Waiting documents of every type that this person is the current approver for. */
+export const approvalQueue = (caller: Caller) =>
+  act(caller, null, async (actor) => {
+    const mineRole = await myRoleId(actor);
+    const waiting: { docType: ApprovalDoc; id: string; party: string | null; total: number; fingerprint: string | null; createdAt: Date }[] = [];
+    if (actor.permissions.has('invoice.read')) {
+      waiting.push(...(await actor.tx.select({ id: invoices.id, party: invoices.customerName, total: invoices.total, fingerprint: invoices.approvalFingerprint, createdAt: invoices.createdAt, name: customers.name })
+        .from(invoices).leftJoin(customers, eq(customers.id, invoices.customerId))
+        .where(and(eq(invoices.status, 'draft'), eq(invoices.awaitingApproval, true), actor.branchIds.length ? inArray(invoices.branchId, actor.branchIds) : undefined)))
+        .map((r) => ({ ...r, party: r.party ?? r.name, docType: 'invoice' as const })));
+    }
+    const docs = await actor.tx.select().from(salesDocs).where(and(eq(salesDocs.status, 'draft'), eq(salesDocs.awaitingApproval, true), mine(actor)));
+    for (const d of docs) {
+      const docType = DOC[d.kind].type;
+      if (actor.permissions.has(`${docType}.read`)) waiting.push({ docType, id: d.id, party: d.partyName, total: d.total, fingerprint: d.approvalFingerprint, createdAt: d.createdAt });
+    }
+    const out = [];
+    for (const w of waiting) {
+      const [next] = await pendingRules(actor, w.docType, w.id, w.total, w.fingerprint ?? '');
+      if (actor.isOwner || (next && next.roleId === mineRole)) out.push({ ...w, step: next?.step ?? 0 });
+    }
+    return out.sort((x, y) => y.createdAt.getTime() - x.createdAt.getTime());
+  });

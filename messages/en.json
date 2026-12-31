@@ -538,7 +538,15 @@
     "sales_order_update": "changed a sales order",
     "sales_order_submit": "submitted a sales order",
     "sales_order_cancel": "cancelled a sales order",
-    "sales_order_delete": "deleted a sales order"
+    "sales_order_delete": "deleted a sales order",
+    "quotation_awaiting_approval": "sent a quotation for approval",
+    "quotation_approve": "approved a quotation",
+    "quotation_reject": "rejected a quotation",
+    "sales_order_awaiting_approval": "sent a sales order for approval",
+    "sales_order_approve": "approved a sales order",
+    "sales_order_reject": "rejected a sales order",
+    "approvalRule_create": "added an approval rule",
+    "approvalRule_delete": "removed an approval rule"
   },
   "permissionHelp": {
     "read": "See the list and open individual records.",
@@ -548,7 +556,9 @@
     "submit": "Finalize a draft so it is official.",
     "cancel": "Reverse a submitted record. Stock moves are undone.",
     "upload": "Bulk-import records from a CSV file.",
-    "adjust": "Correct stock levels by hand."
+    "adjust": "Correct stock levels by hand.",
+    "return": "Make a sales return against a submitted bill.",
+    "return_cancel": "Cancel a sales return."
   },
   "recordTypes": {
     "invoice": "Bill",
@@ -573,7 +583,9 @@
     "sales_order": "Sales order",
     "account": "Account",
     "payment": "Payment",
-    "gst": "GST"
+    "gst": "GST",
+    "comment": "Comment",
+    "assignment": "Assignment"
   },
   "permissionActions": {
     "read": "Read",
@@ -583,7 +595,9 @@
     "submit": "Submit",
     "cancel": "Cancel",
     "upload": "Upload",
-    "adjust": "Adjust"
+    "adjust": "Adjust",
+    "return": "Return",
+    "return_cancel": "Cancel return"
   },
   "items": {
     "new": "New item",
@@ -810,7 +824,19 @@
     "empty": "No bills waiting for approval.",
     "approve": "Approve",
     "reject": "Reject",
-    "actions": "Actions"
+    "actions": "Actions",
+    "rules": "Approval rules",
+    "rulesHelp": "From this amount upwards, a person with the chosen role must approve before the document is submitted. Steps run in order. The Owner can approve any step.",
+    "queueHelp": "Documents waiting for you.",
+    "document": "Document",
+    "step": "Step",
+    "from": "From amount ({currency})",
+    "fromShort": "From amount",
+    "approver": "Approver role",
+    "addRule": "Add rule",
+    "noRules": "No rules yet. Everything is submitted without approval.",
+    "pending": "Pending approval",
+    "sent": "Sent for approval"
   },
   "returns": {
     "title": "Sales returns",

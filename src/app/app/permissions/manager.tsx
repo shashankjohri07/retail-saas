@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useOptimistic, useState, useTransition } from 'react';
 import { setPermission } from '@/app/actions';
+import { Select } from '@/components/select';
 import { toast } from '@/components/toaster';
 import { ACTIONS, RECORD_TYPES, withRead, type Permission, type PermissionAction, type RecordType } from '@/modules/platform/permissions';
 
@@ -30,19 +31,11 @@ export function PermissionManager({ roles, readOnly }: { roles: Role[]; readOnly
 
   return (
     <div className="space-y-4">
-      {/* Record type tabs — Frappe-style: one doctype at a time. */}
-      <nav className="flex flex-wrap gap-1 border-b border-neutral-200" aria-label={t('ui.recordType')}>
-        {types.map((x) => {
-          const active = x === type;
-          return (
-            <button key={x} type="button" onClick={() => setType(x)}
-              className={`-mb-px border-b-2 px-3 py-2 text-sm ${active ? 'border-neutral-900 font-medium text-neutral-900' : 'border-transparent text-neutral-500 hover:text-neutral-900'}`}
-              aria-current={active ? 'page' : undefined}>
-              {t(`recordTypes.${x}`)}
-            </button>
-          );
-        })}
-      </nav>
+      {/* One record type at a time. A searchable list, so it stays one line however many types there are. */}
+      <label className="block max-w-xs text-xs text-neutral-500">{t('ui.recordType')}
+        <Select className="input !h-8" value={type} onChange={(v) => setType(v as RecordType)}
+          options={types.map((x) => ({ value: x, label: t(`recordTypes.${x}`) }))} />
+      </label>
 
       <div className="panel">
         <div className="section">

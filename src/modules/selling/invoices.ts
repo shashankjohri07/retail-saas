@@ -4,7 +4,7 @@ import { branches, businesses, customers, invoiceCounters, invoiceLines, invoice
 import { AppError } from '@/lib/errors';
 import { newId } from '@/lib/id';
 import { cancelJournal, postJournal, SYSTEM } from '@/modules/accounts';
-import { act, assertCan, type Actor, type Caller } from '@/modules/platform';
+import { act, assertCan, decideApproval, passApprovals, type Actor, type Caller } from '@/modules/platform';
 import { postMoves } from '@/modules/stock/moves';
 import { billTotals } from './totals';
 
@@ -151,11 +151,11 @@ export const saveInvoice = (caller: Caller, input: InvoiceInput, submit: boolean
     if (totals.tooLarge) throw new AppError('invalid');
     if (totals.total !== expectedTotal) throw new AppError('priceChanged');
 
-    // Approval gate: over-threshold bills from non-approvers stay as draft, awaiting_approval=true.
-    const [bizRow] = await tx.select({ threshold: businesses.approvalThreshold }).from(businesses).where(eq(businesses.id, businessId));
-    const threshold = Number(bizRow?.threshold ?? 0);
-    const needsApproval = submit && threshold > 0 && totals.total >= threshold && !actor.permissions.has('invoice.approve');
-    if (needsApproval) submit = false; // force back to draft for the approver to submit
+    // Approval rules: an unapproved bill stays a draft and waits.
+    const fingerprint = JSON.stringify([bill.customerId, totals.total, bill.discountType, bill.discountValue,
+      full.map((l) => [l.item.id, l.qty, l.price, l.discountType, l.discountValue])]);
+    const needsApproval = submit && !(await passApprovals(actor, 'invoice', id, totals.total, fingerprint));
+    if (needsApproval) submit = false;
 
     await tx.delete(invoiceLines).where(eq(invoiceLines.invoiceId, id));
     await tx.insert(invoiceLines).values(full.map(({ item, ...l }, i) => ({
@@ -213,45 +213,38 @@ export const saveInvoice = (caller: Caller, input: InvoiceInput, submit: boolean
     }
     const { subtotal, lineDiscount, billDiscount, tax, total } = totals;
     // Save the chosen currency + rate (ignore the request if multi-currency isn't allowed).
-    await tx.update(invoices).set({ ...bill, currency: chosenCurrency, exchangeRate: chosenRate, subtotal, lineDiscount, billDiscount, tax, total, awaitingApproval: needsApproval, ...issued }).where(eq(invoices.id, id));
+    await tx.update(invoices).set({ ...bill, currency: chosenCurrency, exchangeRate: chosenRate, subtotal, lineDiscount, billDiscount, tax, total, awaitingApproval: needsApproval, approvalFingerprint: fingerprint, ...issued }).where(eq(invoices.id, id));
     if (created.length) await audit('invoice.create', 'invoice', id, undefined, { total });
     else if (!submit) await audit('invoice.update', 'invoice', id, undefined, { total });
     if (submit) await audit('invoice.submit', 'invoice', id, undefined, { total, ...issued, customerName: undefined });
-    if (needsApproval) await audit('invoice.awaiting_approval', 'invoice', id, undefined, { total });
     return id;
   });
 
-/** List drafts that hit the approval threshold and need an approver's submit. */
-export const listPendingApprovals = (caller: Caller) =>
-  act(caller, 'invoice.approve', (actor) =>
-    actor.tx.select({
-      id: invoices.id, branchId: invoices.branchId, branch: branches.name,
-      customer: sql<string | null>`coalesce(${invoices.customerName}, ${customers.name})`,
-      currency: invoices.currency, total: invoices.total,
-      createdBy: invoices.createdBy, createdAt: invoices.createdAt,
-    }).from(invoices)
-      .innerJoin(branches, eq(branches.id, invoices.branchId))
-      .leftJoin(customers, eq(customers.id, invoices.customerId))
-      .where(and(eq(invoices.status, 'draft'), eq(invoices.awaitingApproval, true), inMyBranches(actor)))
-      .orderBy(desc(invoices.createdAt)));
+export const isAwaitingApproval = (caller: Caller, id: string) =>
+  act(caller, 'invoice.read', async ({ tx }) => (await tx.select({ w: invoices.awaitingApproval }).from(invoices).where(eq(invoices.id, id)))[0]?.w ?? false);
 
-/** Approver submits a pending-approval draft. Reuses the normal submit path. */
-export const approveInvoice = (caller: Caller, id: string) =>
-  act(caller, 'invoice.approve', async (actor) => {
-    const [invoice] = await actor.tx.select().from(invoices).where(and(eq(invoices.id, id), eq(invoices.status, 'draft'), eq(invoices.awaitingApproval, true)));
+/**
+ * Approve or reject a waiting bill. After the last step it is submitted straight away when the approver may
+ * submit bills; if that fails (stock gone, price changed), it stays an approved draft.
+ */
+export async function decideInvoice(caller: Caller, id: string, approve: boolean) {
+  const found = await act(caller, 'invoice.read', async (actor) => {
+    const [invoice] = await actor.tx.select().from(invoices)
+      .where(and(eq(invoices.id, id), eq(invoices.status, 'draft'), eq(invoices.awaitingApproval, true), inMyBranches(actor))).for('update');
     if (!invoice) throw new AppError('notFound');
-    await actor.tx.update(invoices).set({ awaitingApproval: false, approvedBy: caller.userId, approvedAt: new Date() }).where(eq(invoices.id, id));
-    await actor.audit('invoice.approve', 'invoice', id, undefined, { total: invoice.total });
+    const { more } = await decideApproval(actor, 'invoice', { id, total: invoice.total, fingerprint: invoice.approvalFingerprint ?? '', createdBy: invoice.createdBy }, approve);
+    if (!more) await actor.tx.update(invoices).set({ awaitingApproval: false, ...(approve ? { approvedBy: caller.userId, approvedAt: new Date() } : {}) }).where(eq(invoices.id, id));
+    const lines = await actor.tx.select().from(invoiceLines).where(eq(invoiceLines.invoiceId, id)).orderBy(asc(invoiceLines.position));
+    return { invoice, lines, submit: approve && !more && actor.permissions.has('invoice.submit') && actor.permissions.has('invoice.write') };
   });
-
-/** Reject: returns to plain draft so the creator can edit or delete. */
-export const rejectInvoice = (caller: Caller, id: string) =>
-  act(caller, 'invoice.approve', async (actor) => {
-    const [invoice] = await actor.tx.select().from(invoices).where(and(eq(invoices.id, id), eq(invoices.status, 'draft'), eq(invoices.awaitingApproval, true)));
-    if (!invoice) throw new AppError('notFound');
-    await actor.tx.update(invoices).set({ awaitingApproval: false }).where(eq(invoices.id, id));
-    await actor.audit('invoice.reject', 'invoice', id);
-  });
+  if (!found.submit) return;
+  const { invoice, lines } = found;
+  await saveInvoice(caller, {
+    id, branchId: invoice.branchId, customerId: invoice.customerId, discountType: invoice.discountType, discountValue: invoice.discountValue,
+    currency: invoice.currency, exchangeRate: Number(invoice.exchangeRate), expectedTotal: invoice.total,
+    lines: lines.map((l) => ({ itemId: l.itemId, qty: Number(l.qty), discountType: l.discountType, discountValue: l.discountValue })),
+  }, true);
+}
 
 export const cancelInvoice = (caller: Caller, id: string) =>
   act(caller, 'invoice.cancel', async (actor) => {

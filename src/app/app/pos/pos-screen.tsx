@@ -113,7 +113,7 @@ export function PosScreen({ catalog, branches, currency, locale }: {
     }, true);
     if (state.error) setError(t(`errors.${state.error}`));
     else {
-      toast(t('billing.issued'));
+      toast(t(state.message === 'pendingApproval' ? 'approvals.sent' : 'billing.issued'));
       setLines([]); setCustomer(null); setError('');
       // Offer print in a new tab via toast action? For now, redirect to the new bill.
       router.refresh();

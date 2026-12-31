@@ -68,7 +68,7 @@ export async function DocPage({ kind, id, leadId, tab }: { kind: DocKind; id?: s
   const docId = id ?? newId();
   const values = {
     id: docId, kind, number: doc?.number ?? null, status: doc?.status ?? 'draft' as const, branchId: doc?.branchId ?? branches[0]!.id, party,
-    validTill: doc?.validTill ?? '', discountType: doc?.discountType ?? 'percent' as const, discountValue: doc?.discountValue ?? 0,
+    validTill: doc?.validTill ?? '', awaitingApproval: doc?.awaitingApproval, discountType: doc?.discountType ?? 'percent' as const, discountValue: doc?.discountValue ?? 0,
     lines: (found?.lines ?? []).map((l) => ({
       item: { id: l.itemId, name: l.name, sku: l.sku, unit: l.unit, price: l.price, taxRate: l.taxRate }, qty: Number(l.qty), discountType: l.discountType, discountValue: l.discountValue,
     })),

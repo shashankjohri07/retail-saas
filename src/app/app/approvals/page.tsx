@@ -1,47 +1,48 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
+import { approveDocument, rejectDocument } from '@/app/actions';
 import { ActionForm, Submit } from '@/components/action-form';
 import { ListView } from '@/components/list-view';
-import { Indicator, Page } from '@/components/page';
+import { Page } from '@/components/page';
 import { moneyFormat } from '@/lib/money';
 import { pageContext } from '@/lib/page';
-import { listPendingApprovals } from '@/modules/selling';
-import { approveInvoice, rejectInvoice } from '@/app/actions';
+import { approvalQueue } from '@/modules/crm';
+
+const PATHS = { invoice: '/app/billing', quotation: '/app/quotations', sales_order: '/app/sales-orders' };
 
 export default async function Approvals() {
-  const [t, { caller, can, business }] = await Promise.all([getTranslations(), pageContext()]);
-  if (!can('invoice.approve')) return <p className="pt-6">{t('noAccess')}</p>;
-  const rows = await listPendingApprovals(caller);
+  const [t, { caller, can, business, date }] = await Promise.all([getTranslations(), pageContext()]);
+  const rows = await approvalQueue(caller);
   const money = moneyFormat(business.currency, business.locale);
   return (
-    <Page crumbs={[{ label: t('nav.selling') }, { label: t('nav.approvals') }]} title={t('nav.approvals')}>
-      <p className="text-neutral-500">{t('approvals.help', { threshold: money(Number(business.approvalThreshold)) })}</p>
-      {!rows.length && <p className="text-neutral-500">{t('approvals.empty')}</p>}
+    <Page crumbs={[{ label: t('nav.selling') }, { label: t('nav.approvals') }]} title={t('nav.approvals')}
+      actions={can('settings.write') && <Link className="btn-quiet" href="/app/approval-rules">{t('approvals.rules')}</Link>}>
+      <p className="text-neutral-500">{t('approvals.queueHelp')}</p>
+      {!rows.length && <p className="py-16 text-center text-neutral-500">{t('approvals.empty')}</p>}
       {rows.length > 0 && (
-        <ListView
-          filterBy={1}
-          columns={[t('billing.total'), t('nav.customers'), t('fields.branch'), t('approvals.actions')]}
+        <ListView filterBy={1}
+          columns={[t('billing.total'), t('nav.customers'), t('approvals.document'), t('approvals.step'), t('reports.when'), t('approvals.actions')]}
           rows={rows.map((r) => ({
             key: r.id,
             cells: [
-              { text: money(Number(r.total)), node: <Link className="link font-mono" href={`/app/billing/${r.id}`}>{money(Number(r.total))}</Link>, sort: String(r.total) },
-              { text: r.customer ?? '' },
-              { text: r.branch },
+              { text: money(r.total), node: <Link className="link font-mono" href={`${PATHS[r.docType]}/${r.id}`}>{money(r.total)}</Link>, sort: String(r.total) },
+              { text: r.party ?? t('billing.walkIn') },
+              { text: t(`recordTypes.${r.docType}`) },
+              { text: String(r.step) },
+              { text: date.format(r.createdAt) },
               { text: '', node: (
                 <span className="flex gap-2">
-                  <ActionForm action={approveInvoice}>
-                    <input type="hidden" name="id" value={r.id} />
-                    <Submit className="btn !h-7">{t('approvals.approve')}</Submit>
-                  </ActionForm>
-                  <ActionForm action={rejectInvoice}>
-                    <input type="hidden" name="id" value={r.id} />
-                    <Submit className="btn-quiet !h-7">{t('approvals.reject')}</Submit>
-                  </ActionForm>
+                  {([[approveDocument, 'approve', 'btn !h-7'], [rejectDocument, 'reject', 'btn-quiet !h-7']] as const).map(([action, label, className]) => (
+                    <ActionForm key={label} action={action}>
+                      <input type="hidden" name="id" value={r.id} />
+                      <input type="hidden" name="docType" value={r.docType} />
+                      <Submit className={className}>{t(`approvals.${label}`)}</Submit>
+                    </ActionForm>
+                  ))}
                 </span>
               ) },
             ],
-          }))}
-        />
+          }))} />
       )}
     </Page>
   );

@@ -1,3 +1,4 @@
+export * from './approvals';
 export * from './assignments';
 export * from './audit';
 export * from './comments';

@@ -3,7 +3,7 @@ import { scoped, type Tx } from '@/db/client';
 import { notifications } from '@/db/schema';
 import { newId } from '@/lib/id';
 
-export type NotificationKind = 'assign' | 'comment' | 'assign.done';
+export type NotificationKind = 'approval' | 'assign' | 'comment' | 'assign.done';
 
 export type EnqueueInput = {
   userId: string; businessId: string; kind: NotificationKind;

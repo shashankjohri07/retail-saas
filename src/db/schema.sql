@@ -805,3 +805,44 @@ BEGIN
     INSERT INTO schema_backfills (name) VALUES ('crm_role_permissions');
   END IF;
 END $$;
+
+-- Approval rules: from an amount upwards, a person of the named role must pass the document, step by step.
+CREATE TABLE IF NOT EXISTS approval_rules (
+  id uuid PRIMARY KEY, business_id uuid NOT NULL REFERENCES businesses,
+  doc_type text NOT NULL CHECK (doc_type IN ('invoice','quotation','sales_order')),
+  min_total bigint NOT NULL CHECK (min_total >= 0), step smallint NOT NULL CHECK (step BETWEEN 1 AND 9),
+  role_id uuid NOT NULL REFERENCES roles, created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (business_id, doc_type, step));
+CREATE TABLE IF NOT EXISTS approvals (
+  id uuid PRIMARY KEY, business_id uuid NOT NULL REFERENCES businesses, doc_type text NOT NULL, doc_id uuid NOT NULL,
+  step smallint NOT NULL, fingerprint text NOT NULL, decision text NOT NULL CHECK (decision IN ('approved','rejected')),
+  decided_by text NOT NULL REFERENCES auth_user, created_at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS approvals_by_doc ON approvals (business_id, doc_type, doc_id);
+ALTER TABLE invoices ADD COLUMN IF NOT EXISTS approval_fingerprint text;
+ALTER TABLE sales_docs ADD COLUMN IF NOT EXISTS approval_fingerprint text;
+ALTER TABLE sales_docs ADD COLUMN IF NOT EXISTS awaiting_approval boolean NOT NULL DEFAULT false;
+DO $$ DECLARE t text; BEGIN
+  FOREACH t IN ARRAY ARRAY['approval_rules','approvals'] LOOP
+    EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
+    EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', t);
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = t AND policyname = 'tenant') THEN
+      EXECUTE format('CREATE POLICY tenant ON %I TO app_user USING (business_id = current_business()) WITH CHECK (business_id = current_business())', t);
+    END IF;
+  END LOOP;
+END $$;
+GRANT SELECT, INSERT, UPDATE, DELETE ON approval_rules TO app_user;
+GRANT SELECT, INSERT, DELETE ON approvals TO app_user;
+
+-- The single threshold in settings becomes a bill rule, and the "approve" permission is retired.
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM schema_backfills WHERE name = 'approval_rules_from_threshold') THEN
+    INSERT INTO approval_rules (id, business_id, doc_type, min_total, step, role_id)
+    SELECT gen_random_uuid(), b.id, 'invoice', b.approval_threshold, 1,
+      (SELECT r.id FROM roles r WHERE r.business_id = b.id AND (r.is_owner OR 'invoice.approve' = ANY(r.permissions))
+        ORDER BY r.is_owner, r.name <> 'Manager', r.name LIMIT 1)
+    FROM businesses b WHERE b.approval_threshold > 0
+    ON CONFLICT DO NOTHING;
+    UPDATE roles SET permissions = array_remove(permissions, 'invoice.approve');
+    INSERT INTO schema_backfills (name) VALUES ('approval_rules_from_threshold');
+  END IF;
+END $$;

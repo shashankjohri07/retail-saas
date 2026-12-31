@@ -29,7 +29,7 @@ export async function Desk({ needsBusiness, children }: { needsBusiness?: boolea
     groups.push(
       { title: t('nav.modules'), items: [{ key: 'home', label: t('nav.home'), href: '/app' }, ...(['accounts'] as const).filter((k) => modules[k]).map((key) => ({ key, label: t(`nav.${key}`) }))] },
       ...(modules.crm ? [{ title: t('nav.crm'), items: [...link('leads', t('nav.leads'), can('lead.read')), ...link('quotations', t('nav.quotations'), can('quotation.read')), ...link('salesOrders', t('nav.salesOrders'), can('sales_order.read'), '/app/sales-orders')] }] : []),
-      { title: t('nav.selling'), items: [...link('pos', t('nav.pos'), can('invoice.create') && can('invoice.submit')), ...link('billing', t('nav.billing'), can('invoice.read')), ...link('approvals', t('nav.approvals'), can('invoice.approve')), ...link('returns', t('nav.returns'), can('invoice.return')), ...link('payments', t('nav.payments'), can('payment.read')), ...link('customers', t('nav.customers'), can('customer.read'))] },
+      { title: t('nav.selling'), items: [...link('pos', t('nav.pos'), can('invoice.create') && can('invoice.submit')), ...link('billing', t('nav.billing'), can('invoice.read')), ...link('approvals', t('nav.approvals'), can('invoice.read')), ...link('returns', t('nav.returns'), can('invoice.return')), ...link('payments', t('nav.payments'), can('payment.read')), ...link('customers', t('nav.customers'), can('customer.read'))] },
       ...(modules.buying ? [{ title: t('nav.buying'), items: [...link('receipts', t('nav.receipts'), can('receipt.read')), ...link('suppliers', t('nav.suppliers'), can('supplier.read'))] }] : []),
       { title: t('nav.stock'), items: link('items', t('nav.items'), can('item.read')) },
       { title: t('nav.reports'), items: [
@@ -56,6 +56,7 @@ export async function Desk({ needsBusiness, children }: { needsBusiness?: boolea
         ...link('emailQueue' as never, t('nav.emailQueue'), can('email.read'), '/app/email-queue'),
         ...link('printFormats' as never, t('printFormats.title'), can('print_format.read'), '/app/print-formats'),
         ...link('files' as never, t('files.heading'), can('file.read'), '/app/files'),
+        ...link('approvalRules' as never, t('approvals.rules'), can('settings.write'), '/app/approval-rules'),
         ...link('settings', t('nav.settings'), can('settings.read')), ...link('audit', t('nav.audit'), can('audit.read')),
       ] },
     );

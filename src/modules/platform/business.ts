@@ -20,7 +20,6 @@ export const businessInput = z.object({
   locale: z.string().refine((l) => supported(() => new Intl.Locale(l))),
   address: z.string().trim().max(300).optional(),
   printFormat: z.enum(['thermal_58', 'thermal_80', 'a4']).optional(),
-  approvalThreshold: z.coerce.number().int().min(0).max(1e15).optional(),
   allowMultiCurrency: z.coerce.boolean().optional(),
   logoUrl: z.string().trim().url().max(500).or(z.literal('')).transform((v) => v || null).nullish(),
   printHeader: z.string().trim().max(500).or(z.literal('')).transform((v) => v || null).nullish(),

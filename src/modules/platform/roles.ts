@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { invitations, memberships, roles } from '@/db/schema';
+import { approvalRules, invitations, memberships, roles } from '@/db/schema';
 import { AppError, isUniqueViolation } from '@/lib/errors';
 import { newId } from '@/lib/id';
 import { act, assertWithin, type Actor, type Caller } from './context';
@@ -57,7 +57,8 @@ export const deleteRole = (caller: Caller, id: string) =>
     const role = await editableRole(actor, id);
     const [member] = await actor.tx.select({ id: memberships.id }).from(memberships).where(eq(memberships.roleId, id)).limit(1);
     const [invite] = await actor.tx.select({ id: invitations.id }).from(invitations).where(eq(invitations.roleId, id)).limit(1);
-    if (member || invite) throw new AppError('roleInUse');
+    const [rule] = await actor.tx.select({ id: approvalRules.id }).from(approvalRules).where(eq(approvalRules.roleId, id)).limit(1);
+    if (member || invite || rule) throw new AppError('roleInUse');
     await actor.tx.delete(roles).where(eq(roles.id, id));
     await actor.audit('role.delete', 'role', id, role);
   });

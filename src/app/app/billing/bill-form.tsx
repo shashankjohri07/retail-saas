@@ -19,7 +19,7 @@ type Typed = { discountType: Discount['discountType']; discount: string };
 type Line = Typed & { item: SellableItem; qty: string };
 type Customer = { id: string; name: string; phone?: string | null };
 export type Bill = {
-  id: string; number: string | null; status: 'draft' | 'submitted' | 'cancelled'; branchId: string; customer: Customer | null; discountType: Discount['discountType']; discountValue: number;
+  awaitingApproval?: boolean; id: string; number: string | null; status: 'draft' | 'submitted' | 'cancelled'; branchId: string; customer: Customer | null; discountType: Discount['discountType']; discountValue: number;
   currency?: string; exchangeRate?: number;
   lines: (Discount & { item: SellableItem; qty: number })[];
 };
@@ -91,7 +91,7 @@ export function BillForm({ bill, isNew, branches, currency, locale, date, canSav
       }
       setDirty(false);
       setError('');
-      toast(t(submit ? 'billing.issued' : 'saved'));
+      toast(t(state.message === 'pendingApproval' ? 'approvals.sent' : submit ? 'billing.issued' : 'saved'));
       if (isNew) router.replace(`/app/billing/${bill.id}`);
     });
   };
@@ -119,7 +119,7 @@ export function BillForm({ bill, isNew, branches, currency, locale, date, canSav
   return (
     <Page crumbs={[{ label: t('nav.selling') }, { label: t('nav.billing'), href: '/app/billing' }, { label: title }]} title={title}
       sidebar={sidebar}
-      indicator={<Indicator tone={tone}>{!readOnly && (isNew || dirty) ? t('ui.notSaved') : t(`billing.status.${bill.status}`)}</Indicator>}
+      indicator={<Indicator tone={tone}>{!readOnly && (isNew || dirty) ? t('ui.notSaved') : bill.awaitingApproval ? t('approvals.pending') : t(`billing.status.${bill.status}`)}</Indicator>}
       actions={
         <>
           {menu}

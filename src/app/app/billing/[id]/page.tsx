@@ -19,7 +19,7 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
   const number = invoice.number ?? t('billing.draft');
   return (
     <BillForm key={`${id}-${invoice.status}`}
-      bill={{ id, number: invoice.number, status: invoice.status, branchId: invoice.branchId, customer, discountType: invoice.discountType, discountValue: invoice.discountValue, currency: invoice.currency, exchangeRate: Number(invoice.exchangeRate), lines }}
+      bill={{ id, number: invoice.number, status: invoice.status, awaitingApproval: invoice.awaitingApproval, branchId: invoice.branchId, customer, discountType: invoice.discountType, discountValue: invoice.discountValue, currency: invoice.currency, exchangeRate: Number(invoice.exchangeRate), lines }}
       branches={branches} currency={invoice.currency} locale={business.locale} date={date.format(invoice.submittedAt ?? invoice.createdAt)}
       canSave={can('invoice.write')} canSubmit={can('invoice.submit')} canCreate={can('invoice.create')} canReturn={can('invoice.return')}
       allowMultiCurrency={business.allowMultiCurrency} baseCurrency={business.currency}

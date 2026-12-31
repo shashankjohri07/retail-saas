@@ -62,12 +62,6 @@ export default async function Settings() {
         </label>
         <p className="text-xs text-neutral-500">{t('settings.printDeclarationHelp')}</p>
       </Section>
-      <Section title={t('settings.approvals')}>
-        <label>{t('settings.approvalThreshold')}
-          <input name="approvalThreshold" type="number" min="0" step="1" className="input" defaultValue={Number(business.approvalThreshold)} disabled={!edit} />
-        </label>
-        <p className="text-xs text-neutral-500">{t('settings.approvalThresholdHelp')}</p>
-      </Section>
       <Section title={t('settings.multiCurrency')}>
         <label className="check">
           <input type="checkbox" name="allowMultiCurrency" value="1" defaultChecked={business.allowMultiCurrency} disabled={!edit} />

@@ -146,7 +146,7 @@ export const invoices = pgTable('invoices', {
   subtotal: money('subtotal'), lineDiscount: money('line_discount'), billDiscount: money('bill_discount'), tax: money('tax'), total: money('total'),
   createdBy: text('created_by').notNull(), createdAt: at('created_at').notNull().defaultNow(),
   submittedAt: at('submitted_at'), cancelledAt: at('cancelled_at'),
-  awaitingApproval: boolean('awaiting_approval').notNull().default(false),
+  awaitingApproval: boolean('awaiting_approval').notNull().default(false), approvalFingerprint: text('approval_fingerprint'),
   approvedBy: text('approved_by'), approvedAt: at('approved_at'),
   exchangeRate: numeric('exchange_rate', { precision: 18, scale: 6, mode: 'number' }).notNull().default(1),
   sourceId: uuid('source_id'),
@@ -312,10 +312,20 @@ export const salesDocs = pgTable('sales_docs', {
   currency: text('currency').notNull(), ...discount,
   subtotal: money('subtotal'), lineDiscount: money('line_discount'), billDiscount: money('bill_discount'), tax: money('tax'), total: money('total'),
   createdBy: text('created_by').notNull(), createdAt: at('created_at').notNull().defaultNow(), submittedAt: at('submitted_at'),
+  awaitingApproval: boolean('awaiting_approval').notNull().default(false), approvalFingerprint: text('approval_fingerprint'),
 });
 export const salesDocLines = pgTable('sales_doc_lines', {
   id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(), docId: uuid('doc_id').notNull(), position: integer('position').notNull(),
   itemId: uuid('item_id').notNull(), name: text('name').notNull(), sku: text('sku').notNull(), unit: text('unit').notNull(),
   price: money('price'), taxRate: integer('tax_rate').notNull(), qty: numeric('qty', { precision: 12, scale: 3, mode: 'number' }).notNull(), ...discount,
   gross: money('gross'), discount: money('discount'), billDiscount: money('bill_discount'), tax: money('tax'), total: money('total'),
+});
+export const approvalRules = pgTable('approval_rules', {
+  id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(), docType: text('doc_type').$type<'invoice' | 'quotation' | 'sales_order'>().notNull(),
+  minTotal: money('min_total'), step: smallint('step').notNull(), roleId: uuid('role_id').notNull(), createdAt: at('created_at').notNull().defaultNow(),
+});
+export const approvals = pgTable('approvals', {
+  id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(), docType: text('doc_type').notNull(), docId: uuid('doc_id').notNull(),
+  step: smallint('step').notNull(), fingerprint: text('fingerprint').notNull(), decision: text('decision').$type<'approved' | 'rejected'>().notNull(),
+  decidedBy: text('decided_by').notNull(), createdAt: at('created_at').notNull().defaultNow(),
 });

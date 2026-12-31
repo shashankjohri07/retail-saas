@@ -17,7 +17,7 @@ import type { SellableItem } from '@/modules/stock';
 type Line = { item: SellableItem; qty: string; discount: string; discountType: Discount['discountType'] };
 export type DocValues = {
   id: string; kind: 'quotation' | 'order'; number: string | null; status: 'draft' | 'submitted' | 'cancelled'; branchId: string;
-  party: string; validTill: string; discountType: Discount['discountType']; discountValue: number;
+  party: string; validTill: string; awaitingApproval?: boolean; discountType: Discount['discountType']; discountValue: number;
   lines: (Discount & { item: SellableItem; qty: number })[];
 };
 
@@ -73,7 +73,7 @@ export function DocForm({ doc, isNew, parties, branches, items, currency, locale
       }, submit);
       if (state.error) return setError(t(`errors.${state.error}`));
       setDirty(false);
-      toast(t('saved'));
+      toast(t(state.message === 'pendingApproval' ? 'approvals.sent' : 'saved'));
       if (isNew) router.replace(`${base}/${doc.id}`);
     });
   };
@@ -84,7 +84,7 @@ export function DocForm({ doc, isNew, parties, branches, items, currency, locale
   const unsaved = !readOnly && (isNew || dirty);
   return (
     <Page crumbs={[{ label: t('nav.crm') }, { label: listName, href: base }, { label: title }]} title={title} sidebar={sidebar}
-      indicator={<Indicator tone={unsaved ? 'orange' : statusTone(doc.status)}>{unsaved ? t('ui.notSaved') : t(`billing.status.${doc.status}`)}</Indicator>}
+      indicator={<Indicator tone={unsaved ? 'orange' : statusTone(doc.status)}>{unsaved ? t('ui.notSaved') : doc.awaitingApproval ? t('approvals.pending') : t(`billing.status.${doc.status}`)}</Indicator>}
       actions={<>
         {menu}
         {!readOnly && (isNew || dirty || !canSubmit) && <button className="btn" disabled={pending} onClick={() => save(false)}>{t('billing.save')}</button>}

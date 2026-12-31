@@ -6,6 +6,7 @@ import { redirect } from 'next/navigation';
 import { ZodError } from 'zod';
 import { auth } from '@/lib/auth';
 import { AppError } from '@/lib/errors';
+import { decimals, parseDecimal } from '@/lib/money';
 import { sendMail } from '@/lib/mail';
 import { BUSINESS_COOKIE, requireCaller, requireUser } from '@/lib/session';
 import * as buying from '@/modules/buying';
@@ -44,7 +45,6 @@ const selectBusiness = async (id: string): Promise<void> => {
 const businessFields = (f: FormData) => ({
   name: text(f, 'name'), country: text(f, 'country'), currency: text(f, 'currency'), timezone: text(f, 'timezone'), locale: text(f, 'locale'), address: text(f, 'address'),
   printFormat: (text(f, 'printFormat') || undefined) as 'thermal_58' | 'thermal_80' | 'a4' | undefined,
-  approvalThreshold: text(f, 'approvalThreshold') ? Number(text(f, 'approvalThreshold')) : undefined,
   allowMultiCurrency: f.has('allowMultiCurrency') ? !!f.get('allowMultiCurrency') : undefined,
   logoUrl: text(f, 'logoUrl') || null,
   printHeader: text(f, 'printHeader') || null,
@@ -282,13 +282,29 @@ export async function findOpenInvoices(customerId: string) {
   return search(async () => ({ items: await selling.openInvoices(c, customerId) }));
 }
 
-export async function approveInvoice(_: State, f: FormData) {
+async function decide(f: FormData, approve: boolean) {
   const c = await requireCaller();
-  return run(async () => { await selling.approveInvoice(c, text(f, 'id')); });
+  const docType = text(f, 'docType'), id = text(f, 'id');
+  return run(async () => {
+    if (docType === 'invoice') await selling.decideInvoice(c, id, approve);
+    else await crm.decideDoc(c, docType === 'quotation' ? 'quotation' : 'order', id, approve);
+  });
 }
-export async function rejectInvoice(_: State, f: FormData) {
+export async function approveDocument(_: State, f: FormData) { return decide(f, true); }
+export async function rejectDocument(_: State, f: FormData) { return decide(f, false); }
+
+export async function saveApprovalRule(_: State, f: FormData) {
   const c = await requireCaller();
-  return run(async () => { await selling.rejectInvoice(c, text(f, 'id')); });
+  return run(async () => {
+    const business = await p.getBusiness(c);
+    const minTotal = parseDecimal(text(f, 'minTotal') || '0', decimals(business.currency));
+    if (minTotal === undefined) throw new AppError('invalid');
+    await p.saveApprovalRule(c, { docType: text(f, 'docType') as p.ApprovalDoc, minTotal, step: Number(text(f, 'step')), roleId: text(f, 'roleId') });
+  });
+}
+export async function deleteApprovalRule(_: State, f: FormData) {
+  const c = await requireCaller();
+  return run(async () => { await p.deleteApprovalRule(c, text(f, 'id')); });
 }
 
 export async function saveReturn(input: selling.ReturnInput) {
@@ -369,7 +385,10 @@ export async function supplierCatalog() {
 }
 export async function saveInvoice(input: selling.InvoiceInput, submit: boolean) {
   const c = await requireCaller();
-  return run(async () => { await selling.saveInvoice(c, input, submit === true); });
+  return run(async () => {
+    const id = await selling.saveInvoice(c, input, submit === true);
+    if (submit === true && await selling.isAwaitingApproval(c, id)) return { message: 'pendingApproval' };
+  });
 }
 export async function cancelInvoice(_: State, f: FormData) {
   const c = await requireCaller();
@@ -535,7 +554,10 @@ export async function deleteLead(_: State, f: FormData) {
 }
 export async function saveSalesDoc(input: crm.DocInput, submit: boolean) {
   const c = await requireCaller();
-  return run(async () => { await crm.saveDoc(c, input, submit === true); });
+  return run(async () => {
+    const id = await crm.saveDoc(c, input, submit === true);
+    if (submit === true && await crm.isDocAwaiting(c, input.kind, id)) return { message: 'pendingApproval' };
+  });
 }
 export async function cancelSalesDoc(_: State, f: FormData) {
   const c = await requireCaller();
