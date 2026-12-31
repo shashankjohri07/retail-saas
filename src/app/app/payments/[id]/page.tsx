@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
+import { Assignments } from '@/components/assignments';
 import { Attachments } from '@/components/attachments';
 import { Timeline } from '@/components/timeline';
 import { pageContext } from '@/lib/page';
@@ -25,6 +26,6 @@ export default async function PaymentDetail({ params }: { params: Promise<{ id: 
       branches={branches} currency={business.currency} locale={business.locale}
       canSubmit={can('payment.submit') || can('payment.cancel')}
       customerCatalog={customers.map((c) => ({ id: c.id, name: c.name, phone: c.phone ?? null }))}
-      after={<><Attachments entityType="payment" entityId={id} /><Timeline entityType="payment" entityId={id} /></>} />
+      after={<><Attachments entityType="payment" entityId={id} /><Timeline entityType="payment" entityId={id} /><Assignments entityType="payment" entityId={id} /></>} />
   );
 }

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { ActionForm, Submit } from '@/components/action-form';
+import { Assignments } from '@/components/assignments';
 import { Attachments } from '@/components/attachments';
 import { Indicator, Page } from '@/components/page';
 import { Timeline } from '@/components/timeline';
@@ -59,6 +60,7 @@ export default async function ReturnDetail({ params }: { params: Promise<{ id: s
       )}
       <Attachments entityType="return" entityId={id} />
       <Timeline entityType="return" entityId={id} />
+      <Assignments entityType="return" entityId={id} />
     </Page>
   );
 }

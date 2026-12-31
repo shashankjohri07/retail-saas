@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { deleteSupplier, saveSupplier, setSupplierDisabled } from '@/app/actions';
 import { ActionsMenu } from '@/components/actions-menu';
+import { Assignments } from '@/components/assignments';
 import { Attachments } from '@/components/attachments';
 import { Timeline } from '@/components/timeline';
 import { FormPage } from '@/components/form-page';
@@ -23,7 +24,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ id: s
         ...(can('supplier.write') ? [{ label: t(disabled ? 'actions.enable' : 'actions.disable'), confirm: t(disabled ? 'confirm.enableCustomer' : 'confirm.disableSupplier', { name }), action: setSupplierDisabled, fields: { id, disabled: String(!disabled) } }] : []),
         ...(can('supplier.delete') ? [{ label: t('actions.delete'), danger: true, confirm: t('confirm.deleteSupplier', { name }), action: deleteSupplier, fields: { id } }] : []),
       ]} />}
-      after={<><Attachments entityType="supplier" entityId={id} /><Timeline entityType="supplier" entityId={id} /></>}>
+      after={<><Attachments entityType="supplier" entityId={id} /><Timeline entityType="supplier" entityId={id} /><Assignments entityType="supplier" entityId={id} /></>}>
       <SupplierFields supplier={supplier} />
     </FormPage>
   );
