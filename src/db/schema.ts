@@ -1,5 +1,7 @@
 // Typed view of schema.sql, which is the source of truth for constraints and security.
-import { bigint, boolean, integer, jsonb, numeric, pgTable, smallint, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { bigint, boolean, customType, integer, jsonb, numeric, pgTable, smallint, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+
+const bytea = customType<{ data: Buffer; notNull: true; default: false }>({ dataType: () => 'bytea' });
 
 const at = (name: string) => timestamp(name, { withTimezone: true });
 const stamps = { createdAt: at('created_at').notNull().defaultNow(), updatedAt: at('updated_at').notNull().defaultNow() };
@@ -246,6 +248,19 @@ export const emailQueue = pgTable('email_queue', {
   sendAfter: at('send_after').notNull().defaultNow(),
   createdAt: at('created_at').notNull().defaultNow(),
   sentAt: at('sent_at'),
+});
+export const files = pgTable('files', {
+  id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(),
+  refType: text('ref_type').$type<'invoice' | 'receipt' | 'return' | 'payment' | 'customer' | 'supplier' | 'item'>().notNull(),
+  refId: uuid('ref_id').notNull(),
+  filename: text('filename').notNull(),
+  mimeType: text('mime_type').notNull(),
+  sizeBytes: integer('size_bytes').notNull(),
+  sha256: text('sha256').notNull(),
+  content: bytea('content').notNull(),
+  isPrivate: boolean('is_private').notNull().default(false),
+  uploadedBy: text('uploaded_by').notNull(),
+  uploadedAt: at('uploaded_at').notNull().defaultNow(),
 });
 export const platformAdmins = pgTable('platform_admins', { userId: text('user_id').primaryKey() });
 export const platformAudit = pgTable('platform_audit', {

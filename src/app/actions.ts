@@ -10,6 +10,7 @@ import { sendMail } from '@/lib/mail';
 import { BUSINESS_COOKIE, requireCaller, requireUser } from '@/lib/session';
 import * as buying from '@/modules/buying';
 import * as email from '@/modules/email';
+import * as filesMod from '@/modules/files';
 import * as p from '@/modules/platform';
 import * as printing from '@/modules/print';
 import * as selling from '@/modules/selling';
@@ -414,6 +415,28 @@ export async function retryEmail(_: State, f: FormData) {
 export async function cancelEmail(_: State, f: FormData) {
   const c = await requireCaller();
   return run(async () => { await email.cancelEmail(c, text(f, 'id')); });
+}
+
+export async function uploadFile(_: State, f: FormData) {
+  const c = await requireCaller();
+  const refType = text(f, 'refType') as filesMod.RefType;
+  const refId = text(f, 'refId');
+  const file = f.get('file');
+  const isPrivate = !!f.get('isPrivate');
+  return run(async () => {
+    if (!(file instanceof File)) throw new AppError('invalid', 'no file');
+    if (file.size === 0) throw new AppError('invalid', 'empty file');
+    if (file.size > filesMod.MAX_FILE_BYTES) throw new AppError('uploadSize');
+    const buf = Buffer.from(await file.arrayBuffer());
+    await filesMod.uploadFile(c, {
+      refType, refId, filename: file.name || 'file',
+      mimeType: file.type || 'application/octet-stream', content: buf, isPrivate,
+    });
+  });
+}
+export async function deleteFile(_: State, f: FormData) {
+  const c = await requireCaller();
+  return run(async () => { await filesMod.deleteFile(c, text(f, 'id')); });
 }
 
 export async function switchBusiness(f: FormData) {

@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { cancelReceipt, deleteReceiptDraft } from '@/app/actions';
 import { ActionsMenu } from '@/components/actions-menu';
 import { Activity } from '@/components/activity';
+import { Attachments } from '@/components/attachments';
 import { pageContext } from '@/lib/page';
 import { getReceipt, receivingBranches, supplierCatalog } from '@/modules/buying';
 import { purchaseCatalog } from '@/modules/stock';
@@ -27,6 +28,6 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
         ...(receipt.status === 'submitted' && can('receipt.cancel') ? [{ label: t('receipts.cancel'), danger: true, confirm: t('confirm.cancelReceipt', { number }), action: cancelReceipt, fields: { id } }] : []),
         ...(receipt.status === 'draft' && can('receipt.delete') ? [{ label: t('actions.delete'), danger: true, confirm: t('confirm.deleteDraft'), action: deleteReceiptDraft, fields: { id } }] : []),
       ]} />}
-      after={<Activity entityType="receipt" entityId={id} />} />
+      after={<><Attachments entityType="receipt" entityId={id} /><Activity entityType="receipt" entityId={id} /></>} />
   );
 }

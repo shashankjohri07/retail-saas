@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { cancelInvoice, deleteDraft } from '@/app/actions';
 import { ActionsMenu } from '@/components/actions-menu';
 import { Activity } from '@/components/activity';
+import { Attachments } from '@/components/attachments';
 import { pageContext } from '@/lib/page';
 import { billingBranches, customerCatalog, getInvoice } from '@/modules/selling';
 import { posCatalog } from '@/modules/stock';
@@ -27,6 +28,6 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
         ...(invoice.status === 'submitted' && can('invoice.cancel') ? [{ label: t('billing.cancel'), danger: true, confirm: t('confirm.cancelBill', { number }), action: cancelInvoice, fields: { id } }] : []),
         ...(invoice.status === 'draft' && can('invoice.delete') ? [{ label: t('actions.delete'), danger: true, confirm: t('confirm.deleteDraft'), action: deleteDraft, fields: { id } }] : []),
       ]} />}
-      after={<Activity entityType="invoice" entityId={id} />} />
+      after={<><Attachments entityType="invoice" entityId={id} /><Activity entityType="invoice" entityId={id} /></>} />
   );
 }

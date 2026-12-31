@@ -405,7 +405,8 @@
     "deleteDraft": "Delete this draft? This cannot be undone.",
     "disableItem": "Disable {name}? It can no longer be added to bills.",
     "deleteItem": "Delete {name}? This cannot be undone.",
-    "deleteMaster": "Delete {name}? This cannot be undone."
+    "deleteMaster": "Delete {name}? This cannot be undone.",
+    "deleteFile": "Delete this file? This cannot be undone."
   },
   "audit": {
     "business_create": "created the business",
@@ -466,7 +467,9 @@
     "unit_enable": "enabled a unit",
     "unit_delete": "deleted a unit",
     "modules_update": "changed the modules",
-    "stock_opening": "posted opening stock"
+    "stock_opening": "posted opening stock",
+    "file_upload": "uploaded a file",
+    "file_delete": "deleted a file"
   },
   "permissionHelp": {
     "read": "See the list and open individual records.",
@@ -493,7 +496,12 @@
     "audit": "Audit log",
     "brand": "Brand",
     "category": "Category",
-    "unit": "Unit"
+    "unit": "Unit",
+    "file": "File",
+    "print_format": "Print format",
+    "account": "Account",
+    "payment": "Payment",
+    "gst": "GST"
   },
   "permissionActions": {
     "read": "Read",
@@ -614,6 +622,27 @@
       "complained": "Marked as spam",
       "opened": "Opened",
       "clicked": "Clicked"
+    }
+  },
+  "files": {
+    "heading": "Attachments",
+    "pageHelp": "Every file attached to any record is listed here. Click a filename to download.",
+    "empty": "No files yet.",
+    "add": "Add file",
+    "dropHint": "Drop files here, up to 2 MB each.",
+    "private": "Private",
+    "filename": "Filename",
+    "doctype": "Attached to",
+    "size": "Size",
+    "when": "When",
+    "types": {
+      "invoice": "Invoice",
+      "receipt": "Purchase receipt",
+      "payment": "Payment",
+      "return": "Return",
+      "customer": "Customer",
+      "supplier": "Supplier",
+      "item": "Item"
     }
   },
   "reports": {

@@ -634,3 +634,30 @@ END $$;
 GRANT SELECT, INSERT, UPDATE, DELETE ON sales_returns, sales_return_lines TO app_user;
 GRANT SELECT, INSERT, UPDATE ON return_counters TO app_user;
 
+-- File DocType: attachments on any doctype (invoice, receipt, return, payment, customer, supplier, item).
+-- Content is bytea (<= 2 MB); larger files should go to object storage (not yet implemented).
+-- Dedup by SHA256 across the same (business, doctype): re-uploading an identical file keeps one row.
+CREATE TABLE IF NOT EXISTS files (
+  id uuid PRIMARY KEY, business_id uuid NOT NULL REFERENCES businesses,
+  ref_type text NOT NULL CHECK (ref_type IN ('invoice','receipt','return','payment','customer','supplier','item')),
+  ref_id uuid NOT NULL,
+  filename text NOT NULL,
+  mime_type text NOT NULL,
+  size_bytes integer NOT NULL CHECK (size_bytes > 0 AND size_bytes <= 2097152),
+  sha256 text NOT NULL,
+  content bytea NOT NULL,
+  is_private boolean NOT NULL DEFAULT false,
+  uploaded_by text NOT NULL REFERENCES auth_user,
+  uploaded_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (business_id, ref_type, ref_id, filename));
+CREATE INDEX IF NOT EXISTS files_on_ref ON files (business_id, ref_type, ref_id);
+CREATE INDEX IF NOT EXISTS files_by_hash ON files (business_id, sha256);
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'files' AND policyname = 'tenant') THEN
+    ALTER TABLE files ENABLE ROW LEVEL SECURITY;
+    ALTER TABLE files FORCE ROW LEVEL SECURITY;
+    EXECUTE 'CREATE POLICY tenant ON files TO app_user USING (business_id = current_business()) WITH CHECK (business_id = current_business())';
+  END IF;
+END $$;
+GRANT SELECT, INSERT, UPDATE, DELETE ON files TO app_user;
+

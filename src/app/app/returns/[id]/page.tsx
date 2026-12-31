@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { ActionForm, Submit } from '@/components/action-form';
+import { Attachments } from '@/components/attachments';
 import { Indicator, Page } from '@/components/page';
 import { moneyFormat } from '@/lib/money';
 import { pageContext } from '@/lib/page';
@@ -55,6 +56,7 @@ export default async function ReturnDetail({ params }: { params: Promise<{ id: s
           <Submit className="btn-danger">{t('returns.cancel')}</Submit>
         </ActionForm>
       )}
+      <Attachments entityType="return" entityId={id} />
     </Page>
   );
 }

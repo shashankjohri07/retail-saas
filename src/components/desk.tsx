@@ -51,6 +51,7 @@ export async function Desk({ needsBusiness, children }: { needsBusiness?: boolea
         ...link('permissions', t('nav.permissions'), can('role.read')), ...link('branches', t('nav.branches'), can('branch.read')),
         ...link('emailQueue' as never, t('nav.emailQueue'), can('email.read'), '/app/email-queue'),
         ...link('printFormats' as never, t('printFormats.title'), can('print_format.read'), '/app/print-formats'),
+        ...link('files' as never, t('files.heading'), can('file.read'), '/app/files'),
         ...link('settings', t('nav.settings'), can('settings.read')), ...link('audit', t('nav.audit'), can('audit.read')),
       ] },
     );
