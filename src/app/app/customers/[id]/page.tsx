@@ -2,8 +2,7 @@ import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { deleteCustomer, saveCustomer, setCustomerDisabled } from '@/app/actions';
 import { ActionsMenu } from '@/components/actions-menu';
-import { Assignments } from '@/components/assignments';
-import { Attachments } from '@/components/attachments';
+import { RecordSidebar } from '@/components/record-sidebar';
 import { Timeline } from '@/components/timeline';
 import { FormPage } from '@/components/form-page';
 import { pageContext } from '@/lib/page';
@@ -23,7 +22,8 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
         ...(can('customer.write') ? [{ label: t(disabled ? 'actions.enable' : 'actions.disable'), confirm: t(disabled ? 'confirm.enableCustomer' : 'confirm.disableCustomer', { name }), action: setCustomerDisabled, fields: { id, disabled: String(!disabled) } }] : []),
         ...(can('customer.delete') ? [{ label: t('actions.delete'), danger: true, confirm: t('confirm.deleteCustomer', { name }), action: deleteCustomer, fields: { id } }] : []),
       ]} />}
-      after={<><Attachments entityType="customer" entityId={id} /><Timeline entityType="customer" entityId={id} /><Assignments entityType="customer" entityId={id} /></>}>
+      sidebar={<RecordSidebar entityType="customer" entityId={id} createdAt={customer.createdAt} />}
+      after={<Timeline entityType="customer" entityId={id} />}>
       <CustomerFields customer={customer} />
     </FormPage>
   );

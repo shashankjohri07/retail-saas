@@ -400,7 +400,9 @@
     "unassign": "Unassign",
     "assignedBy": "Assigned by",
     "noAssignees": "No one is assigned yet.",
-    "assignPlaceholder": "Note (optional) — please review, approve, etc."
+    "assignPlaceholder": "Note (optional) — please review, approve, etc.",
+    "createdBy": "Created by",
+    "lastEditedBy": "Last edited by"
   },
   "notifications": {
     "title": "Notifications",

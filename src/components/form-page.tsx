@@ -7,9 +7,9 @@ import type { Crumb } from './crumbs';
 import { Indicator, Page, type Tone } from './page';
 
 /** A record form: Save at the top right (or Cmd/Ctrl+S) and a "Not Saved" mark while there are changes. */
-export function FormPage({ crumbs, title, status, action, saveLabel, menu, readOnly, isNew, children, after }: {
+export function FormPage({ crumbs, title, status, action, saveLabel, menu, readOnly, isNew, children, after, sidebar }: {
   crumbs: Crumb[]; title: string; status?: { tone: Tone; label: string }; action: Action; saveLabel?: string;
-  menu?: ReactNode; readOnly?: boolean; isNew?: boolean; children: ReactNode; after?: ReactNode;
+  menu?: ReactNode; readOnly?: boolean; isNew?: boolean; children: ReactNode; after?: ReactNode; sidebar?: ReactNode;
 }) {
   const t = useTranslations();
   const id = useId();
@@ -31,6 +31,7 @@ export function FormPage({ crumbs, title, status, action, saveLabel, menu, readO
   const shown = isNew || dirty ? { tone: 'orange' as const, label: t('ui.notSaved') } : status;
   return (
     <Page crumbs={crumbs} title={title} indicator={shown && <Indicator tone={shown.tone}>{shown.label}</Indicator>}
+      sidebar={sidebar}
       actions={<>{menu}{!readOnly && <button form={id} className="btn" disabled={pending}>{saveLabel ?? t('actions.save')}</button>}</>}>
       {error && <p role="alert" className="rounded-lg bg-red-50 px-4 py-2.5 text-red-700">{error}</p>}
       {state.link && <p role="status" className="rounded-lg bg-green-50 px-4 py-2.5 text-green-800">{t('team.link')} <code className="break-all">{state.link}</code></p>}

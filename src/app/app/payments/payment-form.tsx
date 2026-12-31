@@ -26,11 +26,11 @@ export type Payment = {
   allocations: { targetType: 'invoice'; targetId: string; amount: number }[];
 };
 
-export function PaymentForm({ payment, isNew, branches, currency, locale, canSubmit, customerCatalog, after }: {
+export function PaymentForm({ payment, isNew, branches, currency, locale, canSubmit, customerCatalog, after, sidebar }: {
   payment: Payment; isNew?: boolean; branches: { id: string; name: string }[]; currency: string; locale: string;
   canSubmit: boolean;
   customerCatalog?: Party[];
-  after?: ReactNode;
+  after?: ReactNode; sidebar?: ReactNode;
 }) {
   const t = useTranslations();
   const router = useRouter();
@@ -108,6 +108,7 @@ export function PaymentForm({ payment, isNew, branches, currency, locale, canSub
 
   return (
     <Page crumbs={[{ label: t('nav.selling') }, { label: t('nav.payments'), href: '/app/payments' }, { label: title }]} title={title}
+      sidebar={sidebar}
       indicator={<Indicator tone={STATUS_TONE[payment.status]}>{status}</Indicator>}
       actions={
         <>

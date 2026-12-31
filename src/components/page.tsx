@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { Crumbs, type Crumb } from './crumbs';
 
-export function Page({ crumbs, title, indicator, actions, children }: {
-  crumbs: Crumb[]; title: ReactNode; indicator?: ReactNode; actions?: ReactNode; children: ReactNode;
+export function Page({ crumbs, title, indicator, actions, children, sidebar }: {
+  crumbs: Crumb[]; title: ReactNode; indicator?: ReactNode; actions?: ReactNode; children: ReactNode; sidebar?: ReactNode;
 }) {
   return (
     <>
@@ -11,7 +11,14 @@ export function Page({ crumbs, title, indicator, actions, children }: {
         <div className="flex min-w-0 items-center gap-2.5"><h1 className="truncate">{title}</h1>{indicator}</div>
         <div className="flex items-center gap-2">{actions}</div>
       </div>
-      <div className="space-y-4 pb-10">{children}</div>
+      {sidebar ? (
+        <div className="pb-10 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-6">
+          <div className="min-w-0 space-y-4">{children}</div>
+          <aside className="mt-4 space-y-4 lg:sticky lg:top-24 lg:mt-0">{sidebar}</aside>
+        </div>
+      ) : (
+        <div className="space-y-4 pb-10">{children}</div>
+      )}
     </>
   );
 }

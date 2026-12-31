@@ -4,7 +4,7 @@ import { listFiles, type RefType } from '@/modules/files';
 import { AttachmentsClient } from './attachments-client';
 
 /** Attachments on any doctype. Never crashes the parent page — logs and returns null on failure. */
-export async function Attachments({ entityType, entityId }: { entityType: RefType; entityId: string }) {
+export async function Attachments({ entityType, entityId, compact }: { entityType: RefType; entityId: string; compact?: boolean }) {
   try {
     const [t, { caller, can, date }] = await Promise.all([getTranslations(), pageContext()]);
     if (!can('file.read')) return null;
@@ -13,6 +13,7 @@ export async function Attachments({ entityType, entityId }: { entityType: RefTyp
       <AttachmentsClient
         entityType={entityType}
         entityId={entityId}
+        compact={compact}
         canCreate={can('file.create')}
         canDelete={can('file.delete')}
         heading={t('files.heading')}

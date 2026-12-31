@@ -7,7 +7,7 @@ import { AssignControl } from './assignments-client';
 import { Avatar } from './page';
 
 /** "Assigned to" panel on any detail page. Never throws — the parent must not crash. */
-export async function Assignments({ entityType, entityId }: { entityType: string; entityId: string }) {
+export async function Assignments({ entityType, entityId, compact }: { entityType: string; entityId: string; compact?: boolean }) {
   try {
     const [t, { caller, can, date }] = await Promise.all([getTranslations(), pageContext()]);
     if (!can('assignment.read')) return null;
@@ -20,16 +20,21 @@ export async function Assignments({ entityType, entityId }: { entityType: string
     const done = rows.filter((r) => r.status === 'done');
     const excluded = open.map((r) => r.assignee);
 
+    const total = open.length + done.length;
     return (
-      <section className="px-1">
-        <div className="mb-3 flex items-center justify-between">
-          <h2>{t('ui.assignees')}</h2>
+      <section className={compact ? '' : 'px-1'}>
+        <div className={compact ? 'mb-2 flex items-center justify-between' : 'mb-3 flex items-center justify-between'}>
+          {compact ? (
+            <h3 className="text-xs font-medium uppercase tracking-wide text-neutral-500">{t('ui.assignees')}{total > 0 && <span className="ms-1.5 text-neutral-400">{total}</span>}</h3>
+          ) : (
+            <h2>{t('ui.assignees')}</h2>
+          )}
           {can('assignment.write') && teammates.length > 0 && (
             <AssignControl refType={entityType} refId={entityId}
               teammates={teammates as { id: string; name: string }[]} excluded={excluded} />
           )}
         </div>
-        {!open.length && !done.length && <p className="text-neutral-500">{t('ui.noAssignees')}</p>}
+        {!open.length && !done.length && <p className={compact ? 'text-xs text-neutral-500' : 'text-neutral-500'}>{t('ui.noAssignees')}</p>}
         <ul className="space-y-2">
           {open.map((r) => {
             const mine = r.assignee === caller.userId;

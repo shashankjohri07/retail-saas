@@ -17,10 +17,10 @@ const prettyBytes = (n: number) => {
 };
 
 export function AttachmentsClient({
-  entityType, entityId, files, canCreate, canDelete, heading, empty, addLabel, dropHint, privateLabel, deleteLabel, confirmDelete,
+  entityType, entityId, files, canCreate, canDelete, heading, empty, addLabel, dropHint, privateLabel, deleteLabel, confirmDelete, compact,
 }: {
   entityType: string; entityId: string; files: FileItem[];
-  canCreate: boolean; canDelete: boolean;
+  canCreate: boolean; canDelete: boolean; compact?: boolean;
   heading: string; empty: string; addLabel: string; dropHint: string; privateLabel: string; deleteLabel: string; confirmDelete: string;
 }) {
   const t = useTranslations();
@@ -58,9 +58,19 @@ export function AttachmentsClient({
   };
 
   return (
-    <section className="px-1">
-      <h2 className="mb-3 flex items-center gap-2"><Paperclip className="size-4" />{heading}</h2>
-      {canCreate && (
+    <section className={compact ? '' : 'px-1'}>
+      {compact ? (
+        <div className="mb-2 flex items-center justify-between">
+          <h3 className="text-xs font-medium uppercase tracking-wide text-neutral-500">{heading}{files.length > 0 && <span className="ms-1.5 text-neutral-400">{files.length}</span>}</h3>
+          {canCreate && (
+            <button type="button" className="rounded px-1.5 py-0.5 text-sm text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900" disabled={pending} onClick={() => inputRef.current?.click()} aria-label={addLabel}>+</button>
+          )}
+          <input ref={inputRef} type="file" multiple hidden onChange={(e) => upload(e.target.files)} />
+        </div>
+      ) : (
+        <h2 className="mb-3 flex items-center gap-2"><Paperclip className="size-4" />{heading}</h2>
+      )}
+      {!compact && canCreate && (
         <div
           onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
           onDragLeave={() => setDragOver(false)}
@@ -74,15 +84,15 @@ export function AttachmentsClient({
         </div>
       )}
       {files.length === 0 ? (
-        <p className="text-sm text-neutral-500">{empty}</p>
+        <p className={compact ? 'text-xs text-neutral-500' : 'text-sm text-neutral-500'}>{empty}</p>
       ) : (
-        <ul className="divide-y divide-neutral-100 rounded-lg border border-neutral-200">
+        <ul className={compact ? 'divide-y divide-neutral-100 rounded-lg border border-neutral-200' : 'divide-y divide-neutral-100 rounded-lg border border-neutral-200'}>
           {files.map((f) => (
-            <li key={f.id} className="flex items-center gap-3 px-3 py-2 text-sm">
+            <li key={f.id} className={compact ? 'flex items-center gap-2 px-2 py-1.5 text-xs' : 'flex items-center gap-3 px-3 py-2 text-sm'}>
               {f.mimeType.startsWith('image/') ? (
-                <img src={`/api/files/${f.id}`} alt="" className="size-10 rounded border border-neutral-200 object-cover" />
+                <img src={`/api/files/${f.id}`} alt="" className={compact ? 'size-7 rounded border border-neutral-200 object-cover' : 'size-10 rounded border border-neutral-200 object-cover'} />
               ) : (
-                <span className="inline-grid size-10 place-items-center rounded border border-neutral-200 bg-neutral-50 text-xs text-neutral-500">{(f.mimeType.split('/')[1] || 'file').slice(0, 4)}</span>
+                <span className={compact ? 'inline-grid size-7 place-items-center rounded border border-neutral-200 bg-neutral-50 text-[10px] text-neutral-500' : 'inline-grid size-10 place-items-center rounded border border-neutral-200 bg-neutral-50 text-xs text-neutral-500'}>{(f.mimeType.split('/')[1] || 'file').slice(0, 4)}</span>
               )}
               <div className="min-w-0 flex-1">
                 <a className="link truncate" href={`/api/files/${f.id}`} download={f.filename}>{f.filename}</a>

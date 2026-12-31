@@ -2,9 +2,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { ActionForm, Submit } from '@/components/action-form';
-import { Assignments } from '@/components/assignments';
-import { Attachments } from '@/components/attachments';
 import { Indicator, Page } from '@/components/page';
+import { RecordSidebar } from '@/components/record-sidebar';
 import { Timeline } from '@/components/timeline';
 import { moneyFormat } from '@/lib/money';
 import { pageContext } from '@/lib/page';
@@ -21,7 +20,9 @@ export default async function ReturnDetail({ params }: { params: Promise<{ id: s
   const status = t(`billing.status.${row.ret.status}`);
   return (
     <Page crumbs={[{ label: t('nav.selling') }, { label: t('nav.returns'), href: '/app/returns' }, { label: row.ret.number }]} title={row.ret.number}
-      indicator={<Indicator tone={statusTone(row.ret.status)}>{status}</Indicator>}>
+      indicator={<Indicator tone={statusTone(row.ret.status)}>{status}</Indicator>}
+      sidebar={<RecordSidebar entityType="return" entityId={id}
+        createdBy={row.ret.createdBy} createdAt={row.ret.createdAt} />}>
       <div className="panel">
         <div className="section">
           <h2>{t('returns.against')}</h2>
@@ -58,9 +59,7 @@ export default async function ReturnDetail({ params }: { params: Promise<{ id: s
           <Submit className="btn-danger">{t('returns.cancel')}</Submit>
         </ActionForm>
       )}
-      <Attachments entityType="return" entityId={id} />
       <Timeline entityType="return" entityId={id} />
-      <Assignments entityType="return" entityId={id} />
     </Page>
   );
 }
