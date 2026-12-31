@@ -96,8 +96,8 @@ export const supplierUpload: UploadTarget<z.output<typeof supplierInput>> = {
 export const searchSuppliers = (caller: Caller, text: string) =>
   act(caller, 'supplier.read', async ({ tx }) => {
     const q = z.string().trim().max(120).parse(text);
-    if (!q) return [];
+    const base = tx.select({ id: suppliers.id, name: suppliers.name, phone: suppliers.phone }).from(suppliers);
+    if (!q) return base.where(eq(suppliers.disabled, false)).orderBy(suppliers.name).limit(8);
     const like = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
-    return tx.select({ id: suppliers.id, name: suppliers.name, phone: suppliers.phone }).from(suppliers)
-      .where(and(eq(suppliers.disabled, false), or(ilike(suppliers.name, like), ilike(suppliers.phone, like)))).orderBy(suppliers.name).limit(8);
+    return base.where(and(eq(suppliers.disabled, false), or(ilike(suppliers.name, like), ilike(suppliers.phone, like)))).orderBy(suppliers.name).limit(8);
   });

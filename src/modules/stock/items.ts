@@ -99,9 +99,13 @@ export type SellableItem = { id: string; name: string; sku: string; unit: string
 
 /** Suggestions while typing. `exact` is the item whose barcode or SKU is the whole text, as a scanner sends it. */
 export const searchItems = (caller: Caller, text: string) =>
-  act(caller, 'item.read', async ({ tx }) => {
+  act(caller, 'item.read', async ({ tx }): Promise<{ items: SellableItem[]; exact?: string }> => {
     const q = z.string().trim().max(150).parse(text);
-    if (!q) return { items: [], exact: undefined };
+    if (!q) {
+      const rows = await tx.select(sellable).from(items)
+        .where(and(eq(items.disabled, false), eq(items.isSalesItem, true))).orderBy(asc(items.name)).limit(8);
+      return { items: rows, exact: undefined };
+    }
     const like = q.replace(/[\\%_]/g, '\\$&');
     const isCode = or(eq(items.barcode, q), sql`lower(${items.sku}) = lower(${q})`)!;
     const rows = await tx.select({ ...sellable, isCode: sql<boolean>`coalesce(${isCode}, false)` }).from(items)
@@ -132,9 +136,13 @@ export const currentItems = (caller: Caller, ids: string[]) =>
 
 /** Same as searchItems but for purchasing: filters to is_purchase_item, and the price we return is the buying rate. */
 export const searchPurchaseItems = (caller: Caller, text: string) =>
-  act(caller, 'item.read', async ({ tx }) => {
+  act(caller, 'item.read', async ({ tx }): Promise<{ items: SellableItem[]; exact?: string }> => {
     const q = z.string().trim().max(150).parse(text);
-    if (!q) return { items: [], exact: undefined };
+    if (!q) {
+      const rows = await tx.select({ id: items.id, name: items.name, sku: items.sku, unit: items.unit, price: items.purchaseRate, taxRate: items.taxRate })
+        .from(items).where(and(eq(items.disabled, false), eq(items.isPurchaseItem, true))).orderBy(asc(items.name)).limit(8);
+      return { items: rows, exact: undefined };
+    }
     const like = q.replace(/[\\%_]/g, '\\$&');
     const isCode = or(eq(items.barcode, q), sql`lower(${items.sku}) = lower(${q})`)!;
     const rows = await tx.select({

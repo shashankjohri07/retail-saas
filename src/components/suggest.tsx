@@ -25,29 +25,30 @@ export function Suggest<T extends { id: string }>({ label, icon, search, onPick,
   const t = useTranslations();
   const id = useId();
   const [text, setText] = useState('');
+  const [focused, setFocused] = useState(false);
   const [found, setFound] = useState<{ text: string; items: T[] }>();
   const [at, setAt] = useState(0);
   const typed = useRef('');
-  const box = useDismiss(() => setFound(undefined));
+  const box = useDismiss(() => { setFound(undefined); setFocused(false); });
 
-  const change = (value: string) => { typed.current = value.trim(); setText(value); setAt(0); if (!value.trim()) setFound(undefined); };
-  const pick = (item: T) => { change(''); onPick(item); };
+  const change = (value: string) => { typed.current = value.trim(); setText(value); setAt(0); };
+  const pick = (item: T) => { setFocused(false); change(''); setFound(undefined); onPick(item); };
 
   useEffect(() => {
+    if (!focused) return;
     const wanted = text.trim();
-    if (!wanted) return;
     const run = async () => {
       const result = await search(wanted);
       if (typed.current !== wanted) return; // Something newer was typed or scanned.
       if (result.error) toast(t(`errors.${result.error}`), true);
       else setFound({ text: wanted, items: result.items });
     };
-    if (instant) { void run(); return; }
+    if (instant || !wanted) { void run(); return; }
     const timer = setTimeout(run, 180);
     return () => clearTimeout(timer);
     // `search` is a new function on every render; only the text matters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [text, instant]);
+  }, [text, instant, focused]);
 
   async function doCreate() {
     const nm = text.trim();
@@ -75,16 +76,18 @@ export function Suggest<T extends { id: string }>({ label, icon, search, onPick,
     if (!typed.current) { change(wanted); setFound({ text: wanted, items: result.items }); }
   }
 
-  const open = !!found && !!text.trim();
+  const open = !!found;
   return (
     <div className="relative" ref={box}>
       {icon && <span className="absolute start-2.5 top-1/2 -translate-y-1/2 text-neutral-500">{icon}</span>}
       <input className={`input !mt-0 !h-8 ${icon ? '!ps-8' : ''}`} role="combobox" aria-expanded={open} aria-controls={id} aria-label={label} placeholder={label}
         aria-activedescendant={open && found.items[at] ? `${id}-${at}` : undefined} autoComplete="off" autoFocus={autoFocus} value={text} onChange={(e) => change(e.target.value)}
+        onFocus={() => setFocused(true)}
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown') { e.preventDefault(); setAt(Math.min(at + 1, (found?.items.length ?? 1) - 1)); }
           if (e.key === 'ArrowUp') { e.preventDefault(); setAt(Math.max(at - 1, 0)); }
           if (e.key === 'Enter') { e.preventDefault(); void enter(); }
+          if (e.key === 'Escape') { e.preventDefault(); setFound(undefined); setFocused(false); }
         }} />
       {open && (
         <div className="menu !end-auto start-0 w-full">

@@ -86,10 +86,10 @@ export const billingBranches = (caller: Caller) =>
 export const searchCustomers = (caller: Caller, text: string) =>
   act(caller, 'customer.read', async ({ tx }) => {
     const q = z.string().trim().max(120).parse(text);
-    if (!q) return [];
+    const base = tx.select({ id: customers.id, name: customers.name, phone: customers.phone }).from(customers);
+    if (!q) return base.where(eq(customers.disabled, false)).orderBy(customers.name).limit(8);
     const like = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
-    return tx.select({ id: customers.id, name: customers.name, phone: customers.phone }).from(customers)
-      .where(and(eq(customers.disabled, false), or(ilike(customers.name, like), ilike(customers.phone, like)))).orderBy(customers.name).limit(8);
+    return base.where(and(eq(customers.disabled, false), or(ilike(customers.name, like), ilike(customers.phone, like)))).orderBy(customers.name).limit(8);
   });
 
 async function lockDraft(actor: Actor, id: string) {
