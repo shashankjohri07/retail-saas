@@ -22,7 +22,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
         ...(can('customer.write') ? [{ label: t(disabled ? 'actions.enable' : 'actions.disable'), confirm: t(disabled ? 'confirm.enableCustomer' : 'confirm.disableCustomer', { name }), action: setCustomerDisabled, fields: { id, disabled: String(!disabled) } }] : []),
         ...(can('customer.delete') ? [{ label: t('actions.delete'), danger: true, confirm: t('confirm.deleteCustomer', { name }), action: deleteCustomer, fields: { id } }] : []),
       ]} />}
-      sidebar={<RecordSidebar entityType="customer" entityId={id} createdAt={customer.createdAt} />}
+      sidebar={<RecordSidebar entityType="customer" entityId={id} />}
       after={<Timeline entityType="customer" entityId={id} />}>
       <CustomerFields customer={customer} />
     </FormPage>

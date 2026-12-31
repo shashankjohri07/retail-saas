@@ -21,8 +21,7 @@ export default async function ReturnDetail({ params }: { params: Promise<{ id: s
   return (
     <Page crumbs={[{ label: t('nav.selling') }, { label: t('nav.returns'), href: '/app/returns' }, { label: row.ret.number }]} title={row.ret.number}
       indicator={<Indicator tone={statusTone(row.ret.status)}>{status}</Indicator>}
-      sidebar={<RecordSidebar entityType="return" entityId={id}
-        createdBy={row.ret.createdBy} createdAt={row.ret.createdAt} />}>
+      sidebar={<RecordSidebar entityType="return" entityId={id} />}>
       <div className="panel">
         <div className="section">
           <h2>{t('returns.against')}</h2>

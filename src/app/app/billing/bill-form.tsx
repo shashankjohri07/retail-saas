@@ -196,7 +196,7 @@ export function BillForm({ bill, isNew, branches, currency, locale, date, canSav
             <table className="w-full min-w-[680px]">
               <thead>
                 <tr className="border-b border-neutral-200 bg-neutral-50 text-xs text-neutral-500 [&>th]:px-3 [&>th]:py-2 [&>th]:font-normal">
-                  <th className="w-10 text-start">#</th><th className="text-start">{t('billing.item')}</th><th className="text-end">{t('billing.qty')}</th><th className="text-end">{t('billing.rate')}</th>
+                  <th className="w-10 text-start">#</th><th className="text-start">{t('billing.item')}</th><th className="text-end">{t('billing.qty')}</th><th className="text-end">{t('billing.rateLabel')}</th>
                   <th className="text-end">{t('billing.discount')}</th><th className="text-end">{t('billing.tax')}</th><th className="text-end">{t('billing.amount')}</th>{!readOnly && <th aria-label={t('actions.remove')} />}
                 </tr>
               </thead>

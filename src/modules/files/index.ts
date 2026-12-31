@@ -1,7 +1,7 @@
 import 'server-only';
 import { createHash } from 'node:crypto';
-import { and, desc, eq } from 'drizzle-orm';
-import { files } from '@/db/schema';
+import { and, desc, eq, sql } from 'drizzle-orm';
+import { files, user } from '@/db/schema';
 import { AppError } from '@/lib/errors';
 import { newId } from '@/lib/id';
 import { act, type Caller } from '@/modules/platform';
@@ -14,14 +14,17 @@ export type FileRow = {
   sizeBytes: number; sha256: string; isPrivate: boolean; uploadedBy: string; uploadedAt: Date;
 };
 
+const uploaderName = sql<string>`coalesce(${user.name}, ${files.uploadedBy})`;
+
 /** List every file attached to one record, newest first. */
 export const listFiles = (caller: Caller, refType: RefType, refId: string) =>
   act(caller, 'file.read', ({ tx }) =>
     tx.select({
       id: files.id, refType: files.refType, refId: files.refId, filename: files.filename,
       mimeType: files.mimeType, sizeBytes: files.sizeBytes, sha256: files.sha256,
-      isPrivate: files.isPrivate, uploadedBy: files.uploadedBy, uploadedAt: files.uploadedAt,
-    }).from(files).where(and(eq(files.refType, refType), eq(files.refId, refId))).orderBy(desc(files.uploadedAt)),
+      isPrivate: files.isPrivate, uploadedBy: uploaderName, uploadedAt: files.uploadedAt,
+    }).from(files).leftJoin(user, eq(user.id, files.uploadedBy))
+      .where(and(eq(files.refType, refType), eq(files.refId, refId))).orderBy(desc(files.uploadedAt)),
   );
 
 /** Every file in this business, newest first. Caller can filter in the UI. */
@@ -30,8 +33,8 @@ export const listAllFiles = (caller: Caller, limit = 500) =>
     tx.select({
       id: files.id, refType: files.refType, refId: files.refId, filename: files.filename,
       mimeType: files.mimeType, sizeBytes: files.sizeBytes, sha256: files.sha256,
-      isPrivate: files.isPrivate, uploadedBy: files.uploadedBy, uploadedAt: files.uploadedAt,
-    }).from(files).orderBy(desc(files.uploadedAt)).limit(limit),
+      isPrivate: files.isPrivate, uploadedBy: uploaderName, uploadedAt: files.uploadedAt,
+    }).from(files).leftJoin(user, eq(user.id, files.uploadedBy)).orderBy(desc(files.uploadedAt)).limit(limit),
   );
 
 /** Store one attachment. Re-uploading the same filename for the same record replaces the content. */

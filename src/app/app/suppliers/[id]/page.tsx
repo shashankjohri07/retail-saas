@@ -23,7 +23,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ id: s
         ...(can('supplier.write') ? [{ label: t(disabled ? 'actions.enable' : 'actions.disable'), confirm: t(disabled ? 'confirm.enableCustomer' : 'confirm.disableSupplier', { name }), action: setSupplierDisabled, fields: { id, disabled: String(!disabled) } }] : []),
         ...(can('supplier.delete') ? [{ label: t('actions.delete'), danger: true, confirm: t('confirm.deleteSupplier', { name }), action: deleteSupplier, fields: { id } }] : []),
       ]} />}
-      sidebar={<RecordSidebar entityType="supplier" entityId={id} createdAt={supplier.createdAt} />}
+      sidebar={<RecordSidebar entityType="supplier" entityId={id} />}
       after={<Timeline entityType="supplier" entityId={id} />}>
       <SupplierFields supplier={supplier} />
     </FormPage>

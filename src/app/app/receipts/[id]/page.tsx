@@ -28,9 +28,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
         ...(receipt.status === 'submitted' && can('receipt.cancel') ? [{ label: t('receipts.cancel'), danger: true, confirm: t('confirm.cancelReceipt', { number }), action: cancelReceipt, fields: { id } }] : []),
         ...(receipt.status === 'draft' && can('receipt.delete') ? [{ label: t('actions.delete'), danger: true, confirm: t('confirm.deleteDraft'), action: deleteReceiptDraft, fields: { id } }] : []),
       ]} />}
-      sidebar={<RecordSidebar entityType="receipt" entityId={id}
-        createdBy={receipt.createdBy} createdAt={receipt.createdAt}
-        updatedAt={receipt.submittedAt ?? null} />}
+      sidebar={<RecordSidebar entityType="receipt" entityId={id} />}
       after={<Timeline entityType="receipt" entityId={id} />} />
   );
 }

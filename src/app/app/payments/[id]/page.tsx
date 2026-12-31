@@ -25,9 +25,7 @@ export default async function PaymentDetail({ params }: { params: Promise<{ id: 
       branches={branches} currency={business.currency} locale={business.locale}
       canSubmit={can('payment.submit') || can('payment.cancel')}
       customerCatalog={customers.map((c) => ({ id: c.id, name: c.name, phone: c.phone ?? null }))}
-      sidebar={<RecordSidebar entityType="payment" entityId={id}
-        createdBy={row.payment.createdBy} createdAt={row.payment.createdAt}
-        updatedAt={row.payment.submittedAt ?? null} />}
+      sidebar={<RecordSidebar entityType="payment" entityId={id} />}
       after={<Timeline entityType="payment" entityId={id} />} />
   );
 }

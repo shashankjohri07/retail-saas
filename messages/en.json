@@ -441,6 +441,14 @@
     "deleteFile": "Delete this file? This cannot be undone."
   },
   "audit": {
+    "assignment_add": "assigned this",
+    "assignment_complete": "completed an assignment",
+    "assignment_remove": "unassigned this",
+    "comment_add": "commented",
+    "comment_delete": "deleted a comment",
+    "file_upload": "attached a file",
+    "file_delete": "removed a file",
+    "email_sendDoc": "sent an email",
     "business_create": "created the business",
     "business_update": "changed the business settings",
     "business_taxCheck": "checked the GST number",
@@ -612,6 +620,7 @@
     "save": "Save",
     "currency": "Currency",
     "rate": "Rate ({from} → {to})",
+    "rateLabel": "Rate",
     "newest": "Showing the newest 500 bills.",
     "noBranch": "You need an active branch before you can bill.",
     "status": {

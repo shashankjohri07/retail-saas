@@ -29,9 +29,7 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
         ...(invoice.status === 'submitted' && can('invoice.cancel') ? [{ label: t('billing.cancel'), danger: true, confirm: t('confirm.cancelBill', { number }), action: cancelInvoice, fields: { id } }] : []),
         ...(invoice.status === 'draft' && can('invoice.delete') ? [{ label: t('actions.delete'), danger: true, confirm: t('confirm.deleteDraft'), action: deleteDraft, fields: { id } }] : []),
       ]} />}
-      sidebar={<RecordSidebar entityType="invoice" entityId={id}
-        createdBy={invoice.createdBy} createdAt={invoice.createdAt}
-        updatedBy={invoice.approvedBy ?? null} updatedAt={invoice.approvedAt ?? invoice.submittedAt ?? null} />}
+      sidebar={<RecordSidebar entityType="invoice" entityId={id} />}
       after={<>
         <DocEmail entityType="invoice" entityId={id}
           defaultTo={customer?.email ?? null}
