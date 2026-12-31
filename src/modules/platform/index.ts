@@ -1,4 +1,5 @@
 export * from './audit';
+export * from './comments';
 export * from './branches';
 export * from './business';
 export { act, assertCan, getAccess, type Actor, type Caller } from './context';

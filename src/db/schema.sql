@@ -360,6 +360,22 @@ CREATE INDEX IF NOT EXISTS customers_by_name ON customers (business_id, name);
 CREATE INDEX IF NOT EXISTS suppliers_by_name ON suppliers (business_id, name);
 CREATE INDEX IF NOT EXISTS memberships_by_user ON memberships (user_id, status);
 CREATE INDEX IF NOT EXISTS audit_logs_by_entity ON audit_logs (business_id, entity_type, entity_id, created_at DESC);
+-- Timeline comments: free-form notes on any record (invoice, receipt, customer, ...).
+CREATE TABLE IF NOT EXISTS comments (
+  id uuid PRIMARY KEY, business_id uuid NOT NULL REFERENCES businesses,
+  ref_type text NOT NULL, ref_id uuid NOT NULL,
+  author text NOT NULL REFERENCES auth_user,
+  body text NOT NULL CHECK (char_length(body) BETWEEN 1 AND 4000),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS comments_by_ref ON comments (business_id, ref_type, ref_id, created_at DESC);
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'comments' AND policyname = 'tenant') THEN
+    ALTER TABLE comments ENABLE ROW LEVEL SECURITY;
+    CREATE POLICY tenant ON comments USING (business_id = current_setting('app.business_id')::uuid);
+  END IF;
+END $$;
+GRANT SELECT, INSERT, DELETE ON comments TO app_user;
 
 -- Payment Entry (Selling module). Records a payment received from a customer,
 -- allocated across one or more invoices. Draft -> submitted (immutable) -> cancelled.

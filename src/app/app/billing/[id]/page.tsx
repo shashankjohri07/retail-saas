@@ -2,9 +2,9 @@ import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { cancelInvoice, deleteDraft } from '@/app/actions';
 import { ActionsMenu } from '@/components/actions-menu';
-import { Activity } from '@/components/activity';
 import { Attachments } from '@/components/attachments';
 import { DocEmail } from '@/components/doc-email';
+import { Timeline } from '@/components/timeline';
 import { pageContext } from '@/lib/page';
 import { billingBranches, customerCatalog, getInvoice } from '@/modules/selling';
 import { posCatalog } from '@/modules/stock';
@@ -36,7 +36,7 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
           defaultBody={`Hello${customer ? ` ${customer.name}` : ''},\n\nPlease find your invoice ${number} attached. Total: ${invoice.currency} ${(invoice.total / 100).toFixed(2)}.\n\nThank you.\n${business.name}`}
           link={invoice.status === 'submitted' ? `/print/invoice/${id}` : undefined} />
         <Attachments entityType="invoice" entityId={id} />
-        <Activity entityType="invoice" entityId={id} />
+        <Timeline entityType="invoice" entityId={id} />
       </>} />
   );
 }

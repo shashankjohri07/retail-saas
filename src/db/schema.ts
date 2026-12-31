@@ -68,6 +68,12 @@ export const auditLogs = pgTable('audit_logs', {
   action: text('action').notNull(), entityType: text('entity_type').notNull(), entityId: text('entity_id').notNull(),
   before: jsonb('before'), after: jsonb('after'), createdAt: at('created_at').notNull().defaultNow(),
 });
+export const comments = pgTable('comments', {
+  id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(),
+  refType: text('ref_type').notNull(), refId: uuid('ref_id').notNull(),
+  author: text('author').notNull(), body: text('body').notNull(),
+  createdAt: at('created_at').notNull().defaultNow(),
+});
 export const customers = pgTable('customers', {
   id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(), name: text('name').notNull(),
   type: text('type').$type<'individual' | 'company'>().notNull(), phone: text('phone'), email: text('email'),
