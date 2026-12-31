@@ -7,8 +7,9 @@ import { useTranslations } from 'next-intl';
 import { useState, type ReactNode } from 'react';
 import { Select } from './select';
 
-/** `text` is used to search, filter and sort; `node` is what is shown when it differs. */
-export type Cell = { text: string; node?: ReactNode; sort?: string };
+/** `text` is used to search, filter and sort; `node` is what is shown when it differs.
+ *  `align` right-aligns numeric columns with tabular-nums; defaults to start. */
+export type Cell = { text: string; node?: ReactNode; sort?: string; align?: 'start' | 'end' };
 export type Row = { key: string; href?: string; cells: Cell[]; action?: ReactNode };
 
 const PAGE = 20;
@@ -45,13 +46,16 @@ export function ListView({ columns, rows, filterBy }: { columns: string[]; rows:
         <table className="w-full">
           <thead>
             <tr className="border-b border-neutral-200">
-              {columns.map((c, i) => (
-                <th key={c} className="px-3 py-2 text-start text-xs font-normal text-neutral-500" aria-sort={sort?.column === i ? (sort.down ? 'descending' : 'ascending') : undefined}>
-                  <button className="inline-flex items-center gap-1 hover:text-neutral-900" onClick={() => setSort({ column: i, down: sort?.column === i && !sort.down })}>
-                    {c}{sort?.column === i && (sort.down ? <ArrowDown size={12} /> : <ArrowUp size={12} />)}
-                  </button>
-                </th>
-              ))}
+              {columns.map((c, i) => {
+                const align = rows[0]?.cells[i]?.align ?? 'start';
+                return (
+                  <th key={c} className={`px-3 py-2 text-xs font-normal text-neutral-500 ${align === 'end' ? 'text-end' : 'text-start'}`} aria-sort={sort?.column === i ? (sort.down ? 'descending' : 'ascending') : undefined}>
+                    <button className="inline-flex items-center gap-1 hover:text-neutral-900" onClick={() => setSort({ column: i, down: sort?.column === i && !sort.down })}>
+                      {c}{sort?.column === i && (sort.down ? <ArrowDown size={12} /> : <ArrowUp size={12} />)}
+                    </button>
+                  </th>
+                );
+              })}
               {hasActions && <th aria-label={t('more')} />}
             </tr>
           </thead>
@@ -59,7 +63,7 @@ export function ListView({ columns, rows, filterBy }: { columns: string[]; rows:
             {shown.map((r) => (
               <tr key={r.key} className={`border-b border-neutral-100 hover:bg-neutral-50 ${r.href ? 'cursor-pointer' : ''}`} onClick={() => r.href && router.push(r.href)}>
                 {r.cells.map((c, i) => (
-                  <td key={i} className={`h-10 px-3 ${i ? '' : 'font-medium text-neutral-900'}`}>
+                  <td key={i} className={`h-10 px-3 ${i ? '' : 'font-medium text-neutral-900'} ${c.align === 'end' ? 'text-end tabular-nums' : ''}`}>
                     {i === 0 && r.href ? <Link href={r.href} onClick={(e) => e.stopPropagation()}>{c.node ?? c.text}</Link> : c.node ?? c.text}
                   </td>
                 ))}

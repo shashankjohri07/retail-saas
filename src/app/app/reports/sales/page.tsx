@@ -36,14 +36,14 @@ export default async function SalesReport({ searchParams }: { searchParams: Prom
       <section>
         <h2 className="mb-2 !text-base">{t('reports.byDay')}</h2>
         <ListView columns={[t('billing.date'), t('reports.billsN', { n: 0 }).replace(/\d+\s?/, '').trim() || t('billing.number'), t('billing.total')]}
-          rows={byDay.map((r) => ({ key: r.day, cells: [{ text: r.day }, { text: String(r.count), sort: String(r.count) }, { text: money(Number(r.total)), sort: String(r.total) }] }))} />
+          rows={byDay.map((r) => ({ key: r.day, cells: [{ text: r.day }, { text: String(r.count), sort: String(r.count), align: 'end' as const }, { text: money(Number(r.total)), sort: String(r.total), align: 'end' as const }] }))} />
       </section>
       <section>
         <h2 className="mb-2 !text-base">{t('reports.topItems')}</h2>
         <ListView columns={[t('billing.item'), 'SKU', t('billing.qty'), t('reports.revenue')]}
           rows={top.map((r) => ({
             key: r.itemId, href: `/app/items/${r.itemId}`,
-            cells: [{ text: r.name }, { text: r.sku }, { text: `${Number(r.qty)} ${r.unit}`, sort: String(r.qty) }, { text: money(Number(r.revenue)), sort: String(r.revenue) }],
+            cells: [{ text: r.name }, { text: r.sku }, { text: `${Number(r.qty)} ${r.unit}`, sort: String(r.qty), align: 'end' as const }, { text: money(Number(r.revenue)), sort: String(r.revenue), align: 'end' as const }],
           }))} />
       </section>
     </Page>

@@ -40,10 +40,10 @@ export async function DashboardCharts() {
           {days.every((d) => d.total === 0) ? (
             <p className="py-10 text-center text-sm text-neutral-400">{t('ui.empty')}</p>
           ) : (
-            <svg viewBox="0 0 300 100" preserveAspectRatio="none" className="h-28 w-full">
-              <polyline fill="rgba(23, 23, 23, 0.08)" stroke="none"
+            <svg viewBox="0 0 300 100" preserveAspectRatio="none" className="h-28 w-full text-neutral-900">
+              <polyline fill="currentColor" fillOpacity="0.08" stroke="none"
                 points={`0,100 ${days.map((d, i) => `${(i / 29) * 300},${100 - (d.total / maxDay) * 90}`).join(' ')} 300,100`} />
-              <polyline fill="none" stroke="#171717" strokeWidth="1.5" strokeLinejoin="round"
+              <polyline fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"
                 points={days.map((d, i) => `${(i / 29) * 300},${100 - (d.total / maxDay) * 90}`).join(' ')} />
             </svg>
           )}

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { ListView } from '@/components/list-view';
 import { Page } from '@/components/page';
+import { Select } from '@/components/select';
 import { pageContext } from '@/lib/page';
 import { moneyFormat } from '@/lib/money';
 import { getItem, listItems, stockLedger } from '@/modules/stock';
@@ -12,9 +13,15 @@ export default async function StockLedgerReport({ searchParams }: { searchParams
   const money = moneyFormat(business.currency, business.locale);
   const items = await listItems(caller);
   const itemId = sp.item ?? items[0]?.id;
+  const crumbs = [{ label: t('reports.title'), href: '/app' }, { label: t('reports.stockLedger') }];
+  const actions = (
+    <Link href="/app/reports/stock-valuation" className="btn-quiet">
+      ← {t('reports.stockValuation')}
+    </Link>
+  );
   if (!itemId) {
     return (
-      <Page crumbs={[{ label: t('reports.title'), href: '/app' }, { label: t('reports.stockLedger') }]} title={t('reports.stockLedger')}>
+      <Page crumbs={crumbs} title={t('reports.stockLedger')} actions={actions}>
         <p className="text-neutral-500">{t('reports.stockLedgerEmpty')}</p>
       </Page>
     );
@@ -22,18 +29,15 @@ export default async function StockLedgerReport({ searchParams }: { searchParams
   const [item, rows] = await Promise.all([getItem(caller, itemId), stockLedger(caller, itemId, sp.branch)]);
   let runningQty = 0; let runningValue = 0;
   return (
-    <Page crumbs={[{ label: t('reports.title'), href: '/app' }, { label: t('reports.stockLedger') }]}
-      title={`${t('reports.stockLedger')} — ${item?.name ?? ''}`}>
-      <form className="mb-4 flex flex-wrap items-center gap-2" method="get">
-        <select name="item" defaultValue={itemId} className="h-9 rounded border border-neutral-300 px-2 text-sm">
-          {items.map((i) => (<option key={i.id} value={i.id}>{i.name}</option>))}
-        </select>
-        <button type="submit" className="btn btn-sm">Go</button>
-        <Link href="/app/reports/stock-valuation" className="ml-auto text-sm text-blue-600 hover:underline">
-          ← {t('reports.stockValuation')}
-        </Link>
+    <Page crumbs={crumbs} title={`${t('reports.stockLedger')} — ${item?.name ?? ''}`} actions={actions}>
+      <form className="flex flex-wrap items-end gap-2" method="get">
+        <div className="w-56">
+          <Select name="item" value={itemId}
+            options={items.map((i) => ({ value: i.id, label: i.name }))} />
+        </div>
+        <button type="submit" className="btn">{t('ui.apply')}</button>
       </form>
-      {!rows.length && <p className="text-neutral-500">{t('reports.stockLedgerEmpty')}</p>}
+      {!rows.length && <p className="py-16 text-center text-neutral-500">{t('reports.stockLedgerEmpty')}</p>}
       {rows.length > 0 && (
         <ListView filterBy={1}
           columns={[t('reports.when'), t('stock.branch'), t('reports.reason'), t('stock.qty'), t('reports.avgCost'), t('reports.runningQty'), t('reports.runningValue')]}
@@ -48,10 +52,10 @@ export default async function StockLedgerReport({ searchParams }: { searchParams
                 { text: date.format(r.createdAt) },
                 { text: r.branch },
                 { text: r.reason },
-                { text: String(qty) },
-                { text: money(c) },
-                { text: String(runningQty) },
-                { text: money(runningValue) },
+                { text: String(qty), align: 'end' as const, sort: String(qty) },
+                { text: money(c), align: 'end' as const, sort: String(c) },
+                { text: String(runningQty), align: 'end' as const, sort: String(runningQty) },
+                { text: money(runningValue), align: 'end' as const, sort: String(runningValue) },
               ],
             };
           })}

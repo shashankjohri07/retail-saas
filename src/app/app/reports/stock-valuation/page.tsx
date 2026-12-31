@@ -12,7 +12,7 @@ export default async function StockValuationReport() {
   const money = moneyFormat(business.currency, business.locale);
   return (
     <Page crumbs={[{ label: t('reports.title'), href: '/app' }, { label: t('reports.stockValuation') }]} title={t('reports.stockValuation')}>
-      {!rows.length && <p className="text-neutral-500">{t('reports.stockValuationEmpty')}</p>}
+      {!rows.length && <p className="py-16 text-center text-neutral-500">{t('reports.stockValuationEmpty')}</p>}
       {rows.length > 0 && (
         <ListView filterBy={1}
           columns={[t('items.name'), 'SKU', t('stock.branch'), t('stock.qty'), t('reports.avgCost'), t('reports.value')]}
@@ -26,9 +26,9 @@ export default async function StockValuationReport() {
                 { text: r.item },
                 { text: r.sku },
                 { text: r.branch },
-                { text: `${qty} ${r.unit}`, sort: String(qty) },
-                { text: money(Math.round(avg)), sort: String(avg) },
-                { text: money(value), sort: String(value) },
+                { text: `${qty} ${r.unit}`, sort: String(qty), align: 'end' as const },
+                { text: money(Math.round(avg)), sort: String(avg), align: 'end' as const },
+                { text: money(value), sort: String(value), align: 'end' as const },
               ],
             };
           })}

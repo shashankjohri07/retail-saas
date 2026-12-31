@@ -42,14 +42,14 @@ export default async function PurchaseReport({ searchParams }: { searchParams: P
       <section>
         <h2 className="mb-2 !text-base">{t('reports.byDay')}</h2>
         <ListView columns={[t('billing.date'), t('receipts.number'), t('billing.total')]}
-          rows={byDay.map((r) => ({ key: r.day, cells: [{ text: r.day }, { text: String(r.count), sort: String(r.count) }, { text: money(Number(r.total)), sort: String(r.total) }] }))} />
+          rows={byDay.map((r) => ({ key: r.day, cells: [{ text: r.day }, { text: String(r.count), sort: String(r.count), align: 'end' as const }, { text: money(Number(r.total)), sort: String(r.total), align: 'end' as const }] }))} />
       </section>
       <section>
         <h2 className="mb-2 !text-base">{t('reports.bySupplier')}</h2>
         <ListView columns={[t('receipts.supplier'), t('receipts.number'), t('billing.total')]}
           rows={bySupplier.map((r) => ({
             key: r.supplierId, href: `/app/suppliers/${r.supplierId}`,
-            cells: [{ text: r.name }, { text: String(r.count), sort: String(r.count) }, { text: money(Number(r.total)), sort: String(r.total) }],
+            cells: [{ text: r.name }, { text: String(r.count), sort: String(r.count), align: 'end' as const }, { text: money(Number(r.total)), sort: String(r.total), align: 'end' as const }],
           }))} />
       </section>
     </Page>

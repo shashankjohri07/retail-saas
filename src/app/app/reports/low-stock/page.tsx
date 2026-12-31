@@ -10,7 +10,7 @@ export default async function LowStockReport() {
   const rows = await lowStock(caller);
   return (
     <Page crumbs={[{ label: t('reports.title'), href: '/app' }, { label: t('reports.lowStock') }]} title={t('reports.lowStock')}>
-      {!rows.length && <p className="text-neutral-500">{t('reports.lowStockEmpty')}</p>}
+      {!rows.length && <p className="py-16 text-center text-neutral-500">{t('reports.lowStockEmpty')}</p>}
       {rows.length > 0 && (
         <ListView filterBy={1}
           columns={[t('items.name'), 'SKU', t('items.reorderLevel'), t('stock.qty')]}
@@ -19,8 +19,8 @@ export default async function LowStockReport() {
             cells: [
               { text: r.name },
               { text: r.sku },
-              { text: `${Number(r.reorderLevel)} ${r.unit}`, sort: String(r.reorderLevel) },
-              { text: `${Number(r.onHand)} ${r.unit}`, sort: String(r.onHand) },
+              { text: `${Number(r.reorderLevel)} ${r.unit}`, sort: String(r.reorderLevel), align: 'end' as const },
+              { text: `${Number(r.onHand)} ${r.unit}`, sort: String(r.onHand), align: 'end' as const },
             ],
           }))}
         />

@@ -25,9 +25,9 @@ export default async function OutstandingReport() {
           key: r.customerId,
           cells: [
             { text: r.name, node: <Link className="link" href={`/app/customers/${r.customerId}`}>{r.name}</Link> },
-            { text: money(Number(r.billed)), sort: String(r.billed) },
-            { text: money(Number(r.paid)), sort: String(r.paid) },
-            { text: money(Number(r.outstanding)), sort: String(r.outstanding) },
+            { text: money(Number(r.billed)), sort: String(r.billed), align: 'end' as const },
+            { text: money(Number(r.paid)), sort: String(r.paid), align: 'end' as const },
+            { text: money(Number(r.outstanding)), sort: String(r.outstanding), align: 'end' as const },
             { text: r.lastBill ? new Date(r.lastBill).toISOString().slice(0, 10) : '' },
           ],
         }))}
