@@ -9,6 +9,7 @@ import { AppError } from '@/lib/errors';
 import { sendMail } from '@/lib/mail';
 import { BUSINESS_COOKIE, requireCaller, requireUser } from '@/lib/session';
 import * as buying from '@/modules/buying';
+import * as crm from '@/modules/crm';
 import * as email from '@/modules/email';
 import * as filesMod from '@/modules/files';
 import * as p from '@/modules/platform';
@@ -182,7 +183,7 @@ export async function deleteMaster(type: p.MasterType, _: State, f: FormData) {
 }
 export async function saveModules(_: State, f: FormData) {
   const c = await requireCaller();
-  return run(async () => { await p.updateModules(c, { stock: f.get('stock') === 'on', buying: f.get('buying') === 'on', accounts: f.get('accounts') === 'on', gst: f.get('gst') === 'on' }); });
+  return run(async () => { await p.updateModules(c, { stock: f.get('stock') === 'on', buying: f.get('buying') === 'on', accounts: f.get('accounts') === 'on', gst: f.get('gst') === 'on', crm: f.get('crm') === 'on' }); });
 }
 export async function saveOpeningStock(_: State, f: FormData) {
   const c = await requireCaller();
@@ -511,4 +512,57 @@ export async function endOtherSessions(_: State) {
 export async function signOut() {
   await auth().api.signOut({ headers: await headers() });
   redirect('/login');
+}
+
+export async function saveLead(_: State, f: FormData) {
+  const c = await requireCaller();
+  const id = text(f, 'id') || undefined;
+  let made = '';
+  const state = await run(async () => {
+    made = await crm.saveLead(c, {
+      name: text(f, 'name'), company: text(f, 'company'), phone: text(f, 'phone'), email: text(f, 'email'), address: text(f, 'address'), notes: text(f, 'notes'),
+      source: (text(f, 'source') || undefined) as crm.LeadInput['source'], status: (text(f, 'status') === 'converted' ? undefined : text(f, 'status') || undefined) as crm.LeadInput['status'],
+    }, id);
+  });
+  if (state.ok && !id) redirect(`/app/leads/${made}`);
+  return state;
+}
+export async function deleteLead(_: State, f: FormData) {
+  const c = await requireCaller();
+  const state = await run(async () => { await crm.deleteLead(c, text(f, 'id')); });
+  if (state.ok) redirect('/app/leads');
+  return state;
+}
+export async function saveSalesDoc(input: crm.DocInput, submit: boolean) {
+  const c = await requireCaller();
+  return run(async () => { await crm.saveDoc(c, input, submit === true); });
+}
+export async function cancelSalesDoc(_: State, f: FormData) {
+  const c = await requireCaller();
+  return run(async () => { await crm.cancelDoc(c, text(f, 'kind') as crm.DocKind, text(f, 'id')); });
+}
+export async function deleteSalesDoc(_: State, f: FormData) {
+  const c = await requireCaller();
+  const kind = text(f, 'kind') as crm.DocKind;
+  const state = await run(async () => { await crm.deleteDocDraft(c, kind, text(f, 'id')); });
+  if (state.ok) redirect(crm.DOC[kind].path);
+  return state;
+}
+
+/** The "Create" button on a lead, quotation or sales order. Makes what was asked for and opens it. */
+export async function createFrom(f: FormData) {
+  const c = await requireCaller();
+  const from = text(f, 'from'), id = text(f, 'id'), to = text(f, 'to');
+  let next = '';
+  const state = await run(async () => {
+    if (from === 'lead') {
+      if (to === 'quotation') next = `/app/quotations/new?lead=${encodeURIComponent(id)}`;
+      else {
+        const customerId = await crm.convertLead(c, id);
+        next = to === 'customer' ? `/app/customers/${customerId}` : to === 'order' ? `/app/sales-orders/new?lead=${encodeURIComponent(id)}` : `/app/billing/new?customer=${customerId}`;
+      }
+    } else if (from === 'quotation' && to === 'order') next = `/app/sales-orders/${await crm.orderFromQuotation(c, id)}`;
+    else if ((from === 'quotation' || from === 'order') && to === 'invoice') next = `/app/billing/${await crm.invoiceFromDoc(c, from, id)}`;
+  });
+  if (next && state.ok) redirect(next);
 }

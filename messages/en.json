@@ -40,8 +40,11 @@
     "brands": "Brands",
     "categories": "Categories",
     "units": "Units",
-    "accounts": "Accounts",
-    "gst": "GST returns"
+    "gst": "GST returns",
+    "crm": "CRM",
+    "leads": "Leads",
+    "quotations": "Quotations",
+    "salesOrders": "Sales orders"
   },
   "gst": {
     "downloadJson": "Download JSON",
@@ -460,8 +463,8 @@
     "assignment_remove": "unassigned this",
     "comment_add": "commented",
     "comment_delete": "deleted a comment",
-    "file_upload": "attached a file",
-    "file_delete": "removed a file",
+    "file_upload": "uploaded a file",
+    "file_delete": "deleted a file",
     "email_sendDoc": "sent an email",
     "business_create": "created the business",
     "business_update": "changed the business settings",
@@ -522,8 +525,20 @@
     "unit_delete": "deleted a unit",
     "modules_update": "changed the modules",
     "stock_opening": "posted opening stock",
-    "file_upload": "uploaded a file",
-    "file_delete": "deleted a file"
+    "lead_create": "created a lead",
+    "lead_update": "changed a lead",
+    "lead_delete": "deleted a lead",
+    "lead_convert": "converted the lead to a customer",
+    "quotation_create": "created a quotation",
+    "quotation_update": "changed a quotation",
+    "quotation_submit": "submitted a quotation",
+    "quotation_cancel": "cancelled a quotation",
+    "quotation_delete": "deleted a quotation",
+    "sales_order_create": "created a sales order",
+    "sales_order_update": "changed a sales order",
+    "sales_order_submit": "submitted a sales order",
+    "sales_order_cancel": "cancelled a sales order",
+    "sales_order_delete": "deleted a sales order"
   },
   "permissionHelp": {
     "read": "See the list and open individual records.",
@@ -553,6 +568,9 @@
     "unit": "Unit",
     "file": "File",
     "print_format": "Print format",
+    "lead": "Lead",
+    "quotation": "Quotation",
+    "sales_order": "Sales order",
     "account": "Account",
     "payment": "Payment",
     "gst": "GST"
@@ -617,7 +635,7 @@
     "item": "Item",
     "qty": "Quantity",
     "qtyOf": "Quantity of {name}",
-    "rate": "Rate",
+    "rate": "Rate ({from} → {to})",
     "discount": "Discount",
     "discountOf": "Discount on {name}",
     "discountType": "Type for: {label}",
@@ -636,7 +654,6 @@
     "cancel": "Cancel bill",
     "save": "Save",
     "currency": "Currency",
-    "rate": "Rate ({from} → {to})",
     "rateLabel": "Rate",
     "newest": "Showing the newest 500 bills.",
     "noBranch": "You need an active branch before you can bill.",
@@ -824,7 +841,13 @@
     "saveDraft": "Save draft",
     "party": "Customer",
     "mode": "Mode",
-    "modes": { "cash": "Cash", "card": "Card", "upi": "UPI", "bank": "Bank transfer", "cheque": "Cheque" },
+    "modes": {
+      "cash": "Cash",
+      "card": "Card",
+      "upi": "UPI",
+      "bank": "Bank transfer",
+      "cheque": "Cheque"
+    },
     "reference": "Reference number",
     "receivedAt": "Received on",
     "amount": "Amount",
@@ -929,7 +952,8 @@
     "accounts": "Accounts",
     "gst": "GST returns (GSTR-1 / GSTR-3B)",
     "selling": "Selling",
-    "always": "always on"
+    "always": "always on",
+    "crm": "CRM (leads, quotations, sales orders)"
   },
   "stock": {
     "onHand": "On-hand stock",
@@ -941,5 +965,60 @@
     "openingQtyOf": "Opening quantity for {name}",
     "postOpening": "Post opening entries",
     "noneToOpen": "Add a branch and at least one item first."
+  },
+  "crm": {
+    "create": "Create",
+    "draft": "Draft",
+    "details": "Details",
+    "connections": "Connections",
+    "newLead": "New lead",
+    "newQuotation": "New quotation",
+    "newOrder": "New sales order",
+    "quotation": "Quotation",
+    "order": "Sales order",
+    "invoice": "Sales invoice",
+    "customer": "Customer",
+    "convert": "Convert to customer",
+    "leadName": "Person name",
+    "company": "Company",
+    "source": "Source",
+    "stage": "Status",
+    "party": "Lead or customer",
+    "pickParty": "Choose a lead or a customer",
+    "pickCustomer": "Choose a customer",
+    "validTill": "Valid till",
+    "cancelDoc": "Cancel",
+    "confirmCancel": "Cancel {number}? It stays on record.",
+    "confirmDelete": "Delete this draft?",
+    "confirmDeleteLead": "Delete {name}?",
+    "emptyLeads": "No leads yet.",
+    "emptyDocs": "Nothing here yet.",
+    "party_col": "For",
+    "submit": "Submit",
+    "sources": {
+      "walk_in": "Walk-in",
+      "phone": "Phone call",
+      "whatsapp": "WhatsApp",
+      "referral": "Referral",
+      "website": "Website",
+      "other": "Other"
+    },
+    "status": {
+      "new": "New",
+      "contacted": "Contacted",
+      "qualified": "Qualified",
+      "converted": "Converted",
+      "lost": "Lost",
+      "draft": "Draft",
+      "submitted": "Submitted",
+      "cancelled": "Cancelled"
+    },
+    "group": {
+      "lead": "Lead",
+      "quotations": "Quotations",
+      "orders": "Sales orders",
+      "invoices": "Sales invoices",
+      "payments": "Payments"
+    }
   }
 }

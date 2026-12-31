@@ -1,5 +1,5 @@
 // Typed view of schema.sql, which is the source of truth for constraints and security.
-import { bigint, boolean, customType, integer, jsonb, numeric, pgTable, smallint, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { bigint, boolean, customType, integer, jsonb, numeric, pgTable, primaryKey, smallint, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 const bytea = customType<{ data: Buffer; notNull: true; default: false }>({ dataType: () => 'bytea' });
 
@@ -118,6 +118,7 @@ export const businessModules = pgTable('business_modules', {
   businessId: uuid('business_id').primaryKey(), stock: boolean('stock').notNull().default(true),
   buying: boolean('buying').notNull().default(false), accounts: boolean('accounts').notNull().default(false),
   gst: boolean('gst').notNull().default(false),
+  crm: boolean('crm').notNull().default(true),
 });
 export const stockMoves = pgTable('stock_moves', {
   id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(), branchId: uuid('branch_id').notNull(), itemId: uuid('item_id').notNull(),
@@ -148,6 +149,7 @@ export const invoices = pgTable('invoices', {
   awaitingApproval: boolean('awaiting_approval').notNull().default(false),
   approvedBy: text('approved_by'), approvedAt: at('approved_at'),
   exchangeRate: numeric('exchange_rate', { precision: 18, scale: 6, mode: 'number' }).notNull().default(1),
+  sourceId: uuid('source_id'),
 });
 export const invoiceLines = pgTable('invoice_lines', {
   id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(), invoiceId: uuid('invoice_id').notNull(), position: integer('position').notNull(),
@@ -276,7 +278,7 @@ export const emailQueue = pgTable('email_queue', {
 });
 export const files = pgTable('files', {
   id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(),
-  refType: text('ref_type').$type<'invoice' | 'receipt' | 'return' | 'payment' | 'customer' | 'supplier' | 'item'>().notNull(),
+  refType: text('ref_type').$type<'invoice' | 'receipt' | 'return' | 'payment' | 'customer' | 'supplier' | 'item' | 'lead' | 'quotation' | 'sales_order'>().notNull(),
   refId: uuid('ref_id').notNull(),
   filename: text('filename').notNull(),
   mimeType: text('mime_type').notNull(),
@@ -291,4 +293,29 @@ export const platformAdmins = pgTable('platform_admins', { userId: text('user_id
 export const platformAudit = pgTable('platform_audit', {
   id: uuid('id').primaryKey(), actorUserId: text('actor_user_id').notNull(), action: text('action').notNull(),
   businessId: uuid('business_id').notNull(), createdAt: at('created_at').notNull().defaultNow(),
+});
+
+export const leads = pgTable('leads', {
+  id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(), name: text('name').notNull(),
+  company: text('company'), phone: text('phone'), email: text('email'), address: text('address'), notes: text('notes'),
+  source: text('source').$type<'walk_in' | 'phone' | 'whatsapp' | 'referral' | 'website' | 'other'>().notNull().default('walk_in'),
+  status: text('status').$type<'new' | 'contacted' | 'qualified' | 'converted' | 'lost'>().notNull().default('new'),
+  customerId: uuid('customer_id'), createdBy: text('created_by').notNull(), createdAt: at('created_at').notNull().defaultNow(),
+});
+export const salesDocCounters = pgTable('sales_doc_counters', { businessId: uuid('business_id').notNull(), kind: text('kind').notNull(), last: integer('last').notNull() },
+  (t) => [primaryKey({ columns: [t.businessId, t.kind] })]);
+export const salesDocs = pgTable('sales_docs', {
+  id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(), branchId: uuid('branch_id').notNull(),
+  kind: text('kind').$type<'quotation' | 'order'>().notNull(), number: text('number'),
+  status: text('status').$type<'draft' | 'submitted' | 'cancelled'>().notNull().default('draft'),
+  leadId: uuid('lead_id'), customerId: uuid('customer_id'), partyName: text('party_name'), sourceId: uuid('source_id'), validTill: text('valid_till'),
+  currency: text('currency').notNull(), ...discount,
+  subtotal: money('subtotal'), lineDiscount: money('line_discount'), billDiscount: money('bill_discount'), tax: money('tax'), total: money('total'),
+  createdBy: text('created_by').notNull(), createdAt: at('created_at').notNull().defaultNow(), submittedAt: at('submitted_at'),
+});
+export const salesDocLines = pgTable('sales_doc_lines', {
+  id: uuid('id').primaryKey(), businessId: uuid('business_id').notNull(), docId: uuid('doc_id').notNull(), position: integer('position').notNull(),
+  itemId: uuid('item_id').notNull(), name: text('name').notNull(), sku: text('sku').notNull(), unit: text('unit').notNull(),
+  price: money('price'), taxRate: integer('tax_rate').notNull(), qty: numeric('qty', { precision: 12, scale: 3, mode: 'number' }).notNull(), ...discount,
+  gross: money('gross'), discount: money('discount'), billDiscount: money('bill_discount'), tax: money('tax'), total: money('total'),
 });

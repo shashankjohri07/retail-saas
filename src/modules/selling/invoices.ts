@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, ilike, inArray, isNull, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { branches, businesses, customers, invoiceCounters, invoiceLines, invoices, items, stockMoves } from '@/db/schema';
+import { branches, businesses, customers, invoiceCounters, invoiceLines, invoices, items, salesDocLines, salesDocs, stockMoves } from '@/db/schema';
 import { AppError } from '@/lib/errors';
 import { newId } from '@/lib/id';
 import { cancelJournal, postJournal, SYSTEM } from '@/modules/accounts';
@@ -23,8 +23,18 @@ const invoiceInput = z.object({
   /** Optional: currency code (defaults to business.currency) and FX rate to base. */
   currency: z.string().length(3).optional(),
   exchangeRate: z.number().positive().max(1e6).optional(),
+  /** The submitted quotation or sales order this bill is made from; only read when the bill is created. */
+  sourceId: z.uuid().optional(),
 });
 export type InvoiceInput = z.input<typeof invoiceInput>;
+
+/** Rates agreed on the source quotation or order; empty for an ordinary bill. */
+async function quotedPrices({ tx }: Actor, sourceId: string | null) {
+  if (!sourceId) return new Map<string, { price: number; taxRate: number }>();
+  const rows = await tx.select({ itemId: salesDocLines.itemId, price: salesDocLines.price, taxRate: salesDocLines.taxRate }).from(salesDocLines)
+    .innerJoin(salesDocs, eq(salesDocs.id, salesDocLines.docId)).where(and(eq(salesDocs.id, sourceId), eq(salesDocs.status, 'submitted')));
+  return new Map(rows.map((r) => [r.itemId, r]));
+}
 
 const INVOICES_SHOWN = 500;
 const inMyBranches = ({ branchIds }: Actor) => (branchIds.length ? inArray(invoices.branchId, branchIds) : undefined);
@@ -51,7 +61,7 @@ export const getInvoice = (caller: Caller, id: string) =>
       invoice,
       customer: invoice.customerId ? { id: invoice.customerId, name: invoice.customerName ?? row.customer ?? '', email: row.customerEmail ?? null } : null,
       lines: rows.map(({ line, item }) => {
-        const from = invoice.status === 'draft' ? item : line;
+        const from = invoice.status === 'draft' && !invoice.sourceId ? item : line;
         return {
           item: { id: item.id, name: from.name, sku: from.sku, unit: from.unit, price: from.price, taxRate: from.taxRate },
           qty: line.qty, discountType: line.discountType, discountValue: line.discountValue,
@@ -103,7 +113,7 @@ async function lockDraft(actor: Actor, id: string) {
 export const saveInvoice = (caller: Caller, input: InvoiceInput, submit: boolean) =>
   act(caller, null, async (actor) => {
     const { tx, businessId, audit } = actor;
-    const { id, lines, expectedTotal, ...bill } = invoiceInput.parse(input);
+    const { id, lines, expectedTotal, sourceId, ...bill } = invoiceInput.parse(input);
 
     const [branch] = await tx.select().from(branches).where(and(eq(branches.id, bill.branchId), isNull(branches.archivedAt)));
     if (!branch) throw new AppError('invalid');
@@ -116,11 +126,12 @@ export const saveInvoice = (caller: Caller, input: InvoiceInput, submit: boolean
     const chosenRate = chosenCurrency === baseCurrency ? 1 : (bill.exchangeRate ?? 1);
     if (chosenCurrency !== baseCurrency && chosenRate <= 0) throw new AppError('invalid');
     const created = await tx.insert(invoices)
-      .values({ id, businessId, branchId: branch.id, currency: chosenCurrency, exchangeRate: chosenRate, createdBy: caller.userId })
+      .values({ id, businessId, branchId: branch.id, currency: chosenCurrency, exchangeRate: chosenRate, createdBy: caller.userId, sourceId })
       .onConflictDoNothing({ target: invoices.id }).returning({ id: invoices.id });
     assertCan(actor, created.length ? 'invoice.create' : 'invoice.write');
     if (submit) assertCan(actor, 'invoice.submit');
-    await lockDraft(actor, id);
+    const draft = await lockDraft(actor, id);
+    const quoted = await quotedPrices(actor, draft.sourceId);
 
     let customerName: string | null = null;
     if (bill.customerId) {
@@ -132,7 +143,7 @@ export const saveInvoice = (caller: Caller, input: InvoiceInput, submit: boolean
     const full = lines.map((l) => {
       const item = found.find((i) => i.id === l.itemId);
       if (!item) throw new AppError('unavailable');
-      return { ...l, item, price: item.price, taxRate: item.taxRate };
+      return { ...l, item, price: quoted.get(item.id)?.price ?? item.price, taxRate: quoted.get(item.id)?.taxRate ?? item.taxRate };
     });
 
     const totals = billTotals(full, bill);

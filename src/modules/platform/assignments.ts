@@ -9,6 +9,7 @@ import { enqueueNotification } from './notifications';
 const REF_PATHS: Record<string, string> = {
   invoice: '/app/billing', receipt: '/app/receipts', return: '/app/returns', payment: '/app/payments',
   customer: '/app/customers', supplier: '/app/suppliers', item: '/app/items',
+  lead: '/app/leads', quotation: '/app/quotations', sales_order: '/app/sales-orders',
 };
 export const refLink = (refType: string, refId: string) => {
   const base = REF_PATHS[refType];
@@ -16,7 +17,7 @@ export const refLink = (refType: string, refId: string) => {
 };
 
 /** A short, human-readable tag for a record — used inside notification messages. */
-const refLabel = (refType: string) => refType.charAt(0).toUpperCase() + refType.slice(1);
+const refLabel = (refType: string) => (refType.charAt(0).toUpperCase() + refType.slice(1)).replace('_', ' ');
 
 export const listAssignmentsForRef = (caller: Caller, refType: string, refId: string) =>
   act(caller, 'assignment.read', ({ tx }) =>

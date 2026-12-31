@@ -731,3 +731,61 @@ DO $$ BEGIN
   END IF;
 END $$;
 GRANT SELECT, INSERT, UPDATE, DELETE ON notifications TO app_user;
+
+-- CRM: leads, and the two pre-invoice documents (quotation and sales order share one table).
+ALTER TABLE business_modules ADD COLUMN IF NOT EXISTS crm boolean NOT NULL DEFAULT true;
+
+CREATE TABLE IF NOT EXISTS leads (
+  id uuid PRIMARY KEY, business_id uuid NOT NULL REFERENCES businesses,
+  name text NOT NULL, company text, phone text, email text, address text, notes text,
+  source text NOT NULL DEFAULT 'walk_in' CHECK (source IN ('walk_in','phone','whatsapp','referral','website','other')),
+  status text NOT NULL DEFAULT 'new' CHECK (status IN ('new','contacted','qualified','converted','lost')),
+  customer_id uuid,
+  created_by text NOT NULL REFERENCES auth_user, created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (business_id, id),
+  FOREIGN KEY (business_id, customer_id) REFERENCES customers (business_id, id));
+CREATE INDEX IF NOT EXISTS leads_newest ON leads (business_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS sales_doc_counters (business_id uuid NOT NULL REFERENCES businesses, kind text NOT NULL, last integer NOT NULL, PRIMARY KEY (business_id, kind));
+CREATE TABLE IF NOT EXISTS sales_docs (
+  id uuid PRIMARY KEY, business_id uuid NOT NULL REFERENCES businesses, branch_id uuid NOT NULL,
+  kind text NOT NULL CHECK (kind IN ('quotation','order')), number text,
+  status text NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','submitted','cancelled')),
+  lead_id uuid, customer_id uuid, party_name text, source_id uuid, valid_till text, currency text NOT NULL,
+  discount_type text NOT NULL DEFAULT 'percent' CHECK (discount_type IN ('percent','amount')), discount_value bigint NOT NULL DEFAULT 0 CHECK (discount_value >= 0),
+  subtotal bigint NOT NULL DEFAULT 0, line_discount bigint NOT NULL DEFAULT 0, bill_discount bigint NOT NULL DEFAULT 0,
+  tax bigint NOT NULL DEFAULT 0, total bigint NOT NULL DEFAULT 0 CHECK (total >= 0),
+  created_by text NOT NULL REFERENCES auth_user, created_at timestamptz NOT NULL DEFAULT now(), submitted_at timestamptz,
+  UNIQUE (business_id, id), UNIQUE (business_id, number),
+  CHECK (lead_id IS NOT NULL OR customer_id IS NOT NULL), CHECK (kind = 'quotation' OR customer_id IS NOT NULL),
+  FOREIGN KEY (business_id, branch_id) REFERENCES branches (business_id, id),
+  FOREIGN KEY (business_id, lead_id) REFERENCES leads (business_id, id),
+  FOREIGN KEY (business_id, customer_id) REFERENCES customers (business_id, id),
+  FOREIGN KEY (business_id, source_id) REFERENCES sales_docs (business_id, id));
+CREATE INDEX IF NOT EXISTS sales_docs_newest ON sales_docs (business_id, kind, created_at DESC);
+CREATE TABLE IF NOT EXISTS sales_doc_lines (
+  id uuid PRIMARY KEY, business_id uuid NOT NULL REFERENCES businesses, doc_id uuid NOT NULL, position integer NOT NULL, item_id uuid NOT NULL,
+  name text NOT NULL, sku text NOT NULL, unit text NOT NULL, price bigint NOT NULL, tax_rate integer NOT NULL, qty numeric(12,3) NOT NULL CHECK (qty > 0),
+  discount_type text NOT NULL CHECK (discount_type IN ('percent','amount')), discount_value bigint NOT NULL,
+  gross bigint NOT NULL, discount bigint NOT NULL, bill_discount bigint NOT NULL, tax bigint NOT NULL, total bigint NOT NULL,
+  FOREIGN KEY (business_id, doc_id) REFERENCES sales_docs (business_id, id) ON DELETE CASCADE,
+  FOREIGN KEY (business_id, item_id) REFERENCES items (business_id, id));
+CREATE INDEX IF NOT EXISTS sales_doc_lines_doc ON sales_doc_lines (business_id, doc_id);
+ALTER TABLE invoices ADD COLUMN IF NOT EXISTS source_id uuid;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'invoices_source_fk') THEN
+    ALTER TABLE invoices ADD CONSTRAINT invoices_source_fk FOREIGN KEY (business_id, source_id) REFERENCES sales_docs (business_id, id);
+  END IF;
+END $$;
+
+DO $$ DECLARE t text; BEGIN
+  FOREACH t IN ARRAY ARRAY['leads','sales_docs','sales_doc_lines','sales_doc_counters'] LOOP
+    EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
+    EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', t);
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = t AND policyname = 'tenant') THEN
+      EXECUTE format('CREATE POLICY tenant ON %I TO app_user USING (business_id = current_business()) WITH CHECK (business_id = current_business())', t);
+    END IF;
+  END LOOP;
+END $$;
+GRANT SELECT, INSERT, UPDATE, DELETE ON leads, sales_docs, sales_doc_lines TO app_user;
+GRANT SELECT, INSERT, UPDATE ON sales_doc_counters TO app_user;

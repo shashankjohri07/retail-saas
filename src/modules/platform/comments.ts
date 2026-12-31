@@ -10,6 +10,7 @@ import { enqueueNotification } from './notifications';
  *  Only the ledgers that track `created_by` are supported; others silently skip. */
 const DOC_OWNER_TABLES: Record<string, string> = {
   invoice: 'invoices', receipt: 'purchase_receipts', payment: 'payments', return: 'sales_returns',
+  lead: 'leads', quotation: 'sales_docs', sales_order: 'sales_docs',
 };
 async function docOwner(tx: Parameters<Parameters<typeof act>[2]>[0]['tx'], refType: string, refId: string): Promise<string | null> {
   const table = DOC_OWNER_TABLES[refType];

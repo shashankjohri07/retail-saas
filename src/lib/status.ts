@@ -6,6 +6,12 @@ export const STATUS_TONE: Record<string, Tone> = {
   draft: 'orange',
   submitted: 'green',
   cancelled: 'red',
+  // leads
+  new: 'orange',
+  contacted: 'orange',
+  qualified: 'green',
+  converted: 'green',
+  lost: 'red',
   // email queue
   queued: 'orange',
   sending: 'orange',
