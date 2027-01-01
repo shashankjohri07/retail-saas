@@ -24,7 +24,7 @@ export async function Desk({ needsBusiness, children }: { needsBusiness?: boolea
   const extra: { label: string; href: string }[] = [];
   if (ctx) {
     const { can, modules } = ctx;
-    const link = (key: 'team' | 'roles' | 'permissions' | 'branches' | 'settings' | 'audit' | 'customers' | 'billing' | 'items' | 'suppliers' | 'receipts' | 'sales' | 'purchases' | 'lowStock' | 'payments' | 'outstanding' | 'returns' | 'chartOfAccounts' | 'trialBalance' | 'profitLoss' | 'balanceSheet' | 'approvals' | 'gstr1' | 'gstr3b' | 'pos' | 'leads' | 'quotations' | 'salesOrders' | 'expenses' | 'payables', label: string, show: boolean, path = `/app/${key}`) => (show ? [{ key: key as never, label, href: path }] : []);
+    const link = (key: 'team' | 'roles' | 'permissions' | 'branches' | 'settings' | 'audit' | 'customers' | 'billing' | 'items' | 'suppliers' | 'receipts' | 'sales' | 'purchases' | 'lowStock' | 'payments' | 'outstanding' | 'returns' | 'chartOfAccounts' | 'trialBalance' | 'profitLoss' | 'balanceSheet' | 'approvals' | 'gstr1' | 'gstr3b' | 'pos' | 'leads' | 'quotations' | 'salesOrders' | 'expenses' | 'payables' | 'ageing' | 'deadStock' | 'customerInsights' | 'trends', label: string, show: boolean, path = `/app/${key}`) => (show ? [{ key: key as never, label, href: path }] : []);
     groups.push(
       { title: t('nav.modules'), items: [{ key: 'home', label: t('nav.home'), href: '/app' }] },
       ...(modules.crm ? [{ title: t('nav.crm'), items: [...link('leads', t('nav.leads'), can('lead.read')), ...link('quotations', t('nav.quotations'), can('quotation.read')), ...link('salesOrders', t('nav.salesOrders'), can('sales_order.read'), '/app/sales-orders')] }] : []),
@@ -33,6 +33,10 @@ export async function Desk({ needsBusiness, children }: { needsBusiness?: boolea
       { title: t('nav.stock'), items: link('items', t('nav.items'), can('item.read')) },
       { title: t('nav.reports'), folded: true, items: [
         ...link('sales', t('reports.sales'), can('invoice.read'), '/app/reports/sales'),
+        ...link('trends', t('reports.trends'), can('invoice.read'), '/app/reports/trends'),
+        ...link('customerInsights', t('reports.customerInsights'), can('invoice.read') && can('customer.read'), '/app/reports/customers'),
+        ...link('ageing', t('reports.ageing'), can('stock.read'), '/app/reports/ageing'),
+        ...link('deadStock', t('reports.deadStock'), can('stock.read'), '/app/reports/dead-stock'),
         ...(modules.buying ? link('purchases', t('reports.purchases'), can('receipt.read'), '/app/reports/purchases') : []),
         ...link('lowStock', t('reports.lowStock'), can('item.read'), '/app/reports/low-stock'),
         ...link('payables', t('reports.payables'), modules.buying && can('payment.read') && can('supplier.read'), '/app/reports/payables'),

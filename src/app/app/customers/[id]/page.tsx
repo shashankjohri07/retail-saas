@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { deleteCustomer, saveCustomer, setCustomerDisabled } from '@/app/actions';
 import { ActionsMenu } from '@/components/actions-menu';
 import { Connections } from '@/components/connections';
+import { CustomerProfilePanel } from '@/components/customer-profile';
 import { Khata } from '@/components/khata';
 import { Page } from '@/components/page';
 import { RecordTabs } from '@/components/record-tabs';
@@ -36,7 +37,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
         ...(can('customer.delete') ? [{ label: t('actions.delete'), danger: true, confirm: t('confirm.deleteCustomer', { name }), action: deleteCustomer, fields: { id } }] : []),
       ]} />}
       sidebar={<RecordSidebar entityType="customer" entityId={id} />}
-      before={<Khata customerId={id} />}
+      before={<><Khata customerId={id} /><CustomerProfilePanel customerId={id} /></>}
       after={<><RecordTabs base={base} active="details" /><Timeline entityType="customer" entityId={id} /></>}>
       <CustomerFields customer={customer} />
     </FormPage>

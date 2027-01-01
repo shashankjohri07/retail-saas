@@ -1,7 +1,7 @@
 'use client';
 
 import {
-  BarChart3, BookOpen, ClipboardList, FileSignature, Target, Boxes, CheckCheck, CircleDollarSign, CornerUpLeft, FileText, Mail, Paperclip, Printer, ReceiptText, Scale, ScanBarcode, ScrollText, Tags, Contact, KeyRound, Briefcase, Building2, Check, ChevronRight, HandCoins, History, House, LogOut, Menu, PackageSearch, Search, Settings, ShieldCheck, ShoppingCart, Store, TrendingDown, Truck, User, Users,
+  BarChart3, BookOpen, ClipboardList, FileSignature, Target, Boxes, CheckCheck, CircleDollarSign, CornerUpLeft, FileText, Mail, Paperclip, Printer, ReceiptText, Scale, ScanBarcode, ScrollText, Tags, Contact, KeyRound, Briefcase, Building2, Check, ChevronRight, HandCoins, History, House, LogOut, Menu, PackageSearch, Search, Settings, ShieldCheck, ShoppingCart, Store, TrendingDown, Truck, User, Users, Hourglass, PackageX, TrendingUp, UsersRound
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -13,7 +13,7 @@ import { KeyboardShortcuts } from './keyboard-shortcuts';
 import { Avatar } from './page';
 import { ThemeToggle } from './theme-toggle';
 
-const ICONS = { home: House, team: Users, roles: ShieldCheck, branches: Building2, settings: Settings, audit: History, stock: Boxes, buying: Truck, selling: ShoppingCart, accounts: BookOpen, account: User, businesses: Briefcase, customers: Contact, suppliers: Contact, receipts: Truck, permissions: KeyRound, billing: ReceiptText, items: Tags, sales: BarChart3, purchases: PackageSearch, lowStock: TrendingDown, reports: BarChart3, emailQueue: Mail, payments: HandCoins, outstanding: CircleDollarSign, returns: CornerUpLeft, chartOfAccounts: BookOpen, trialBalance: BarChart3, profitLoss: BarChart3, balanceSheet: BarChart3, approvals: CheckCheck, gstr1: BarChart3, gstr3b: BarChart3, pos: ScanBarcode, printFormats: Printer, files: Paperclip, stockValuation: Scale, stockLedger: ScrollText, leads: Target, quotations: FileSignature, salesOrders: ClipboardList, approvalRules: CheckCheck, expenses: HandCoins, payables: CircleDollarSign };
+const ICONS = { home: House, team: Users, roles: ShieldCheck, branches: Building2, settings: Settings, audit: History, stock: Boxes, buying: Truck, selling: ShoppingCart, accounts: BookOpen, account: User, businesses: Briefcase, customers: Contact, suppliers: Contact, receipts: Truck, permissions: KeyRound, billing: ReceiptText, items: Tags, sales: BarChart3, purchases: PackageSearch, lowStock: TrendingDown, reports: BarChart3, emailQueue: Mail, payments: HandCoins, outstanding: CircleDollarSign, returns: CornerUpLeft, chartOfAccounts: BookOpen, trialBalance: BarChart3, profitLoss: BarChart3, balanceSheet: BarChart3, approvals: CheckCheck, gstr1: BarChart3, gstr3b: BarChart3, pos: ScanBarcode, printFormats: Printer, files: Paperclip, stockValuation: Scale, stockLedger: ScrollText, leads: Target, quotations: FileSignature, salesOrders: ClipboardList, approvalRules: CheckCheck, expenses: HandCoins, payables: CircleDollarSign, ageing: Hourglass, deadStock: PackageX, customerInsights: UsersRound, trends: TrendingUp };
 
 export type NavGroup = { title: string; folded?: boolean; items: { key: keyof typeof ICONS; label: string; href?: string }[] };
 
