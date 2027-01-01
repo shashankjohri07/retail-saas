@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { branches, businesses, customers, invoiceCounters, invoiceLines, invoices, items, salesDocLines, salesDocs, stockMoves } from '@/db/schema';
 import { AppError } from '@/lib/errors';
 import { newId } from '@/lib/id';
-import { cancelJournal, postJournal, SYSTEM } from '@/modules/accounts';
+import { businessDay, cancelJournal, postJournal, SYSTEM } from '@/modules/accounts';
 import { act, assertCan, decideApproval, passApprovals, type Actor, type Caller } from '@/modules/platform';
 import { postMoves } from '@/modules/stock/moves';
 import { tender, writePayment } from './payments';
@@ -210,7 +210,7 @@ export const saveInvoice = (caller: Caller, input: InvoiceInput, submit: boolean
       // Post accounting entry in BASE currency so reports don't need a per-row conversion.
       const toBase = (v: number) => Math.round(v * chosenRate);
       await postJournal(actor, {
-        postingDate: new Date().toISOString().slice(0, 10),
+        postingDate: await businessDay(actor),
         narration: `Sale ${(issued as { number?: string }).number ?? ''}${chosenCurrency !== baseCurrency ? ` @ ${chosenRate} ${chosenCurrency}/${baseCurrency}` : ''}`.trim(),
         refType: 'invoice', refId: id,
         lines: [
@@ -226,7 +226,7 @@ export const saveInvoice = (caller: Caller, input: InvoiceInput, submit: boolean
     if (taken && takenTotal > 0) {
       await writePayment(actor, {
         id: newId(), branchId: branch.id, partyType: 'customer', partyId: bill.customerId, mode: taken[0]!.mode, parts: taken,
-        receivedAt: new Date().toISOString().slice(0, 10), amount: takenTotal, reference: null, notes: null,
+        receivedAt: await businessDay(actor), amount: takenTotal, reference: null, notes: null,
         allocations: [{ targetType: 'invoice', targetId: id, amount: takenTotal }],
       }, true);
     }

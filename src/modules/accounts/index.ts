@@ -1,3 +1,4 @@
+import { dayIn } from '@/lib/day';
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { accounts, businesses, journalEntries, journalEntryCounters, journalLines, stockMoves } from '@/db/schema';
@@ -184,6 +185,12 @@ export const balanceSheet = (caller: Caller, asOf: string) =>
     const totalEquity = equity.reduce((s, r) => s + r.balance, 0);
     return { asset, liability, equity, totalAsset, totalLiability, totalEquity, difference: totalAsset - totalLiability - totalEquity };
   });
+
+/** Today where the business is: the date its journal entries and receipts carry. */
+export async function businessDay({ tx, businessId }: Actor) {
+  const [b] = await tx.select({ timezone: businesses.timezone }).from(businesses).where(eq(businesses.id, businessId));
+  return dayIn(b!.timezone);
+}
 
 /** Internal: post a double-entry journal. Called from invoice/payment/receipt/return submit paths. */
 export async function postJournal(actor: Actor, params: {

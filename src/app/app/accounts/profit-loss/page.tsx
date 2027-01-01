@@ -1,20 +1,14 @@
+import { financialYear } from '@/lib/day';
 import { getTranslations } from 'next-intl/server';
 import { Page } from '@/components/page';
 import { moneyFormat } from '@/lib/money';
 import { pageContext } from '@/lib/page';
 import { profitAndLoss } from '@/modules/accounts';
 
-/** The financial year so far, which starts on 1 April. */
-function defaultRange(timeZone: string) {
-  const to = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-  const year = Number(to.slice(0, 4)) - (Number(to.slice(5, 7)) < 4 ? 1 : 0);
-  return { from: `${year}-04-01`, to };
-}
-
 export default async function ProfitLoss({ searchParams }: { searchParams: Promise<{ from?: string; to?: string }> }) {
   const [t, { caller, can, business }, sp] = await Promise.all([getTranslations(), pageContext(), searchParams]);
   if (!can('account.read')) return <p className="pt-6">{t('noAccess')}</p>;
-  const def = defaultRange(business.timezone);
+  const def = financialYear(business.timezone);
   const from = sp.from && /^\d{4}-\d{2}-\d{2}$/.test(sp.from) ? sp.from : def.from;
   const to = sp.to && /^\d{4}-\d{2}-\d{2}$/.test(sp.to) ? sp.to : def.to;
   const pl = await profitAndLoss(caller, from, to);

@@ -1,3 +1,4 @@
+import { dayIn } from '@/lib/day';
 import { getTranslations } from 'next-intl/server';
 import { pageContext } from '@/lib/page';
 import { moneyFormat } from '@/lib/money';
@@ -11,7 +12,7 @@ export async function DashboardCharts() {
     const [t, { caller, business, can }] = await Promise.all([getTranslations(), pageContext()]);
     if (!can('invoice.read')) return null;
 
-    const to = new Date();
+    const to = new Date(`${dayIn(business.timezone)}T00:00:00Z`);
     const from = new Date(to.getTime() - 29 * 24 * 3600 * 1000);
     const range = { from: from.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10) };
 

@@ -1,3 +1,4 @@
+import { dayIn } from '@/lib/day';
 import postgres from 'postgres';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { newId } from '@/lib/id';
@@ -11,12 +12,12 @@ import * as stock from '@/modules/stock';
 import { migrate } from '../scripts/migrate';
 
 const admin = postgres(process.env.DATABASE_ADMIN_URL!, { max: 1, onnotice: () => {} });
-const today = new Date().toISOString().slice(0, 10);
+const today = dayIn('Asia/Kolkata');
 
-async function shop() {
+async function shop(timezone = 'Asia/Kolkata') {
   const userId = newId();
   await admin`insert into auth_user (id, name, email, email_verified) values (${userId}, 'owner', ${`${userId}@example.test`}, true)`;
-  const businessId = await p.createBusiness(userId, { name: 'Dues', country: 'IN', currency: 'INR', timezone: 'Asia/Kolkata', locale: 'en-IN' });
+  const businessId = await p.createBusiness(userId, { name: 'Dues', country: 'IN', currency: 'INR', timezone, locale: 'en-IN' });
   const a: p.Caller = { userId, businessId };
   const branchId = (await selling.billingBranches(a))[0]!.id;
   const phone = await stock.saveItem(a, { name: 'Phone', sku: newId(), barcode: '', unit: '', price: '100', taxRate: '0', isPurchaseItem: 'on' });
@@ -130,5 +131,18 @@ describe('unsold stock', () => {
     const sheet = await accounts.balanceSheet(s.a, today);
     expect(sheet.asset.find((r) => r.name === 'Stock in hand')!.balance).toBe(30000);
     expect(sheet.difference).toBe(0);
+  });
+});
+
+describe('dates', () => {
+  // At any moment, at least one of these two zones is on a different date from UTC.
+  it.each(['Pacific/Kiritimati', 'Pacific/Pago_Pago'])('books a receipt on the business date in %s', async (timezone) => {
+    const s = await shop(timezone);
+    await receive(s, 30000);
+    const day = dayIn(timezone);
+    expect((await accounts.profitAndLoss(s.a, day, day)).netProfit).toBe(0);
+    expect((await accounts.balanceSheet(s.a, day)).difference).toBe(0);
+    const [entry] = await admin`select posting_date::text as day from journal_entries where business_id = ${s.a.businessId}`;
+    expect(entry!.day).toBe(day);
   });
 });

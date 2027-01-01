@@ -1,20 +1,19 @@
+import { dayIn } from '@/lib/day';
 import { getTranslations } from 'next-intl/server';
 import { Page } from '@/components/page';
 import { moneyFormat } from '@/lib/money';
 import { pageContext } from '@/lib/page';
 import { gstr3b } from '@/modules/gst';
 
-function defaultRange() {
-  const now = new Date();
-  const from = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
-  const to = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
-  return { from, to };
+function monthSoFar(timeZone: string) {
+  const to = dayIn(timeZone);
+  return { from: `${to.slice(0, 8)}01`, to };
 }
 
 export default async function Gstr3b({ searchParams }: { searchParams: Promise<{ from?: string; to?: string }> }) {
   const [t, { caller, can, business }, sp] = await Promise.all([getTranslations(), pageContext(), searchParams]);
   if (!can('gst.read')) return <p className="pt-6">{t('noAccess')}</p>;
-  const def = defaultRange();
+  const def = monthSoFar(business.timezone);
   const from = sp.from && /^\d{4}-\d{2}-\d{2}$/.test(sp.from) ? sp.from : def.from;
   const to = sp.to && /^\d{4}-\d{2}-\d{2}$/.test(sp.to) ? sp.to : def.to;
   const data = await gstr3b(caller, from, to);

@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { branches, customers, invoiceLines, invoices, items, returnCounters, salesReturnLines, salesReturns, stockMoves } from '@/db/schema';
-import { cancelJournal, postJournal, SYSTEM } from '@/modules/accounts';
+import { businessDay, cancelJournal, postJournal, SYSTEM } from '@/modules/accounts';
 import { AppError } from '@/lib/errors';
 import { newId } from '@/lib/id';
 import { act, assertCan, type Actor, type Caller } from '@/modules/platform';
@@ -156,7 +156,7 @@ export const saveReturn = (caller: Caller, input: ReturnInput) =>
 
     // Dr Sales Returns (reduces income), Dr output tax reverse, Cr Debtors (reduces what customer owes).
     await postJournal(actor, {
-      postingDate: new Date().toISOString().slice(0, 10),
+      postingDate: await businessDay(actor),
       narration: `Return ${number}`,
       refType: 'return', refId: data.id,
       lines: [

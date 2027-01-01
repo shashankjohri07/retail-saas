@@ -1,17 +1,14 @@
+import { dayIn } from '@/lib/day';
 import { getTranslations } from 'next-intl/server';
 import { Page } from '@/components/page';
 import { moneyFormat } from '@/lib/money';
 import { pageContext } from '@/lib/page';
 import { balanceSheet } from '@/modules/accounts';
 
-function today() {
-  return new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-}
-
 export default async function BalanceSheet({ searchParams }: { searchParams: Promise<{ asOf?: string }> }) {
   const [t, { caller, can, business }, sp] = await Promise.all([getTranslations(), pageContext(), searchParams]);
   if (!can('account.read')) return <p className="pt-6">{t('noAccess')}</p>;
-  const asOf = sp.asOf && /^\d{4}-\d{2}-\d{2}$/.test(sp.asOf) ? sp.asOf : today();
+  const asOf = sp.asOf && /^\d{4}-\d{2}-\d{2}$/.test(sp.asOf) ? sp.asOf : dayIn(business.timezone);
   const bs = await balanceSheet(caller, asOf);
   const money = moneyFormat(business.currency, business.locale);
   const section = (title: string, rows: { code: string; name: string; balance: number }[], total: number) => (

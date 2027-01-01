@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { branches, businesses, items, purchaseReceiptCounters, purchaseReceiptLines, purchaseReceipts, suppliers } from '@/db/schema';
 import { AppError } from '@/lib/errors';
 import { newId } from '@/lib/id';
-import { cancelJournal, postJournal, SYSTEM } from '@/modules/accounts';
+import { businessDay, cancelJournal, postJournal, SYSTEM } from '@/modules/accounts';
 import { act, assertCan, type Actor, type Caller } from '@/modules/platform';
 import { postMoves } from '@/modules/stock/moves';
 
@@ -122,7 +122,7 @@ export const saveReceipt = (caller: Caller, input: ReceiptInput, submit: boolean
 
       // Dr Purchases + Dr GST Input, Cr Creditors.
       await postJournal(actor, {
-        postingDate: new Date().toISOString().slice(0, 10),
+        postingDate: await businessDay(actor),
         narration: `Purchase ${(issued as { number?: string }).number ?? ''}`.trim(),
         refType: 'receipt', refId: id,
         lines: [

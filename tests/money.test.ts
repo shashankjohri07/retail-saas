@@ -1,3 +1,4 @@
+import { dayIn } from '@/lib/day';
 import postgres from 'postgres';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { newId } from '@/lib/id';
@@ -12,7 +13,7 @@ import { migrate } from '../scripts/migrate';
 
 const admin = postgres(process.env.DATABASE_ADMIN_URL!, { max: 1, onnotice: () => {} });
 const none = { discountType: 'percent' as const, discountValue: 0 };
-const today = new Date().toISOString().slice(0, 10);
+const today = dayIn('Asia/Kolkata');
 
 /** A new shop for each test, so books and stock start at zero. */
 async function shop() {
