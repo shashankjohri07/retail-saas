@@ -2,6 +2,7 @@ import { ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { DashboardCharts } from '@/components/charts';
+import { HomeInsights } from '@/components/home-insights';
 import { Page } from '@/components/page';
 import { pageContext } from '@/lib/page';
 import { moneyFormat } from '@/lib/money';
@@ -51,6 +52,7 @@ export default async function Home() {
           ))}
         </div>
       )}
+      <HomeInsights />
       {shortcuts.length > 0 && (
         <section className="pt-2">
           <h2 className="mb-2 !text-base">{t('ui.shortcuts')}</h2>

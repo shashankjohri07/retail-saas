@@ -1,32 +1,30 @@
 import { and, desc, eq, gte, inArray, isNotNull, lte, sql } from 'drizzle-orm';
 import { z } from 'zod';
+import { dayIn } from '@/lib/day';
 import { invoiceLines, invoices, items, paymentParts, payments, purchaseReceipts, stockMoves, suppliers } from '@/db/schema';
 import { act, type Actor, type Caller } from '@/modules/platform';
+
+export * from './insights';
 
 const inMyBranches = (actor: Actor, col: typeof invoices.branchId) =>
   actor.branchIds.length ? inArray(col, actor.branchIds) : undefined;
 
-/** Starts of today, this week (Mon), and this month in the business timezone. */
+/** First day (YYYY-MM-DD) of today, this week (Mon) and this month on the business's calendar. */
 function ranges(timezone: string) {
-  const now = new Date();
-  const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short' });
-  const parts = Object.fromEntries(fmt.formatToParts(now).map((p) => [p.type, p.value]));
-  const [y, m, d] = [Number(parts.year), Number(parts.month), Number(parts.day)];
-  const today = new Date(Date.UTC(y, m - 1, d));
-  const weekday = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(parts.weekday ?? 'Mon');
-  const weekStart = new Date(today); weekStart.setUTCDate(today.getUTCDate() - ((weekday + 6) % 7));
-  const monthStart = new Date(Date.UTC(y, m - 1, 1));
-  return { today, weekStart, monthStart };
+  const today = dayIn(timezone);
+  const week = new Date(`${today}T00:00:00Z`);
+  week.setUTCDate(week.getUTCDate() - ((week.getUTCDay() + 6) % 7));
+  return { today, weekStart: week.toISOString().slice(0, 10), monthStart: `${today.slice(0, 7)}-01` };
 }
 
 export const dashboard = (caller: Caller, timezone: string) =>
   act(caller, 'invoice.read', async (actor) => {
     const { today, weekStart, monthStart } = ranges(timezone);
     const branchFilter = inMyBranches(actor, invoices.branchId);
-    const salesSince = (since: Date) => actor.tx.select({
+    const salesSince = (since: string) => actor.tx.select({
       count: sql<number>`count(*)::int`,
       total: sql<number>`coalesce(sum(${invoices.total} * ${invoices.exchangeRate}), 0)::bigint`,
-    }).from(invoices).where(and(eq(invoices.status, 'submitted'), gte(invoices.submittedAt, since), branchFilter));
+    }).from(invoices).where(and(eq(invoices.status, 'submitted'), gte(sql`(${invoices.submittedAt} at time zone ${timezone})::date`, since), branchFilter));
     const [day, week, month] = await Promise.all([salesSince(today), salesSince(weekStart), salesSince(monthStart)]);
     const [drafts] = await actor.tx.select({ count: sql<number>`count(*)::int` }).from(invoices)
       .where(and(eq(invoices.status, 'draft'), branchFilter));
