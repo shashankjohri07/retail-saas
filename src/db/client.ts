@@ -23,8 +23,10 @@ export const appDb = () => (cache.appDb ??= open(process.env.DATABASE_URL));
  */
 export const scoped = <T>(scope: { userId?: string; businessId?: string }, fn: (tx: Tx) => Promise<T>) =>
   appDb().transaction(async (tx) => {
-    await tx.execute(sql`set local role app_user`);
-    await tx.execute(sql`select set_config('app.business_id', ${scope.businessId ?? ''}, true),
+    // One statement, not two: every round trip to the database is felt on a hosted setup.
+    // set_config('role', …, true) is `set local role`.
+    await tx.execute(sql`select set_config('role', 'app_user', true),
+      set_config('app.business_id', ${scope.businessId ?? ''}, true),
       set_config('app.user_id', ${scope.userId ?? ''}, true)`);
     return fn(tx);
   });
