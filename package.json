@@ -12,6 +12,7 @@
     "db:start": "bash scripts/db.sh start",
     "db:stop": "bash scripts/db.sh stop",
     "db:setup": "node scripts/migrate.ts",
+    "seed:demo": "bash scripts/demo/run.sh",
     "platform:admin": "node scripts/platform-admin.ts"
   },
   "dependencies": {

@@ -1,7 +1,7 @@
 'use client';
 
 import {
-  BarChart3, BookOpen, ClipboardList, FileSignature, Target, Boxes, CheckCheck, CircleDollarSign, CornerUpLeft, FileText, Mail, Paperclip, Printer, ReceiptText, Scale, ScanBarcode, ScrollText, Tags, Contact, KeyRound, Briefcase, Building2, Check, ChevronRight, HandCoins, History, House, LogOut, Menu, PackageSearch, Search, Settings, ShieldCheck, ShoppingCart, Store, TrendingDown, Truck, User, Users, Hourglass, PackageX, TrendingUp, UsersRound
+  BarChart3, BookOpen, ClipboardList, FileSignature, Target, Boxes, CheckCheck, CircleDollarSign, CornerUpLeft, FileText, Mail, Paperclip, Printer, ReceiptText, Scale, ScanBarcode, ScrollText, Tags, Contact, KeyRound, Briefcase, Building2, Check, ChevronRight, HandCoins, History, House, LogOut, Menu, PackageSearch, Search, Settings, ShieldCheck, ShoppingCart, Store, TrendingDown, Truck, User, Users, Hourglass, PackageX, TrendingUp, UsersRound, Plus
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -142,6 +142,7 @@ function UserMenu({ user, businesses, current }: { user: { name: string; email: 
               <button className="menu-item"><span className="max-w-40 truncate">{b.name}</span>{b.id === current && <Check size={14} className="ms-auto" />}</button>
             </form>
           ))}
+          <Link className="menu-item" href="/onboarding"><Plus size={14} />{t('actions.newBusiness')}</Link>
           <form action={signOut} className="mt-1 border-t border-neutral-100 pt-1"><button className="menu-item"><LogOut size={14} />{t('nav.signOut')}</button></form>
         </div>
       )}
